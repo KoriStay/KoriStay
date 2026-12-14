@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\Tenant;
+use App\Models\TenantMember;
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +48,27 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function addWorkspaceMember(User $user, Tenant $tenant, ?string $role = null): TenantMember
 {
-    // ..
+    if (! $user->hasVerifiedEmail()) {
+        $user->markEmailAsVerified();
+    }
+    $factory = TenantMember::factory()->for($user)->for($tenant)->state(['property_access' => 'all']);
+    if ($role === 'owner') {
+        return $factory->owner()->create();
+    }
+    $member = $factory->create();
+    if ($role !== null) {
+        app(RoleAndPermissionSeeder::class)->seedTenantRoles($tenant);
+        $previous = getPermissionsTeamId();
+        setPermissionsTeamId($tenant->id);
+        try {
+            $user->unsetRelation('roles')->assignRole($role);
+        } finally {
+            $user->unsetRelation('roles');
+            setPermissionsTeamId($previous);
+        }
+    }
+
+    return $member;
 }

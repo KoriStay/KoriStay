@@ -1,0 +1,143 @@
+# Desain database Phase 1
+
+[Arsitektur](architecture.md) · [Kontrak ID publik](api-conventions.md)
+
+Skema target PostgreSQL memakai **Hybrid ID**. Primary key dan foreign key internal menggunakan bigint. Resource publik memiliki `ulid char(26) NOT NULL UNIQUE` yang dibuat server dan tidak berubah. Tabel pivot tidak memerlukan ULID.
+
+```mermaid
+erDiagram
+    USERS ||--o{ TENANT_MEMBERS : bergabung
+    TENANTS ||--o{ TENANT_MEMBERS : memiliki
+    TENANTS ||--o{ TENANT_INVITATIONS : menerbitkan
+    USERS ||--o{ TENANT_INVITATIONS : mengundang
+    ROLES o|--o{ TENANT_INVITATIONS : ditawarkan
+    TENANTS ||--o{ ROLES : mengatur
+    USERS ||--o{ MODEL_HAS_ROLES : mendapat
+    ROLES ||--o{ MODEL_HAS_ROLES : ditugaskan
+    ROLES ||--o{ ROLE_HAS_PERMISSIONS : memberi
+    PERMISSIONS ||--o{ ROLE_HAS_PERMISSIONS : mengizinkan
+    TENANTS ||--o{ PROPERTIES : mengelola
+    TENANT_MEMBERS ||--o{ PROPERTY_MEMBERS : ditugaskan
+    PROPERTIES ||--o{ PROPERTY_MEMBERS : mencakup
+    TENANTS o|--o{ ACTIVITY_LOGS : konteks
+    USERS o|--o{ ACTIVITY_LOGS : pelaku
+```
+
+## Kamus kolom
+
+Setiap tabel di bawah ini memiliki `id bigint PK` dan `ulid`, kecuali `property_members` yang hanya memiliki `id` sebagai kunci utama. Sertakan `created_at` dan `updated_at` pada semua tabel tersebut, kecuali log yang hanya memiliki `created_at`. Gunakan `timestamptz` untuk waktu kejadian baru dan UTC untuk pertukaran data. Tanda `?` berarti nullable. Kolom berakhiran `_id` menggunakan bigint. Status disimpan sebagai varchar dengan PHP backed enum dan CHECK yang selaras.
+
+### users · identitas global
+
+| Kolom | Tipe dan aturan |
+|---|---|
+| name, email, password | varchar(255), email unik setelah normalisasi lowercase, password berupa hash |
+| email_verified_at, last_login_at | timestamptz? |
+| phone, avatar, remember_token | varchar(30)?, varchar(2048)?, varchar(100)? |
+| is_super_admin | boolean default false, hanya dikelola sistem |
+| status | active (default), suspended |
+| locale | varchar(10) |
+
+Akun boleh ada tanpa membership. Penghapusan tenant tidak boleh menghapus identitas global.
+
+### tenants · satu bisnis
+
+| Kolom | Tipe dan aturan |
+|---|---|
+| name, slug | varchar(255), varchar(100) unik global |
+| logo, email, phone | varchar(2048)?, varchar(255)?, varchar(30)? |
+| country_code, currency_code | char(2)? ISO 3166-1 alpha-2, char(3) ISO 4217 |
+| timezone, locale | varchar(64) zona IANA, varchar(10) |
+| status | pending_activation (awal), active, suspended |
+| settings, deleted_at | jsonb?, timestamptz? |
+
+Pertahankan kolom lama `custom_domain` dan `theme_config` sampai pembahasan website. Jangan memakai JSON untuk menyimpan hak akses atau ownership.
+
+### tenant_members · hubungan akun dan bisnis
+
+| Kolom | Tipe dan aturan |
+|---|---|
+| tenant_id, user_id | FK ke tenants dan users |
+| is_owner | boolean default false |
+| status | active (default), suspended, removed |
+| property_access | selected (default), all |
+| joined_at | timestamptz |
+
+Unik pada `(tenant_id, user_id)` dan `(tenant_id, id)`. Tambahkan indeks `(user_id, status)` untuk daftar workspace. Gunakan kembali baris yang sama saat mengaktifkan ulang staf.
+
+Indeks unik parsial pada `tenant_id WHERE is_owner = true` membatasi jumlah owner menjadi maksimal satu. Aplikasi memastikan setiap tenant aktif memiliki tepat satu owner aktif dengan akses all. Kunci baris tenant selama aktivasi dan transfer. Tenant yang menunggu aktivasi boleh belum memiliki owner.
+
+### tenant_invitations · undangan sekali pakai
+
+| Kolom | Tipe dan aturan |
+|---|---|
+| tenant_id, invited_by | FK ke tenants dan users |
+| email | varchar(255), dinormalisasi seperti users.email |
+| type, role_id | owner dengan role_id NULL atau staff dengan role_id wajib, ditegakkan CHECK |
+| token_hash | varchar(64) unik |
+| expires_at | timestamptz |
+| accepted_at, revoked_at | timestamptz?, tidak boleh keduanya terisi |
+
+Indeks unik parsial pada `tenant_id` untuk `type = 'owner' AND accepted_at IS NULL AND revoked_at IS NULL`. Saat mengirim pengganti, tutup undangan lama dalam transaksi yang sama meskipun sudah kedaluwarsa. [Alur penerimaan](onboarding-flow.md) tetap memeriksa waktu kedaluwarsa.
+
+### properties · lokasi usaha
+
+| Kolom | Tipe dan aturan |
+|---|---|
+| tenant_id | FK ke tenants |
+| code, name, slug | varchar(30), varchar(255), varchar(150) |
+| type | villa, hotel, resort, apartment, guest_house, other |
+| description, address | text? |
+| email, phone | varchar(255)?, varchar(30)? |
+| city, province, country_code, postal_code | varchar(100)?, varchar(100)?, char(2)?, varchar(20)? |
+| latitude, longitude | decimal(10,7)? masing-masing |
+| timezone | varchar(64), disalin dari tenant saat dibuat dan dapat diubah |
+| check_in_time, check_out_time | time? lokal properti |
+| status | draft, active, inactive |
+| settings, deleted_at | jsonb?, timestamptz? |
+
+Unik per tenant untuk masing-masing `code`, `slug` dan `id`. Kode UBD dapat digunakan oleh dua bisnis berbeda.
+
+### property_members · penugasan properti
+
+Simpan `tenant_id`, `tenant_member_id` dan `property_id`. Pasangan `(tenant_member_id, property_id)` harus unik. Hanya akses selected yang membaca penugasan ini.
+
+### roles dan tabel Spatie
+
+Pertahankan `roles.tenant_id`, `name`, `guard_name`, tambahkan `description text?` dan ULID. Role operasional wajib memiliki tenant. Pertahankan keunikan `(tenant_id, name, guard_name)` dan tambahkan `UNIQUE (tenant_id, id)`.
+
+Gunakan kembali `permissions` global, `role_has_permissions` dan `model_has_roles` dengan team ID tenant. Pivot mengikuti kunci bawaan Spatie. `model_has_permissions` tetap tersedia tanpa pemberian izin langsung pada Phase 1. Lihat [aturan role](roles-and-permissions.md).
+
+### activity_logs · riwayat append-only
+
+| Kolom | Tipe dan aturan |
+|---|---|
+| tenant_id, property_id, user_id | bigint?, konteks platform boleh tanpa tenant, pelaku sistem boleh tanpa user |
+| event | varchar(100), misalnya staff.invited atau admin.tenant_accessed |
+| subject_type, subject_id | varchar(255)?, bigint? untuk objek terkait |
+| old_values, new_values, metadata | jsonb?, hanya field yang diizinkan |
+| ip_address, user_agent | varchar(45)?, text? |
+
+Indeks `(tenant_id, created_at)` untuk penelusuran audit. Hindari penghapusan log secara cascade. Keluarkan password, kredensial, token, hash token dan ID internal dari data yang disajikan ke klien.
+
+## Integritas lintas tenant
+
+Setiap pasangan berikut mereferensikan `(tenant_id, id)` pada tabel tujuan.
+
+| Tabel asal | Kolom bersama tenant_id | Tabel tujuan |
+|---|---|---|
+| property_members | tenant_member_id | tenant_members |
+| property_members | property_id | properties |
+| tenant_invitations | role_id | roles |
+| model_has_roles | role_id | roles |
+| activity_logs | property_id | properties |
+
+Jika log memiliki property_id, tenant_id wajib terisi. Untuk pivot polimorfik Spatie, validasi juga membership user di tenant yang sama saat penugasan.
+
+## Membuat skema dari nol
+
+Selama proyek masih dalam pengembangan awal, setiap migration pembuatan tabel memuat struktur akhirnya. Tidak ada pemindahan data dari skema lama. Gunakan database kosong untuk instalasi baru. Menjalankan migrate pada database yang sudah mencatat migration lama tidak akan memperbarui tabel yang telah dibuat.
+
+Urutan dependensi dimulai dari akun dan tenant, lalu membership, role dan undangan. Properti dan membership harus ada sebelum tabel penugasan. Tabel unit, booking dan pembayaran tetap memiliki constraint masing-masing.
+
+WorkspaceMigrationTest menguji pembuatan skema, seeding, rollback dan pembuatan ulang pada database pengujian. Jalankan juga suite PostgreSQL untuk memeriksa aturan yang tidak tersedia di SQLite.

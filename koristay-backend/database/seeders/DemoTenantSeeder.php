@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
+use App\Models\TenantMember;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -18,18 +20,16 @@ class DemoTenantSeeder extends Seeder
             [
                 'name' => 'Villa Kori Canggu',
                 'theme_config' => ['primary_color' => '#1E3A2F', 'template' => 'tropical-minimal'],
-                'is_active' => true,
             ]
         );
 
         $ownerCanggu = User::where('email', 'owner@koricanggu.test')->first() ?? User::forceCreate([
             'email' => 'owner@koricanggu.test',
-            'tenant_id' => $canggu->id,
             'name' => 'Made Canggu',
             'password' => Hash::make('password'),
+            'email_verified_at' => now(),
         ]);
-        setPermissionsTeamId($canggu->id);
-        $ownerCanggu->assignRole('owner');
+        $this->seedMembership($canggu, $ownerCanggu);
 
         Unit::withoutGlobalScopes()->firstOrCreate(
             ['tenant_id' => $canggu->id, 'slug' => 'ocean-pool-villa'],
@@ -49,18 +49,16 @@ class DemoTenantSeeder extends Seeder
             [
                 'name' => 'Ubud Jungle Retreat',
                 'theme_config' => ['primary_color' => '#3B2F2F', 'template' => 'wooden-sanctuary'],
-                'is_active' => true,
             ]
         );
 
         $ownerUbud = User::where('email', 'owner@ubudjungle.test')->first() ?? User::forceCreate([
             'email' => 'owner@ubudjungle.test',
-            'tenant_id' => $ubud->id,
             'name' => 'Wayan Ubud',
             'password' => Hash::make('password'),
+            'email_verified_at' => now(),
         ]);
-        setPermissionsTeamId($ubud->id);
-        $ownerUbud->assignRole('owner');
+        $this->seedMembership($ubud, $ownerUbud);
 
         Unit::withoutGlobalScopes()->firstOrCreate(
             ['tenant_id' => $ubud->id, 'slug' => 'valley-bamboo-suite'],
@@ -73,5 +71,21 @@ class DemoTenantSeeder extends Seeder
                 'is_published' => true,
             ]
         );
+    }
+
+    private function seedMembership(Tenant $tenant, User $owner): void
+    {
+        app(RoleAndPermissionSeeder::class)->seedTenantRoles($tenant);
+        $members = TenantMember::withoutGlobalScope(TenantScope::class)->where('tenant_id', $tenant->id);
+        if ($members->exists()) {
+            return;
+        }
+        TenantMember::forceCreate([
+            'tenant_id' => $tenant->id,
+            'user_id' => $owner->id,
+            'is_owner' => true,
+            'property_access' => 'all',
+        ]);
+        $tenant->forceFill(['status' => 'active'])->save();
     }
 }

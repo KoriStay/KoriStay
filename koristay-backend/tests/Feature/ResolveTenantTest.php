@@ -31,7 +31,7 @@ it('rejects an unknown tenant', function () {
 });
 
 it('rejects an inactive tenant by slug and by custom domain', function (string $identifier) {
-    $this->tenant->update(['is_active' => false]);
+    $this->tenant->forceFill(['status' => 'suspended'])->save();
 
     publicUnits(['X-Tenant' => $identifier])->assertForbidden();
 })->with(['villa-a', 'villa-a.co.id']);
@@ -39,15 +39,11 @@ it('rejects an inactive tenant by slug and by custom domain', function (string $
 it('rejects staff whose tenant was deactivated after they logged in', function () {
     $this->seed(RoleAndPermissionSeeder::class);
     $staff = User::factory()->create();
-    $staff->forceFill(['tenant_id' => $this->tenant->id])->save();
-    setPermissionsTeamId($this->tenant->id);
-    $staff->assignRole('owner');
-    setPermissionsTeamId(null);
-
-    $this->tenant->update(['is_active' => false]);
+    addWorkspaceMember($staff, $this->tenant, 'owner');
+    $this->tenant->forceFill(['status' => 'suspended'])->save();
     Sanctum::actingAs($staff->fresh());
 
-    $this->getJson('/api/erp/units')
+    $this->getJson('/api/erp/units', ['X-Tenant' => 'villa-a'])
         ->assertForbidden()
         ->assertJsonPath('message', 'Your organization is not active or unavailable.');
 });

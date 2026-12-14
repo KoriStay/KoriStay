@@ -13,10 +13,11 @@ use Laravel\Sanctum\Sanctum;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    $this->withHeader('X-Tenant', 'villa-a');
     config(['app.debug' => false]);
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $other = Tenant::create(['name' => 'Villa B', 'slug' => 'villa-b']);
+    $other = Tenant::factory()->create(['name' => 'Villa B', 'slug' => 'villa-b']);
     app(TenantContext::class)->setTenant($other);
     $this->otherBooking = CreateBooking::run(
         Unit::create(['name' => 'B', 'slug' => 'b', 'base_price' => 100000]),
@@ -24,10 +25,9 @@ beforeEach(function () {
         BookingSource::VILLA_WEB,
     );
 
-    $tenant = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
-    $owner = User::forceCreate(['name' => 'O', 'email' => 'o@example.com', 'password' => 'password123', 'tenant_id' => $tenant->id]);
-    setPermissionsTeamId($tenant->id);
-    $owner->assignRole('owner');
+    $tenant = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $owner = User::forceCreate(['name' => 'O', 'email' => 'o@example.com', 'password' => 'password123']);
+    addWorkspaceMember($owner, $tenant, 'owner');
     setPermissionsTeamId(null);
     app()->forgetInstance(TenantContext::class);
 

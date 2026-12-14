@@ -2,6 +2,7 @@
 
 namespace App\Actions\Auth;
 
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,15 +14,23 @@ class GetCurrentUser
 
     public function handle(User $user): array
     {
-        $user->loadMissing('tenant');
-
         return [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'tenant' => $user->tenant,
-            'roles' => $user->getRoleNames(),
-            'permissions' => $user->getAllPermissions()->pluck('name'),
+            'user' => [
+                'id' => $user->ulid,
+                'name' => $user->name,
+                'email' => $user->email,
+                'email_verified' => $user->hasVerifiedEmail(),
+                'is_super_admin' => $user->is_super_admin,
+            ],
+            'workspaces' => $user->workspaces()
+                ->orderBy('tenants.id')
+                ->get(['tenants.id', 'tenants.ulid', 'tenants.slug', 'tenants.name'])
+                ->map(fn (Tenant $workspace) => [
+                    'id' => $workspace->ulid,
+                    'slug' => $workspace->slug,
+                    'name' => $workspace->name,
+                    'is_owner' => (bool) $workspace->pivot->is_owner,
+                ]),
         ];
     }
 

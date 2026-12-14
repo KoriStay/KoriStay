@@ -24,12 +24,12 @@ function seededCounts(): array
 it('seeds the demo data', function () {
     $this->seed();
 
-    expect(seededCounts())->toBe(['permissions' => 14, 'roles' => 3, 'tenants' => 2, 'users' => 3]);
+    expect(seededCounts())->toBe(['permissions' => 28, 'roles' => 4, 'tenants' => 2, 'users' => 3]);
 });
 
 it('can run the seeders again without errors or duplicates', function () {
     $this->seed();
     $this->seed();
 
-    expect(seededCounts())->toBe(['permissions' => 14, 'roles' => 3, 'tenants' => 2, 'users' => 3]);
+    expect(seededCounts())->toBe(['permissions' => 28, 'roles' => 4, 'tenants' => 2, 'users' => 3]);
 });

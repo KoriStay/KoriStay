@@ -33,11 +33,12 @@ function seedBooking(Unit $unit, string $checkIn, string $checkOut, BookingStatu
 }
 
 beforeEach(function () {
+    $this->withHeader('X-Tenant', 'villa-a');
     $this->travelTo('2026-12-01 03:00:00');
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $this->tenantA = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
-    $this->tenantB = Tenant::create(['name' => 'Villa B', 'slug' => 'villa-b']);
+    $this->tenantA = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $this->tenantB = Tenant::factory()->create(['name' => 'Villa B', 'slug' => 'villa-b']);
 
     app(TenantContext::class)->setTenant($this->tenantB);
     seedBooking(Unit::create(['name' => 'B', 'slug' => 'b', 'base_price' => 100000]), '2026-12-05', '2026-12-06');
@@ -53,9 +54,8 @@ beforeEach(function () {
         'name' => 'Front Desk',
         'email' => 'fd@example.com',
         'password' => 'password123',
-        'tenant_id' => $this->tenantA->id,
     ]);
-    $this->staff->assignRole('front_desk');
+    addWorkspaceMember($this->staff, $this->tenantA, 'front_desk');
 
     app()->forgetInstance(TenantContext::class);
     setPermissionsTeamId(null);
@@ -115,8 +115,8 @@ it('forbids staff without bookings.view', function () {
         'name' => 'No Role',
         'email' => 'norole@example.com',
         'password' => 'password123',
-        'tenant_id' => $this->tenantA->id,
     ]);
+    addWorkspaceMember($noRole, $this->tenantA);
     Sanctum::actingAs(User::find($noRole->id));
 
     $this->getJson('/api/erp/bookings')->assertForbidden();

@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->onDelete('cascade');
             $table->string('name');
             $table->string('slug');
-            $table->string('description')->nullable();
+            $table->text('description')->nullable();
             $table->unsignedBigInteger('base_price');
             $table->unsignedSmallInteger('max_guests')->default(2);
             $table->jsonb('amenities')->nullable();
@@ -24,6 +24,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['tenant_id', 'slug']);
+            $table->unique(['tenant_id', 'id']);
         });
     }
 

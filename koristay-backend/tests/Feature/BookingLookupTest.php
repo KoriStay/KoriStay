@@ -13,8 +13,8 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->travelTo('2026-12-01 03:00:00');
 
-    Tenant::create(['name' => 'Villa B', 'slug' => 'villa-b']);
-    $this->tenantA = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    Tenant::factory()->create(['name' => 'Villa B', 'slug' => 'villa-b']);
+    $this->tenantA = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
     app(TenantContext::class)->setTenant($this->tenantA);
 
     $this->booking = CreateBooking::run(

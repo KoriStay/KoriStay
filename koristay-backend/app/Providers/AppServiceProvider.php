@@ -2,12 +2,18 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Support\TenantContext;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Facades\Actions;
@@ -28,6 +34,33 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! App::isProduction());
+
+        VerifyEmail::createUrlUsing(fn (User $user) => rtrim(config('app.url'), '/').URL::temporarySignedRoute(
+            'verification.verify', now()->addMinutes(60),
+            ['ulid' => $user->ulid, 'hash' => sha1($user->getEmailForVerification())],
+            absolute: false,
+        ));
+
+        ResetPassword::toMailUsing(fn (User $user, string $token) => (new MailMessage)
+            ->subject('Reset your KoriStay password')
+            ->line('Enter this one-time code in KoriStay to reset your password.')
+            ->line($token)
+            ->line('The code expires in '.config('auth.passwords.users.expire').' minutes. Ignore this email if you did not request it.'));
+
+        // Tenant authority is only applicable within the resolved ERP workspace.
+        Gate::before(function (User $user, string $ability): ?bool {
+            $tenantId = app(TenantContext::class)->id();
+            if (! $tenantId || ! request()->is('api/erp/*') ||
+                ! in_array('permission:'.$ability, request()->route()->gatherMiddleware(), true)) {
+                return null;
+            }
+            $membership = request()->attributes->get('membership');
+            if ($user->is_super_admin || ($membership?->user_id === $user->id && $membership->tenant_id === $tenantId && $membership->is_owner)) {
+                return true;
+            }
+
+            return null;
+        });
 
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());

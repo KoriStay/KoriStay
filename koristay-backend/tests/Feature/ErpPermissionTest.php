@@ -16,22 +16,22 @@ function makeStaffUser(Tenant $tenant, ?string $role = null, ?Tenant $roleTenant
         'name' => 'Staff',
         'email' => fake()->unique()->safeEmail(),
         'password' => 'password123',
-        'tenant_id' => $tenant->id,
     ]);
 
-    if ($role !== null) {
-        setPermissionsTeamId(($roleTenant ?? $tenant)->id);
-        $user->assignRole($role);
+    addWorkspaceMember($user, $tenant, $roleTenant ? null : $role);
+    if ($roleTenant) {
+        addWorkspaceMember($user, $roleTenant, $role);
     }
 
     return User::find($user->id);
 }
 
 beforeEach(function () {
+    $this->withHeader('X-Tenant', 'villa-a');
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $this->tenantA = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
-    $this->tenantB = Tenant::create(['name' => 'Villa B', 'slug' => 'villa-b']);
+    $this->tenantA = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $this->tenantB = Tenant::factory()->create(['name' => 'Villa B', 'slug' => 'villa-b']);
 
     app(TenantContext::class)->setTenant($this->tenantA);
     Unit::create(['name' => 'Unit A', 'slug' => 'unit-a', 'base_price' => 100000]);
@@ -65,5 +65,14 @@ it('lets every staff role with units.view list only its own tenant units', funct
 it('does not honour a role that was granted inside another tenant', function () {
     Sanctum::actingAs(makeStaffUser($this->tenantA, 'owner', roleTenant: $this->tenantB));
 
+    $this->getJson('/api/erp/units')->assertForbidden();
+});
+
+it('ignores direct user permissions outside the staff role model', function () {
+    $user = makeStaffUser($this->tenantA);
+    setPermissionsTeamId($this->tenantA->id);
+    $user->givePermissionTo('units.view');
+    setPermissionsTeamId(null);
+    Sanctum::actingAs($user);
     $this->getJson('/api/erp/units')->assertForbidden();
 });

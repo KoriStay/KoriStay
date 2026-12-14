@@ -23,17 +23,16 @@ function makeUnits(int $count, bool $published = true, string $prefix = 'unit'):
 }
 
 beforeEach(function () {
+    $this->withHeader('X-Tenant', 'villa-a');
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $this->tenant = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $this->tenant = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
     $this->staff = User::forceCreate([
         'name' => 'Owner',
         'email' => 'owner@example.com',
         'password' => 'password123',
-        'tenant_id' => $this->tenant->id,
     ]);
-    setPermissionsTeamId($this->tenant->id);
-    $this->staff->assignRole('owner');
+    addWorkspaceMember($this->staff, $this->tenant, 'owner');
 
     app(TenantContext::class)->setTenant($this->tenant);
 });

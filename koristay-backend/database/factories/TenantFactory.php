@@ -18,7 +18,7 @@ class TenantFactory extends Factory
         return [
             'name' => 'Villa '.fake()->unique()->lastName(),
             'slug' => fake()->unique()->slug(2),
-            'is_active' => true,
+            'status' => 'active',
         ];
     }
 }

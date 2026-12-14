@@ -21,7 +21,6 @@ beforeEach(function () {
         'name' => 'Staff A',
         'email' => 'staff-a@example.com',
         'password' => 'password123',
-        'tenant_id' => $this->tenant->id,
     ]);
 });
 
@@ -44,7 +43,7 @@ function bookUnit(Unit $unit): Booking
 it('refuses to delete a tenant that has bookings', function () {
     bookUnit($this->unit);
 
-    $this->tenant->delete();
+    $this->tenant->forceDelete();
 })->throws(QueryException::class);
 
 it('refuses to delete a unit that has bookings', function () {
@@ -62,9 +61,9 @@ it('refuses to delete a booking that has payments', function () {
     $booking->delete();
 })->throws(QueryException::class);
 
-it('removes the units and staff of a tenant without bookings', function () {
-    $this->tenant->delete();
+it('removes units but preserves global accounts when permanently deleting a tenant without bookings', function () {
+    $this->tenant->forceDelete();
 
     expect(Unit::withoutGlobalScope(TenantScope::class)->whereKey($this->unit->id)->exists())->toBeFalse()
-        ->and(User::whereKey($this->staff->id)->exists())->toBeFalse();
+        ->and($this->staff->fresh())->not->toBeNull();
 });

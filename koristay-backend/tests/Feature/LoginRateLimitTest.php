@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -8,13 +7,10 @@ use Illuminate\Testing\TestResponse;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $tenant = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
-
     User::forceCreate([
         'name' => 'Owner',
         'email' => 'owner@example.com',
         'password' => 'password123',
-        'tenant_id' => $tenant->id,
     ]);
 });
 

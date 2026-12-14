@@ -42,10 +42,8 @@ function actAs(Tenant $tenant, string $role): void
         'name' => $role,
         'email' => "{$role}-".uniqid().'@example.com',
         'password' => 'password123',
-        'tenant_id' => $tenant->id,
     ]);
-    setPermissionsTeamId($tenant->id);
-    $user->assignRole($role);
+    addWorkspaceMember($user, $tenant, $role);
     setPermissionsTeamId(null);
 
     Sanctum::actingAs(User::find($user->id));
@@ -57,14 +55,15 @@ function freshStatus(Booking $booking): BookingStatus
 }
 
 beforeEach(function () {
+    $this->withHeader('X-Tenant', 'villa-a');
     $this->freezeSecond();
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $this->tenantB = Tenant::create(['name' => 'Villa B', 'slug' => 'villa-b']);
+    $this->tenantB = Tenant::factory()->create(['name' => 'Villa B', 'slug' => 'villa-b']);
     app(TenantContext::class)->setTenant($this->tenantB);
     $this->otherTenantBooking = bookingWithStatus(Unit::create(['name' => 'B', 'slug' => 'b', 'base_price' => 100000]), BookingStatus::PENDING, 0);
 
-    $this->tenant = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $this->tenant = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
     app(TenantContext::class)->setTenant($this->tenant);
     $this->unit = Unit::create(['name' => 'A', 'slug' => 'a', 'base_price' => 100000]);
 

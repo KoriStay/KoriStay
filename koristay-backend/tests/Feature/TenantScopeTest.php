@@ -12,8 +12,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->tenantA = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
-    $this->tenantB = Tenant::create(['name' => 'Villa B', 'slug' => 'villa-b']);
+    $this->tenantA = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $this->tenantB = Tenant::factory()->create(['name' => 'Villa B', 'slug' => 'villa-b']);
 
     app(TenantContext::class)->setTenant($this->tenantA);
     Unit::create(['name' => 'Unit A', 'slug' => 'unit-a', 'base_price' => 100000]);

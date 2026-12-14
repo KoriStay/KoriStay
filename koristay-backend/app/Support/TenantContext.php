@@ -8,13 +8,11 @@ class TenantContext
 {
     protected ?Tenant $tenant = null;
 
-    public function setTenant(Tenant $tenant): void
+    public function setTenant(?Tenant $tenant): void
     {
         $this->tenant = $tenant;
 
-        if ($tenant) {
-            setPermissionsTeamId($tenant->id);
-        }
+        setPermissionsTeamId($tenant?->id);
     }
 
     public function get(): ?Tenant

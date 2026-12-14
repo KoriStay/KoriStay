@@ -10,18 +10,16 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $this->tenantA = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
-    $this->tenantB = Tenant::create(['name' => 'Villa B', 'slug' => 'villa-b']);
+    $this->tenantA = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $this->tenantB = Tenant::factory()->create(['name' => 'Villa B', 'slug' => 'villa-b']);
 
     $this->user = User::forceCreate([
         'name' => 'Staff A',
         'email' => 'staff-a@example.com',
         'password' => 'password123',
-        'tenant_id' => $this->tenantA->id,
     ]);
 
-    setPermissionsTeamId($this->tenantA->id);
-    $this->user->assignRole('owner');
+    addWorkspaceMember($this->user, $this->tenantA, 'front_desk');
     setPermissionsTeamId(null);
 });
 

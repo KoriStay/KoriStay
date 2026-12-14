@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\TenantStatus;
+use App\Enums\UserStatus;
 use App\Models\Tenant;
 use App\Support\TenantContext;
 use Closure;
@@ -19,32 +21,32 @@ class ResolveTenant
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $tenant = null;
-
         $user = $request->user() ?? $request->user('sanctum');
+        $this->tenantContext->setTenant(null);
+        $user?->unsetRelation('roles')->unsetRelation('permissions');
 
-        if ($user && $user->tenant_id) {
-            $tenant = Tenant::where('id', $user->tenant_id)->where('is_active', true)->first();
-
-            if (! $tenant) {
-                abort(403, 'Your organization is not active or unavailable.');
+        try {
+            if ($user && $user->status !== UserStatus::Active) {
+                abort(403, 'Your account is not active.');
             }
-        } elseif ($identifier = $request->header('X-Tenant')) {
-            $tenant = Tenant::where('is_active', true)
-                ->where(function ($query) use ($identifier) {
-                    $query->where('slug', $identifier)
-                        ->orWhere('custom_domain', $identifier);
-                })->first();
-
-            if (! $tenant) {
-                abort(403, 'Your organization is not active or unavailable.');
+            if ($request->is('api/erp/*', 'api/public/*') && ($identifier = $request->header('X-Tenant')) !== null) {
+                $tenant = Tenant::where('status', TenantStatus::Active)
+                    ->where(function ($query) use ($identifier, $request) {
+                        $query->where('slug', $identifier);
+                        if ($request->is('api/public/*')) {
+                            $query->orWhere('custom_domain', $identifier);
+                        }
+                    })->first();
+                if (! $tenant) {
+                    abort(403, 'Your organization is not active or unavailable.');
+                }
+                $this->tenantContext->setTenant($tenant);
             }
-        }
 
-        if ($tenant) {
-            $this->tenantContext->setTenant($tenant);
+            return $next($request);
+        } finally {
+            $user?->unsetRelation('roles')->unsetRelation('permissions');
+            $this->tenantContext->setTenant(null);
         }
-
-        return $next($request);
     }
 }

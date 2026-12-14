@@ -13,12 +13,23 @@ return new class extends Migration
     {
         Schema::create('tenants', function (Blueprint $table) {
             $table->id();
+            $table->ulid('ulid')->unique();
             $table->string('name');
-            $table->string('slug')->unique();
+            $table->string('slug', 100)->unique();
             $table->string('custom_domain')->unique()->nullable();
             $table->jsonb('theme_config')->nullable();
-            $table->boolean('is_active')->default(true)->index();
-            $table->timestamps();
+
+            $table->string('logo', 2048)->nullable();
+            $table->string('email')->nullable();
+            $table->string('phone', 30)->nullable();
+            $table->char('country_code', 2)->nullable();
+            $table->char('currency_code', 3)->default('IDR');
+            $table->string('timezone', 64)->default('Asia/Makassar');
+            $table->string('locale', 10)->default('en');
+            $table->enum('status', ['pending_activation', 'active', 'suspended'])->default('pending_activation');
+            $table->jsonb('settings')->nullable();
+            $table->softDeletesTz();
+            $table->timestampsTz();
         });
     }
 

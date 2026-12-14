@@ -15,18 +15,17 @@ function staffOf(Tenant $tenant, string $email): User
         'name' => 'Staff',
         'email' => $email,
         'password' => 'password123',
-        'tenant_id' => $tenant->id,
     ]);
-    setPermissionsTeamId($tenant->id);
-    $user->assignRole('owner');
+    addWorkspaceMember($user, $tenant, 'front_desk');
     setPermissionsTeamId(null);
 
     return User::find($user->id);
 }
 
 beforeEach(function () {
+    $this->withHeader('X-Tenant', 'villa-a');
     $this->seed(RoleAndPermissionSeeder::class);
-    $this->tenant = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $this->tenant = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
     app()->forgetInstance(TenantContext::class);
 });
 

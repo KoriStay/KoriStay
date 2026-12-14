@@ -13,11 +13,12 @@ use Laravel\Sanctum\Sanctum;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    $this->withHeader('X-Tenant', 'villa-a');
     $this->travelTo('2026-12-01 03:00:00');
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $this->tenantA = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
-    $this->tenantB = Tenant::create(['name' => 'Villa B', 'slug' => 'villa-b']);
+    $this->tenantA = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $this->tenantB = Tenant::factory()->create(['name' => 'Villa B', 'slug' => 'villa-b']);
 
     app(TenantContext::class)->setTenant($this->tenantB);
     $this->unitB = Unit::create(['name' => 'Unit B', 'slug' => 'unit-b', 'base_price' => 900000]);
@@ -36,10 +37,8 @@ function actAsStaffWithRole(Tenant $tenant, string $role): void
         'name' => ucfirst($role),
         'email' => "{$role}@example.com",
         'password' => 'password123',
-        'tenant_id' => $tenant->id,
     ]);
-    setPermissionsTeamId($tenant->id);
-    $user->assignRole($role);
+    addWorkspaceMember($user, $tenant, $role);
     setPermissionsTeamId(null);
 
     Sanctum::actingAs(User::find($user->id));

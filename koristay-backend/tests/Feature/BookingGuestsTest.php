@@ -25,7 +25,7 @@ function bookingWithGuests(Unit $unit, ?int $guests): Booking
 }
 
 beforeEach(function () {
-    $this->tenant = Tenant::create(['name' => 'Villa A', 'slug' => 'villa-a']);
+    $this->tenant = Tenant::factory()->create(['name' => 'Villa A', 'slug' => 'villa-a']);
     app(TenantContext::class)->setTenant($this->tenant);
 
     $this->bigUnit = Unit::create(['name' => 'Big', 'slug' => 'big', 'base_price' => 100000, 'max_guests' => 4]);

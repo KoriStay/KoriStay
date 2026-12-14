@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('booking_id')->constrained()->restrictOnDelete();
+            $table->foreignId('booking_id');
             $table->foreignId('tenant_id')->constrained()->restrictOnDelete();
             $table->string('gateway');
             $table->string('external_id')->nullable()->index();
@@ -21,6 +21,8 @@ return new class extends Migration
             $table->string('status')->default('unpaid');
             $table->jsonb('raw_payload')->nullable();
             $table->timestamps();
+            $table->foreign(['tenant_id', 'booking_id'])->references(['tenant_id', 'id'])->on('bookings')->restrictOnDelete();
+            $table->index(['tenant_id', 'booking_id']);
         });
     }
 
