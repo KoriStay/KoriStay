@@ -1,0 +1,17 @@
+node_modules/
+.nuxt/
+.output/
+dist/
+.cache/
+.data/
+test-results/
+playwright-report/
+*.log
+.env
+.env.*
+!.env.example
+apps/*/dist
+
+# Claude Code local config (not tracked)
+/.claude/
+/CLAUDE.md

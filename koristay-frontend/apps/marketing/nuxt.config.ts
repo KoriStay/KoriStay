@@ -1,0 +1,33 @@
+import tailwindcss from '@tailwindcss/vite'
+export default defineNuxtConfig({
+  compatibilityDate: '2026-01-01',
+  extends: ['../../layers/shared'],
+  css: ['~/assets/main.css'],
+  modules: ['@nuxt/eslint', '@nuxt/image', '@nuxt/fonts', '@nuxtjs/seo'],
+  vite: { plugins: [tailwindcss()] },
+  fonts: { provider: 'local' },
+  site: {
+    url: process.env.NUXT_SITE_URL || 'https://koristay.com',
+    name: 'KoriStay',
+    defaultLocale: 'id',
+  },
+  ogImage: false,
+  aiReady: false,
+  skewProtection: false,
+  linkChecker: { enabled: false },
+  runtimeConfig: {
+    public: {
+      whatsapp: '',
+      instagram: '',
+      tiktok: '',
+      threads: '',
+      email: '',
+      consoleUrl:
+        process.env.NUXT_PUBLIC_CONSOLE_URL ||
+        (process.env.NODE_ENV === 'production' ? 'https://app.koristay.com' : 'http://localhost:3102'),
+      villaUrl:
+        process.env.NUXT_PUBLIC_VILLA_URL ||
+        (process.env.NODE_ENV === 'production' ? 'https://demo.koristay.com' : 'http://localhost:3101'),
+    },
+  },
+})

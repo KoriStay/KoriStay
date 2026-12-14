@@ -1,0 +1,20 @@
+import tailwindcss from '@tailwindcss/vite'
+export default defineNuxtConfig({
+  compatibilityDate: '2026-01-01',
+  extends: ['../../layers/shared'],
+  css: ['~/assets/main.css'],
+  modules: ['@nuxt/eslint', '@nuxt/image', '@nuxt/fonts', '@nuxtjs/i18n'],
+  vite: { plugins: [tailwindcss()] },
+  fonts: { provider: 'local' },
+  i18n: {
+    locales: [
+      { code: 'id', language: 'id-ID' },
+      { code: 'en', language: 'en' },
+    ],
+    defaultLocale: 'id',
+    strategy: 'prefix_except_default',
+    detectBrowserLanguage: false,
+  },
+  runtimeConfig: { apiBase: 'http://127.0.0.1:8000/api', siteHosts: '', demo: false },
+  routeRules: { '/**': { headers: { 'cache-control': 'private, no-store' } } },
+})

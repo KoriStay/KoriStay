@@ -1,0 +1,66 @@
+# KoriStay frontend
+
+Tiga aplikasi Nuxt menggunakan npm workspaces dan `layers/shared`. Lihat [arsitektur](../docs/frontend-stack.md) dan [sumber aset](CREDITS.md).
+
+## Pengembangan di WSL
+
+Gunakan Node 26. Jalankan `nvm use` lalu `npm ci` dari direktori ini. Jalankan masing-masing perintah di terminal terpisah.
+
+| Perintah | URL lokal | Fungsi |
+|---|---|---|
+| `npm run dev:marketing` | http://localhost:3100 | Landing page untuk pemilik villa di Indonesia |
+| `npm run dev:sites` | http://localhost:3101 | SSR situs villa, versi Inggris di `/en` |
+| `npm run dev:console` | http://localhost:3102 | ERP yang menggunakan API Laravel |
+
+Domain demo lain meliputi `jogja.localhost:3101`, `rajaampat.localhost:3101` dan `canggu.localhost:3101`. Pakai Chrome atau Edge. Demo memakai inventaris ilustrasi, menonaktifkan pemesanan dan meminta mesin pencari mengabaikan halaman.
+
+## Konfigurasi
+
+Untuk pengembangan, letakkan variabel di `apps/<aplikasi>/.env`. Untuk produksi, tetapkan variabel melalui lingkungan proses. Jalankan `npm run build` untuk ketiga aplikasi.
+
+- Marketing menghasilkan `apps/marketing/.output/public`. Atur `NUXT_SITE_URL`, `NUXT_PUBLIC_CONSOLE_URL` dan `NUXT_PUBLIC_VILLA_URL` saat build. Nilai bawaan produksi mengarah ke koristay.com, app.koristay.com dan demo.koristay.com.
+- Footer marketing membaca URL lengkap dari `NUXT_PUBLIC_WHATSAPP`, `NUXT_PUBLIC_INSTAGRAM`, `NUXT_PUBLIC_TIKTOK` dan `NUXT_PUBLIC_THREADS` saat build. Isi `NUXT_PUBLIC_EMAIL` dengan alamat tanpa awalan mailto. Ikon tanpa konfigurasi tampil tanpa tautan. Daftar metode pembayaran hanya untuk tampilan.
+- Sites dan console masing-masing menjalankan `node .output/server/index.mjs` dari folder aplikasi. Atur `PORT` yang berbeda dan `NUXT_API_BASE` untuk API Laravel. Nilai bawaan API adalah `http://127.0.0.1:8000/api`.
+- Console memerlukan `NUXT_CONSOLE_ORIGIN` sesuai origin browser, tanpa garis miring akhir. Nilai bawaan adalah `http://localhost:3102`. Gunakan HTTPS di produksi. Sesi server masih di memori. Siapkan penyimpanan bersama dengan masa berlaku sebelum menjalankan beberapa replika.
+- Sites memerlukan host asli dari reverse proxy. Daftarkan hanya domain terverifikasi dalam `NUXT_SITE_HOSTS`. Aktifkan `NUXT_DEMO=true` hanya untuk pratinjau. Contoh konfigurasi untuk satu domain dengan slug tenant di Laravel berikut ini memakai data ilustrasi.
+
+```dotenv
+NUXT_SITE_HOSTS='{"villa.example":{"tenant":"taman-jogja","name":"Villa Taman Jogja","location":"Sleman, DI Yogyakarta","photo":"terrace"}}'
+```
+
+Profil dan foto masih dikonfigurasi manual. Gunakan foto berizin sebelum rilis. Domain alias dapat memakai `primary` yang menunjuk ke domain utama terdaftar untuk tenant yang sama. Nama kota, provinsi dan zona waktu properti dikelola di ERP. Pilih WIB, WITA atau WIT sesuai lokasi.
+
+## Galeri template
+
+Bagian `/#template` di marketing menampilkan contoh desktop dan ponsel. Pengunjung dapat mencoba tiga gaya. Pemilihan di galeri tidak mengubah konfigurasi tenant.
+
+| Nilai `template` di profil domain | Contoh lokal | Tampilan |
+|---|---|---|
+| `pesisir` | http://rajaampat.localhost:3101 | Foto lebar dan judul serif di tengah |
+| `laras` | http://jogja.localhost:3101 | Kolom foto dan teks bernuansa pasir |
+| `rimba` | http://localhost:3101 | Foto lebar dan judul rata kiri |
+
+Untuk situs aktif, isi `template` pada profil di `NUXT_SITE_HOSTS`. Server memakai `rimba` jika nilai kosong atau tidak dikenali. Daftar template dan profil contoh ada di `layers/shared/templates.ts`.
+
+Galeri memakai `NUXT_PUBLIC_VILLA_URL` sebagai alamat dasar demo Rimba. Gunakan nama host, misalnya `http://localhost:3101`. Galeri menambahkan awalan `jogja.` dan `rajaampat.` untuk dua contoh lainnya. Sebelum rilis, arahkan ketiga host demo ke aplikasi sites dengan DNS dan TLS yang sesuai. Untuk host kustom, sesuaikan daftar domain demo di `apps/sites/server/utils/site.ts`. Aktifkan `NUXT_DEMO=true` pada server demo saja.
+
+## Design system
+
+`layers/shared/app/assets/base.css` menyimpan font Poppins lokal dan variabel CSS untuk warna, ukuran teks, jarak, sudut, dan durasi transisi. Warna teks utama memakai `--ks-ink`, teks sekunder memakai `--muted`, dan pilihan aktif memakai `--green`. Gunakan `--ks-space` (8 px) untuk jarak, serta `--ks-section` untuk ruang vertikal antarbagiannya.
+
+Komponen visual marketing di `apps/marketing/app/assets/main.css` mencakup `.ks-eyebrow` untuk label bagian, `.ks-title` untuk judul dan `.ks-button` untuk aksi utama di atas latar gelap. Gunakan elemen tautan untuk berpindah halaman dan tombol untuk mengubah pilihan di halaman.
+
+`FeatureShowcase.vue` mengatur pilihan fitur. `ReservationPreview.vue` menampilkan jadwal ilustrasi lima hari. Klik nama tamu untuk melihat masa inap. Data demo disimpan di komponen tanpa permintaan API atau informasi tamu asli. Tautan website memakai `NUXT_PUBLIC_VILLA_URL`. Sesuaikan konten contoh bila tujuan tautan berubah.
+
+## Verifikasi
+
+```sh
+npm run lint
+npm run typecheck
+npm run build
+npx playwright install --with-deps chromium
+npm test
+npm run test:laravel
+```
+
+Playwright memakai hasil build. Uji integrasi memerlukan dependensi Composer di `../koristay-backend`, PHP dengan SQLite, Bash dan OpenSSL. Skrip membuat database SQLite sementara dengan data seed serta pengiriman email dalam memori. Uji mencakup inventaris publik, reservasi, login owner dan pembuatan properti di Sorong.

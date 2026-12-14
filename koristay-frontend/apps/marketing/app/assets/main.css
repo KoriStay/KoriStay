@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+.ks-title {
+  font-size: var(--ks-heading);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.047em;
+  margin: 14px 0 36px;
+}
+.ks-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 2.3px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  color: var(--green);
+}
+.ks-eyebrow::before {
+  content: '';
+  width: 34px;
+  height: 2px;
+  background: currentColor;
+}
+.marketing .ks-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding: 17px 24px;
+  border-radius: var(--ks-pill);
+  background: var(--ks-lime);
+  color: #16381e;
+  font-weight: 500;
+  font-size: 14px;
+  transition: background var(--ks-motion);
+}
+.marketing .ks-button:hover {
+  background: white;
+}
+@media (max-width: 760px) {
+  .ks-eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.2px;
+  }
+  .marketing .ks-button {
+    padding: 14px 19px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .ks-eyebrow {
+    font-size: 9px;
+    gap: 8px;
+  }
+  .ks-eyebrow::before {
+    width: 18px;
+  }
+}

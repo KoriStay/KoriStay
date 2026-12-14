@@ -1,0 +1,55 @@
+# Standar coding dan verifikasi
+
+[Panduan utama](../../AGENTS.md) · [Kontrak API](../api-conventions.md)
+
+## Cara bekerja
+
+- Jangan mengarang API, package atau file. Periksa `composer.lock`, `package-lock.json` dan kode di sekitarnya sebelum memakai sesuatu.
+- Ubah sesedikit mungkin. Ikuti pola file tetangga. Jangan menambah abstraksi, dependensi atau komentar yang tidak diminta.
+- Jangan melaporkan selesai sebelum dijalankan. Bedakan dalam laporan: terbukti lewat tes, disimpulkan dari membaca kode, dan dugaan.
+- Bila dokumen dan perilaku kode berbeda, laporkan. Jangan diam-diam memilih salah satu.
+- Dokumentasi baru hanya dibuat bila diminta.
+
+## Backend
+
+Jalankan dari `koristay-backend/`.
+
+- Logika bisnis berada di `app/Actions/<Modul>` dengan `AsAction`. Route menunjuk langsung ke kelas action. Lihat `routes/api.php`.
+- Buat file dengan `php artisan make:* --no-interaction`. Status memakai PHP backed enum di `app/Enums`.
+- Model milik tenant memakai trait `BelongsToTenant`. `tenant_id` diisi server dan tidak masuk `$fillable`.
+- Respons memakai API Resource. Resource Phase 1 mengirim ULID sebagai `id`.
+- Uang disimpan sebagai bilangan bulat dengan kode mata uang. Tanggal `Y-m-d`, waktu ISO 8601 UTC.
+- Setelah mengubah PHP jalankan `vendor/bin/pint --dirty`. CI menjalankan `vendor/bin/pint --test` untuk seluruh backend.
+
+| Pemeriksaan | Perintah |
+|---|---|
+| Format | `vendor/bin/pint --test` |
+| Tes cepat, SQLite | `composer test` |
+| Tes PostgreSQL, database `koristay_test` | `composer test:pgsql` |
+| Satu tes | `php artisan test --compact --filter=NamaTes` |
+
+Perubahan skema, constraint atau query tanggal wajib lulus di PostgreSQL. SQLite tidak punya exclusion constraint, tidak membatasi panjang `varchar` dan menyimpan `date` sebagai teks. Tes ditulis dengan Pest dan factory. Jangan menghapus tes tanpa persetujuan.
+
+## Frontend
+
+Jalankan dari `koristay-frontend/` dengan Node 26.
+
+- TypeScript strict. Komponen, tipe API dan token desain yang dipakai lebih dari satu aplikasi masuk `layers/shared`.
+- Otorisasi bisnis tetap di Laravel. Frontend hanya menyembunyikan menu, tidak menentukan hak.
+- Token Laravel disimpan di server Nitro pada console. Jangan mengirimnya ke browser.
+- Pakai `useFetch`, `useAsyncData` dan `$fetch` bawaan Nuxt. Jangan menambah store global tanpa kebutuhan yang jelas.
+
+| Pemeriksaan | Perintah |
+|---|---|
+| Lint | `npm run lint` |
+| Tipe | `npm run typecheck` |
+| Build ketiga aplikasi | `npm run build` |
+| Playwright, memakai hasil build | `npm test` |
+| Integrasi dengan Laravel | `npm run test:laravel` |
+
+## Git
+
+- Commit, push, merge dan deploy hanya atas permintaan pengguna.
+- Pesan commit satu baris dengan format `kategori/pesan`, misalnya `feat/add villa templates`. Tanpa atribusi agen dan tanpa baris "Generated with".
+- Jangan commit `.env`, `.mcp.json`, `.claude/`, `CLAUDE.md` atau `.private/`.
+- CI backend berjalan untuk push ke `main` dan pull request yang menyentuh `koristay-backend/`.
