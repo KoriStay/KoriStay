@@ -6,6 +6,7 @@ use App\Models\Concern\BelongsToTenant;
 use Database\Factories\UnitFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Unit extends Model
@@ -31,6 +32,11 @@ class Unit extends Model
             'amenities' => 'array',
             'is_published' => 'boolean',
         ];
+    }
+
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
     }
 
     public function bookings(): HasMany

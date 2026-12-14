@@ -45,13 +45,14 @@ class TenantAdministration
 
     public static function record(Tenant $tenant, User $actor, string $event, array $metadata = []): void
     {
-        ActivityLog::forceCreate([
-            'tenant_id' => $tenant->id,
-            'user_id' => $actor->id,
-            'subject_type' => $tenant->getMorphClass(),
-            'subject_id' => $tenant->id,
-            'event' => $event,
-            'metadata' => $metadata,
-        ]);
+        [$old, $new] = match ($event) {
+            'tenant.created' => [[], $tenant->getAttributes()],
+            'tenant.updated', 'tenant.reactivated', 'tenant.suspended' => [$tenant->getPrevious(), $tenant->getChanges()],
+            'tenant.archived' => [['archived' => false], ['archived' => true]],
+            'tenant.restored' => [['archived' => true], ['archived' => false]],
+            'tenant.ownership_transferred' => [['owner_id' => $metadata['previous_owner']], ['owner_id' => $metadata['new_owner']]],
+            default => [[], []],
+        };
+        ActivityLog::record($event, $actor, $tenant, $tenant->id, old: $old, new: $new, metadata: $metadata);
     }
 }

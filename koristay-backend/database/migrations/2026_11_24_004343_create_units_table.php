@@ -14,6 +14,9 @@ return new class extends Migration
         Schema::create('units', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tenant_id')->constrained()->onDelete('cascade');
+            $table->foreignId('property_id')->nullable();
+            $table->foreign(['tenant_id', 'property_id'])->references(['tenant_id', 'id'])->on('properties')->restrictOnDelete();
+            $table->index(['tenant_id', 'property_id']);
             $table->string('name');
             $table->string('slug');
             $table->text('description')->nullable();

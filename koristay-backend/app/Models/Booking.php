@@ -24,7 +24,7 @@ class Booking extends Model
     public const PENDING_HOLD_MINUTES = 60;
 
     /**
-     * Time zone that decides what "today" is for check-in dates (all villas are in Bali for now).
+     * Fallback time zone for units not linked to a property yet.
      */
     public const LOCAL_TIMEZONE = 'Asia/Makassar';
 

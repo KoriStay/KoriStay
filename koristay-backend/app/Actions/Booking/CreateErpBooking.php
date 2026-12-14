@@ -4,11 +4,10 @@ namespace App\Actions\Booking;
 
 use App\Enums\BookingSource;
 use App\Http\Resources\BookingResource;
-use App\Models\Unit;
-use App\Support\TenantContext;
+use App\Support\PropertyVisibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -24,7 +23,7 @@ class CreateErpBooking
     public function rules(): array
     {
         return [
-            'unit_id' => ['required', 'integer', Rule::exists('units', 'id')->where('tenant_id', app(TenantContext::class)->id())],
+            'unit_id' => ['required', 'integer', 'min:1'],
             'check_in' => ['required', 'date_format:Y-m-d'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
             'guests' => ['required', 'integer', 'min:1'],
@@ -38,12 +37,17 @@ class CreateErpBooking
     {
         $validated = $request->validated();
 
+        $unit = PropertyVisibility::current()->units()->with('property:id,ulid')->find($validated['unit_id']);
+        if (! $unit) {
+            throw ValidationException::withMessages(['unit_id' => ['The selected unit is invalid.']]);
+        }
+
         $booking = CreateBooking::run(
-            Unit::findOrFail($validated['unit_id']),
+            $unit,
             Arr::except($validated, 'unit_id'),
             BookingSource::ERP_MANUAL,
         );
 
-        return BookingResource::make($booking)->response()->setStatusCode(201);
+        return BookingResource::make($booking->setRelation('unit', $unit))->response()->setStatusCode(201);
     }
 }

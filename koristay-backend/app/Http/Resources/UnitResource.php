@@ -19,6 +19,7 @@ class UnitResource extends PublicUnitResource
     {
         return [
             ...parent::toArray($request),
+            'property_id' => $this->property?->ulid,
             'is_published' => $this->is_published,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

@@ -3,7 +3,7 @@
 namespace App\Actions\Booking;
 
 use App\Http\Resources\BookingResource;
-use App\Models\Booking;
+use App\Support\PropertyVisibility;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class ShowBooking
@@ -15,6 +15,6 @@ class ShowBooking
      */
     public function asController(int $booking): BookingResource
     {
-        return BookingResource::make(Booking::findOrFail($booking));
+        return BookingResource::make(PropertyVisibility::current()->bookings()->with(['unit:id,property_id', 'unit.property:id,ulid'])->findOrFail($booking));
     }
 }

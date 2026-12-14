@@ -4,7 +4,9 @@ namespace App\Actions\Booking;
 
 use App\Enums\BookingStatus;
 use App\Exceptions\InvalidBookingTransitionException;
+use App\Models\ActivityLog;
 use App\Models\Booking;
+use App\Support\PropertyVisibility;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -21,15 +23,19 @@ class ChangeBookingStatus
     public function handle(int $bookingId, BookingStatus $to): Booking
     {
         return DB::transaction(function () use ($bookingId, $to): Booking {
-            $booking = Booking::query()->lockForUpdate()->findOrFail($bookingId);
+            $booking = PropertyVisibility::current()->bookings()->with(['unit:id,property_id', 'unit.property:id,ulid'])->lockForUpdate()->findOrFail($bookingId);
 
             if (! in_array($to, self::allowedFrom($booking->status), true)) {
                 throw new InvalidBookingTransitionException($booking->status, $to);
             }
 
+            $previous = $booking->status;
             $booking->status = $to;
             $booking->expires_at = null;
             $booking->save();
+
+            ActivityLog::record('booking.status_changed', request()->user(), $booking, $booking->tenant_id,
+                $booking->unit->property_id, ['status' => $previous->value], ['status' => $to->value]);
 
             return $booking;
         });

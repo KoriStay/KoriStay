@@ -6,6 +6,7 @@ use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Exceptions\BookingDatesUnavailableException;
 use App\Http\Resources\PublicBookingResource;
+use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\Unit;
 use App\Support\TenantContext;
@@ -15,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -37,7 +39,7 @@ class CreateBooking
                     ->where('tenant_id', app(TenantContext::class)->id())
                     ->where('is_published', true),
             ],
-            'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now(Booking::LOCAL_TIMEZONE)->toDateString()],
+            'check_in' => ['required', 'date_format:Y-m-d'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
             'guests' => ['required', 'integer', 'min:1'],
             'guest_name' => ['required', 'string', 'max:255'],
@@ -76,6 +78,9 @@ class CreateBooking
                 throw $exception;
             }
 
+            ActivityLog::record('booking.created', $source === BookingSource::ERP_MANUAL ? request()->user() : null,
+                $booking, $unit->tenant_id, $unit->property_id ?? null, new: ['status' => $booking->status->value, 'source' => $source->value]);
+
             return $booking;
         });
     }
@@ -84,8 +89,14 @@ class CreateBooking
     {
         $validated = $request->validated();
 
+        $unit = Unit::with('property:id,timezone')->where('is_published', true)->findOrFail($validated['unit_id']);
+        $today = now($unit->property?->timezone ?? Booking::LOCAL_TIMEZONE)->toDateString();
+        if ($validated['check_in'] < $today) {
+            throw ValidationException::withMessages(['check_in' => ['Check-in cannot be before today at the property.']]);
+        }
+
         $booking = $this->handle(
-            Unit::findOrFail($validated['unit_id']),
+            $unit,
             Arr::except($validated, 'unit_id'),
             BookingSource::VILLA_WEB,
         );

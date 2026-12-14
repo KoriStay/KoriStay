@@ -19,6 +19,8 @@ erDiagram
     TENANTS ||--o{ PROPERTIES : mengelola
     TENANT_MEMBERS ||--o{ PROPERTY_MEMBERS : ditugaskan
     PROPERTIES ||--o{ PROPERTY_MEMBERS : mencakup
+    PROPERTIES o|--o{ UNITS : menaungi
+    UNITS ||--o{ BOOKINGS : dipesan
     TENANTS o|--o{ ACTIVITY_LOGS : konteks
     USERS o|--o{ ACTIVITY_LOGS : pelaku
 ```
@@ -102,6 +104,10 @@ Unik per tenant untuk masing-masing `code`, `slug` dan `id`. Kode UBD dapat digu
 
 Simpan `tenant_id`, `tenant_member_id` dan `property_id`. Pasangan `(tenant_member_id, property_id)` harus unik. Hanya akses selected yang membaca penugasan ini.
 
+### Relasi unit dan booking
+
+`units.property_id` bersifat nullable. Indeks dan foreign key komposit `(tenant_id, property_id)` mengacu pada `properties(tenant_id, id)`. Booking mengikuti properti melalui relasi unit. Unit yang belum memiliki lokasi hanya tersedia bagi cakupan `all` di ERP. Struktur ini berada dalam migration awal `create_units_table`.
+
 ### roles dan tabel Spatie
 
 Pertahankan `roles.tenant_id`, `name`, `guard_name`, tambahkan `description text?` dan ULID. Role operasional wajib memiliki tenant. Pertahankan keunikan `(tenant_id, name, guard_name)` dan tambahkan `UNIQUE (tenant_id, id)`.
@@ -118,7 +124,11 @@ Gunakan kembali `permissions` global, `role_has_permissions` dan `model_has_role
 | old_values, new_values, metadata | jsonb?, hanya field yang diizinkan |
 | ip_address, user_agent | varchar(45)?, text? |
 
-Indeks `(tenant_id, created_at)` untuk penelusuran audit. Hindari penghapusan log secara cascade. Keluarkan password, kredensial, token, hash token dan ID internal dari data yang disajikan ke klien.
+Indeks `(tenant_id, created_at)`, `(tenant_id, property_id, created_at)`, `(created_at, id)` dan `user_id` mendukung pencarian. Foreign key mencegah penghapusan riwayat secara cascade. Trigger pada migration awal menolak UPDATE dan DELETE langsung, serta TRUNCATE pada PostgreSQL.
+
+Perubahan dicatat dalam transaksi yang sama dengan operasi bisnis. `AuditData` membatasi nilai sebelum dan sesudah serta metadata saat menulis dan membaca. ULID objek disimpan di metadata saat tersedia sehingga objek yang telah dihapus tetap dapat dikenali. Isi kontak, kredensial, data tamu, kode booking, token, hash dan isi settings tidak disalin ke rincian perubahan. IP dan keluarga aplikasi klien yang dikenali hanya disimpan secara internal.
+
+Peristiwa mencakup autentikasi, administrasi tenant, undangan, perubahan role dan penugasan, properti, pemetaan unit serta booking. `booking.created` menyimpan sumber dan status awal. `booking.status_changed` menyimpan transisi ERP. `booking.expired` mencatat pembatalan otomatis per booking dengan tenant dan lokasi unit terkait.
 
 ## Integritas lintas tenant
 
@@ -128,6 +138,7 @@ Setiap pasangan berikut mereferensikan `(tenant_id, id)` pada tabel tujuan.
 |---|---|---|
 | property_members | tenant_member_id | tenant_members |
 | property_members | property_id | properties |
+| units | property_id | properties |
 | tenant_invitations | role_id | roles |
 | model_has_roles | role_id | roles |
 | activity_logs | property_id | properties |

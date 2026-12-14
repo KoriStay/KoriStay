@@ -25,16 +25,34 @@ return new class extends Migration
             $table->text('user_agent')->nullable();
             $table->timestampTz('created_at')->useCurrent();
             $table->index(['tenant_id', 'created_at']);
-            $table->index(['tenant_id', 'property_id']);
+            $table->index(['tenant_id', 'property_id', 'created_at']);
+            $table->index(['created_at', 'id']);
             $table->index(['user_id']);
         });
         if (DB::getDriverName() === 'pgsql') {
             DB::statement('ALTER TABLE activity_logs ADD CONSTRAINT activity_property_tenant_check CHECK (property_id IS NULL OR tenant_id IS NOT NULL)');
+            DB::unprepared(<<<'SQL'
+                CREATE OR REPLACE FUNCTION koristay_reject_audit_change() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    RAISE EXCEPTION 'Activity logs are append-only';
+                END;
+                $$;
+                CREATE TRIGGER activity_logs_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON activity_logs
+                FOR EACH STATEMENT EXECUTE FUNCTION koristay_reject_audit_change();
+                SQL);
+        } elseif (DB::getDriverName() === 'sqlite') {
+            foreach (['UPDATE', 'DELETE'] as $operation) {
+                DB::statement("CREATE TRIGGER activity_logs_no_{$operation} BEFORE {$operation} ON activity_logs BEGIN SELECT RAISE(ABORT,'Activity logs are append-only'); END");
+            }
+            DB::statement("CREATE TRIGGER activity_logs_property_context BEFORE INSERT ON activity_logs WHEN NEW.property_id IS NOT NULL AND NEW.tenant_id IS NULL BEGIN SELECT RAISE(ABORT,'Tenant required for property'); END");
         }
     }
 
     public function down(): void
     {
         Schema::dropIfExists('activity_logs');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('DROP FUNCTION IF EXISTS koristay_reject_audit_change()');
+        }
     }
 };

@@ -25,10 +25,6 @@ class GetCurrentWorkspace
             ? Permission::where('guard_name', 'web')->pluck('name')
             : $user->getPermissionsViaRoles()->pluck('name');
 
-        if ($access === PropertyAccess::Selected) {
-            $permissions = $permissions->reject(fn (string $permission) => str_starts_with($permission, 'units.') || str_starts_with($permission, 'bookings.'));
-        }
-
         $propertyIds = $access === PropertyAccess::All ? null : Property::query()
             ->whereIn('id', $member->propertyMembers()->select('property_id'))
             ->orderBy('id')

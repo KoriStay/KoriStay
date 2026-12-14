@@ -2,7 +2,7 @@
 
 [Arsitektur](architecture.md) · [Konteks tenant](multi-tenancy.md) · [Desain database](database-design.md)
 
-**Contoh di bawah menggambarkan kontrak target.** Backend saat ini memakai prefix `/api` tanpa versi. Contoh rancangan menggunakan `/api/v1`. Penerapan prefix versi dan transisi klien lama perlu diselaraskan saat implementasi. Autentikasi dan resolusi workspace sudah tersedia di bawah `/api`. Endpoint CRUD properti masih berupa rancangan.
+Endpoint yang tersedia memakai prefix `/api` tanpa versi. Kirim Bearer token dan `X-Tenant` berisi slug workspace aktif untuk request ERP.
 
 ## Identitas resource
 
@@ -84,12 +84,12 @@ X-Tenant: bali-luxury
 }
 ```
 
-Untuk akses `all`, `property_ids` bernilai null. Untuk `selected`, array kosong berarti tidak ada penugasan. Unit dan booking saat ini hanya terkait tenant, sehingga akses ERP ke kedua modul memerlukan cakupan seluruh properti sampai relasi properti tersedia. Hak owner dan super admin ditandai secara khusus dan daftar role operasional untuk keduanya kosong.
+Untuk akses `all`, `property_ids` bernilai null. Untuk `selected`, array kosong berarti tidak ada penugasan. Daftar izin menunjukkan tindakan yang tersedia. Cakupan properti membatasi data yang dapat dibaca dan diubah untuk setiap tindakan. Hak owner dan super admin ditandai secara khusus dan daftar role operasional untuk keduanya kosong.
 
 ## Request properti
 
 ```http
-GET /api/v1/erp/properties/01JQ8K9Z7V4M2T6W3N5X8Y1ABC HTTP/1.1
+GET /api/erp/properties/01JQ8K9Z7V4M2T6W3N5X8Y1ABC HTTP/1.1
 Accept: application/json
 Authorization: Bearer <sanctum-token>
 X-Tenant: bali-luxury
@@ -113,6 +113,47 @@ X-Tenant: bali-luxury
 | GET | `/erp/properties/{ulid}` | properties.view |
 | PATCH | `/erp/properties/{ulid}` | properties.update |
 | DELETE | `/erp/properties/{ulid}` | properties.delete |
+| GET | `/erp/staff/{member}/properties` | staff.view |
+| PUT | `/erp/staff/{member}/properties` | staff.update |
+| PUT | `/erp/units/{unit}/property` | Khusus owner dan super admin |
+
+### Profil dan pencarian
+
+Contoh body `POST /api/erp/properties`
+
+```json
+{
+  "name": "Villa Ubud",
+  "code": "UBD",
+  "slug": "villa-ubud",
+  "type": "villa",
+  "check_in_time": "14:00",
+  "check_out_time": "11:00"
+}
+```
+
+Empat field pertama wajib. Lihat [kolom profil](database-design.md#properties--lokasi-usaha) untuk tipe, kontak, alamat dan koordinat. Waktu lokal memakai `HH:mm`. Tanpa nilai eksplisit, status awal `draft` dan zona waktu disalin dari tenant. Gunakan `PATCH` untuk perubahan parsial, termasuk status `active` atau `inactive`. Status ini tidak mengubah publikasi unit secara otomatis.
+
+Daftar mendukung `search` pada nama, kode dan slug, serta filter `status` dan `type`. Pencarian dan jumlah hasil mengikuti penugasan pengguna. Penghapusan mengarsipkan properti dan menghapus penugasan. Kode dan slug tetap dicadangkan. Properti yang masih memiliki unit menghasilkan `409`.
+
+### Penugasan lokasi
+
+Gunakan ULID membership dari `GET /api/erp/staff` sebagai `{member}`. Kirim body berikut melalui `PUT /api/erp/staff/{member}/properties` untuk mengganti seluruh penugasan tanpa mengganti role.
+
+```json
+{
+  "property_access": "selected",
+  "property_ids": ["01JQ8K9Z7V4M2T6W3N5X8Y1ABC"]
+}
+```
+
+Kirim `{"property_access":"selected","property_ids":[]}` untuk mencabut seluruh akses lokasi. Kirim `{"property_access":"all"}` untuk mencakup semua lokasi sekarang dan mendatang. Respons `GET` dan `PUT` memuat `data.id` milik membership, `property_access` dan `property_ids`. Pergantian ke `all` membersihkan penugasan eksplisit dan mengembalikan `property_ids` bernilai null.
+
+### Unit dan booking
+
+Kirim `{"property_id":"01JQ8K9Z7V4M2T6W3N5X8Y1ABC"}` ke `PUT /api/erp/units/{unit}/property` untuk mengaitkan unit yang belum dipetakan. Parameter unit mengikuti ID numerik endpoint lama. Riwayat booking mengikuti lokasi unit. Pengulangan lokasi yang sama diperbolehkan, pemindahan ke properti lain menghasilkan `409`.
+
+Resource ERP unit dan booking memuat `property_id` berupa ULID atau null. Kedua daftar menerima `filter[property_id]`. Staf `selected` tidak melihat unit tanpa lokasi atau booking unit tersebut. Detail dan perubahan status di luar cakupan menghasilkan `404`. Pembuatan booking untuk unit yang tidak tersedia menghasilkan `422` pada `unit_id`. Booking publik memvalidasi tanggal check-in menurut zona waktu properti, dengan `Asia/Makassar` sebagai nilai cadangan bagi unit tanpa lokasi.
 
 Gunakan Eloquent API Resource dengan field eksplisit dan pembungkus `data`. Untuk daftar, terapkan scope sebelum pagination. Sertakan `links` dan `meta`. Default 20 hasil per halaman, `per_page` 1–100, urutan stabil berdasarkan ID internal.
 
@@ -159,3 +200,100 @@ Contoh body minimal untuk membuat tenant
 ```
 
 Profil opsional mencakup `email`, `phone`, `country_code`, `currency_code`, `timezone` dan `locale`. Respons `201` berisi `data.id`, status `pending_activation` dan `data.owner_invitation.id`. Token hanya dikirim lewat email. Tenant aktif setelah owner menerima undangan melalui `POST /api/auth/invitations/accept`. Jika status atau owner berubah sebelum permintaan diproses, muat ulang detail tenant setelah respons `409`.
+
+## Role dan undangan staf
+
+Gunakan Bearer token akun terverifikasi dan `X-Tenant` berisi slug workspace aktif. Semua path di bawah relatif terhadap `/api/erp`. Owner dan super admin memiliki akses penuh. Kolom izin berlaku untuk staf dan tunduk pada [batas delegasi](roles-and-permissions.md#delegasi-di-api).
+
+| Metode dan path | Izin staf | Hasil |
+|---|---|---|
+| `GET /permissions` | `roles.view` | Daftar nama izin global dalam `data` |
+| `GET /roles` | `roles.view` | Daftar role tenant |
+| `GET /roles/{role}` | `roles.view` | Detail role beserta izin |
+| `POST /roles` | `roles.create` | Role baru, `201` |
+| `PATCH /roles/{role}` | `roles.update` | Profil role atau penggantian seluruh daftar izin |
+| `DELETE /roles/{role}` | `roles.delete` | `204` jika role tidak dipakai dan tanpa riwayat undangan |
+| `GET /staff` | `staff.view` | Membership staf aktif dan daftar role per anggota |
+| `PUT /staff/{member}/roles` | `staff.update` | Ganti role tanpa mengubah cakupan properti |
+| `GET /staff/invitations` | `staff.view` | Undangan terbuka dengan status `pending` atau `expired` |
+| `POST /staff/invitations` | `staff.invite` | Buat undangan staf, `201` |
+| `POST /staff/invitations/{invitation}/resend` | `staff.invite` | Terbitkan undangan pengganti, `201` |
+| `DELETE /staff/invitations/{invitation}` | `staff.invite` | Cabut undangan, `204` |
+
+Contoh `POST /roles` untuk petugas lokasi
+
+```json
+{
+  "name": "Petugas Ubud",
+  "description": "Melihat properti yang ditugaskan",
+  "permissions": ["properties.view"]
+}
+```
+
+Gunakan `data.id` dari respons sebagai `role_id` pada `POST /staff/invitations`.
+
+```json
+{
+  "email": "staf@example.com",
+  "role_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC"
+}
+```
+
+Penerima menggunakan `POST /api/auth/invitations/accept` setelah login dan verifikasi email. Untuk mengganti role, ambil ULID membership dari `data[].id` pada `GET /staff`. Kirim `{"role_ids":["01JQ8K9Z7V4M2T6W3N5X8Y1ABC"]}` ke `PUT /staff/{member}/roles`. Array kosong mencabut semua role dan mempertahankan membership.
+
+Referensi lintas tenant menghasilkan `404`. Izin yang tidak cukup menghasilkan `403`. Undangan ganda dan konflik penghapusan role menghasilkan `409`. Nama role dilindungi, izin di luar katalog dan field yang tidak didukung menghasilkan `422`.
+
+## Activity log dan audit trail
+
+API audit hanya menyediakan pembacaan. Gunakan Bearer token akun aktif dan terverifikasi. Parameter `{activity}` memakai ULID log.
+
+| Endpoint | Cakupan |
+|---|---|
+| `GET /api/erp/activity-logs` | Daftar log dalam workspace `X-Tenant` |
+| `GET /api/erp/activity-logs/{activity}` | Detail dalam cakupan yang sama |
+| `GET /api/admin/activity-logs` | Super admin dapat melihat semua tenant, arsip dan aktivitas platform |
+| `GET /api/admin/activity-logs/{activity}` | Detail khusus super admin |
+
+Owner dan super admin dapat membaca seluruh log workspace aktif melalui ERP. Staf memerlukan `activity-logs.view` dan mengikuti [aturan lokasi](roles-and-permissions.md#akses-audit). Akses tanpa izin menghasilkan `403`. ULID di luar cakupan menghasilkan `404`. Filter tidak dapat memperluas cakupan.
+
+### Filter daftar
+
+| Parameter | Nilai |
+|---|---|
+| `event` | Nama event persis, misalnya `property.updated` |
+| `actor_id` | ULID akun pelaku |
+| `property_id` | ULID properti |
+| `from` dan `to` | Tanggal `YYYY-MM-DD` dalam UTC, kedua tanggal termasuk |
+| `page` dan `per_page` | Mulai halaman 1, default 20, maksimal 100 per halaman |
+| `tenant_id` | ULID tenant, hanya untuk daftar admin |
+| `platform_only=1` | Hanya aktivitas tanpa tenant, khusus daftar admin |
+
+Contoh permintaan audit lokasi
+
+```http
+GET /api/erp/activity-logs?event=property.updated&from=2026-12-01&to=2026-12-14&per_page=20 HTTP/1.1
+Authorization: Bearer <sanctum-token>
+X-Tenant: bali-luxury
+Accept: application/json
+```
+
+Daftar diurutkan dari yang terbaru, lalu ID internal menurun untuk waktu yang sama. Respons memakai `data`, `links` dan `meta`. Detail memakai `data` dengan struktur berikut.
+
+```json
+{
+  "data": {
+    "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABD",
+    "event": "property.updated",
+    "created_at": "2026-12-14T01:30:00.000000Z",
+    "tenant_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABE",
+    "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+    "actor": {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABF", "name": "Sarah"},
+    "subject": {"type": "property", "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC"},
+    "old_values": {"status": "draft"},
+    "new_values": {"status": "active"},
+    "metadata": {"fields": ["status"]}
+  }
+}
+```
+
+`actor` menunjukkan akun pelaku dengan nama saat ini, atau null untuk tindakan tanpa akun seperti pembatalan otomatis dan pemesanan publik. `subject.id` bernilai null untuk objek tanpa ULID seperti unit dan booking, serta catatan lama tanpa ULID objek. API tidak mengembalikan ID internal, IP, user agent atau isi kredensial. Perubahan field sensitif seperti email atau settings hanya mencatat nama field yang diizinkan.

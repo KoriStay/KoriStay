@@ -1,5 +1,10 @@
 <?php
 
+use App\Actions\Access\ListPermissions;
+use App\Actions\Access\ListRoles;
+use App\Actions\Access\ManageRole;
+use App\Actions\Access\ManageStaffInvitations;
+use App\Actions\Access\ManageStaffRoles;
 use App\Actions\Admin\ArchiveTenant;
 use App\Actions\Admin\ChangeTenantStatus;
 use App\Actions\Admin\CreateTenant;
@@ -8,6 +13,7 @@ use App\Actions\Admin\ManageOwnerInvitation;
 use App\Actions\Admin\ShowTenant;
 use App\Actions\Admin\TransferOwnership;
 use App\Actions\Admin\UpdateTenant;
+use App\Actions\Audit\ReadActivityLogs;
 use App\Actions\Auth\AcceptInvitation;
 use App\Actions\Auth\ForgotPassword;
 use App\Actions\Auth\GetCurrentUser;
@@ -27,6 +33,10 @@ use App\Actions\Booking\CreateErpBooking;
 use App\Actions\Booking\ListBookings;
 use App\Actions\Booking\LookUpBooking;
 use App\Actions\Booking\ShowBooking;
+use App\Actions\Property\AssignUnitProperty;
+use App\Actions\Property\ListProperties;
+use App\Actions\Property\ManageProperty;
+use App\Actions\Property\ManagePropertyAssignments;
 use App\Actions\Unit\ListPublishedUnits;
 use App\Actions\Unit\ListUnits;
 use App\Http\Middleware\EnsureSuperAdmin;
@@ -50,7 +60,36 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.member'])->group(function () {
+    Route::get('/activity-logs', ReadActivityLogs::class)->middleware('permission:activity-logs.view')->name('erp.activity-logs.index');
+    Route::get('/activity-logs/{activity}', ReadActivityLogs::class)->whereUlid('activity')->middleware('permission:activity-logs.view')->name('erp.activity-logs.show');
     Route::get('/workspace', GetCurrentWorkspace::class)->name('erp.workspace');
+    Route::get('/permissions', ListPermissions::class)->middleware('permission:roles.view');
+    Route::get('/roles', ListRoles::class)->middleware('permission:roles.view');
+    Route::get('/roles/{role}', ListRoles::class)->whereUlid('role')->middleware('permission:roles.view');
+    Route::post('/roles', ManageRole::class)->middleware('permission:roles.create');
+    Route::patch('/roles/{role}', ManageRole::class)->whereUlid('role')->middleware('permission:roles.update');
+    Route::delete('/roles/{role}', ManageRole::class)->whereUlid('role')->middleware('permission:roles.delete');
+
+    Route::get('/staff', ManageStaffRoles::class)->middleware('permission:staff.view');
+    Route::put('/staff/{member}/roles', ManageStaffRoles::class)->whereUlid('member')->middleware('permission:staff.update');
+    Route::prefix('staff/invitations')->group(function () {
+        Route::get('/', ManageStaffInvitations::class)->middleware('permission:staff.view');
+        Route::middleware(['permission:staff.invite', 'throttle:10,1,staff-invite'])->group(function () {
+            Route::post('/', ManageStaffInvitations::class);
+            Route::post('/{invitation}/resend', ManageStaffInvitations::class)->whereUlid('invitation');
+            Route::delete('/{invitation}', ManageStaffInvitations::class)->whereUlid('invitation');
+        });
+    });
+
+    Route::get('/properties', ListProperties::class)->middleware('permission:properties.view');
+    Route::get('/properties/{property}', ListProperties::class)->whereUlid('property')->middleware('permission:properties.view');
+    Route::post('/properties', ManageProperty::class)->middleware('permission:properties.create');
+    Route::patch('/properties/{property}', ManageProperty::class)->whereUlid('property')->middleware('permission:properties.update');
+    Route::delete('/properties/{property}', ManageProperty::class)->whereUlid('property')->middleware('permission:properties.delete');
+    Route::get('/staff/{member}/properties', ManagePropertyAssignments::class)->whereUlid('member')->middleware('permission:staff.view');
+    Route::put('/staff/{member}/properties', ManagePropertyAssignments::class)->whereUlid('member')->middleware('permission:staff.update');
+    Route::put('/units/{unit}/property', AssignUnitProperty::class)->whereNumber('unit')->middleware('permission:units.update');
+
     Route::get('/units', ListUnits::class)->middleware('permission:units.view');
     Route::get('/bookings', ListBookings::class)->middleware('permission:bookings.view');
     Route::post('/bookings', CreateErpBooking::class)->middleware('permission:bookings.create');
@@ -68,6 +107,11 @@ Route::prefix('public')->middleware(['tenant.required'])->group(function () {
     Route::get('/units', ListPublishedUnits::class);
     Route::post('/bookings', CreateBooking::class);
     Route::post('/bookings/lookup', LookUpBooking::class)->middleware('throttle:booking-lookup');
+});
+
+Route::prefix('admin/activity-logs')->middleware(['auth:sanctum', EnsureSuperAdmin::class])->name('admin.activity-logs.')->group(function () {
+    Route::get('/', ReadActivityLogs::class)->name('index');
+    Route::get('/{activity}', ReadActivityLogs::class)->whereUlid('activity')->name('show');
 });
 
 Route::prefix('admin/tenants')->middleware(['auth:sanctum', EnsureSuperAdmin::class])->name('admin.tenants.')->group(function () {

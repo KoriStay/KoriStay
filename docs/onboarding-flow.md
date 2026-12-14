@@ -44,6 +44,8 @@ Owner kemudian melengkapi profil bisnis, membuat properti, mengatur role dan men
 | Membership hasil | is_owner true, all | is_owner false, selected |
 | Dampak ke tenant | Menjadi active | Tetap active |
 
+Untuk mengundang staf, pilih satu role dari workspace aktif lalu kirim email dan ULID role melalui [API staf](api-conventions.md#role-dan-undangan-staf). Setiap email hanya boleh memiliki satu undangan staf terbuka per tenant. Undangan kedaluwarsa dapat dikirim ulang atau dicabut sebelum mengganti role. Pengiriman ulang mengganti token dan memulai masa berlaku 72 jam yang baru. Staf yang memiliki izin undang hanya dapat mengirim ulang atau mencabut undangan buatannya sendiri. Owner dan super admin dapat mengelola semua undangan staf tenant tersebut.
+
 Untuk staf baru, owner menetapkan properti setelah penerimaan. Daftar selected yang masih kosong tidak memberikan akses ke properti mana pun.
 
 ## Penerimaan undangan

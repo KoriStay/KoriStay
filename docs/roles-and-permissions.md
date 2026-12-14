@@ -22,10 +22,13 @@ Hak akses ditentukan oleh identitas global, membership pada workspace yang dipil
 
 Nama `owner` dan `super_admin` dilindungi. Role buatan tenant tidak dapat mengubah atribut otoritas sistem. Owner mengelola susunan permission dari katalog yang ditentukan aplikasi.
 
-## Katalog awal yang diusulkan
+## Katalog izin
 
 | Modul | Permission |
 |---|---|
+| Unit | `units.view`, `units.create`, `units.update`, `units.delete` |
+| Booking | `bookings.view`, `bookings.create`, `bookings.update`, `bookings.cancel`, `bookings.check-in` |
+| Pembayaran | `payments.view`, `payments.record`, `payments.refund` |
 | Dashboard | `dashboard.view` |
 | Properti | `properties.view`, `properties.create`, `properties.update`, `properties.delete` |
 | Staf | `staff.view`, `staff.invite`, `staff.update`, `staff.remove` |
@@ -34,6 +37,24 @@ Nama `owner` dan `super_admin` dilindungi. Role buatan tenant tidak dapat mengub
 | Audit | `activity-logs.view` |
 
 Setiap tindakan ERP harus memiliki pemeriksaan izin di backend. Staf yang dapat mengelola role atau mengundang anggota hanya dapat memberikan izin dan cakupan properti dalam kewenangannya. Periksa juga dampak perubahan pada role yang digunakan bersama. Lindungi operasi khusus owner secara terpisah.
+
+## Delegasi di API
+
+Katalog global `PermissionCatalog` berisi 28 nama izin. Endpoint tiap modul tetap mengikuti tahap implementasinya. Pembuatan tenant melengkapi katalog dan membuat role `front_desk` serta `housekeeping`. Untuk melengkapi katalog pada instalasi lama, jalankan `php artisan db:seed --class=RoleAndPermissionSeeder`. Perintah ini mempertahankan role yang sudah disesuaikan.
+
+- Owner dan super admin dapat mengubah role yang dipakai bersama. Perubahan berlaku bagi seluruh pemegangnya dan undangan yang mengacu pada role itu. Hak pengundang diperiksa kembali saat penerimaan.
+- Staf dengan `roles.update` hanya boleh mengubah role tanpa penugasan dan tanpa undangan terbuka. Izin lama maupun baru harus berada dalam kewenangannya.
+- Staf dengan `staff.update` hanya dapat mengubah role staf lain jika cakupan properti target termasuk dalam cakupannya dan ia memiliki seluruh izin lama serta baru. Cakupan `selected` tidak dapat mengatur staf `all`. Penggantian role tidak mengubah penugasan properti.
+- Penugasan hanya berlaku bagi staf aktif dengan akun aktif dan terverifikasi. API melindungi akun sendiri, owner dan super admin.
+- Penghapusan role yang sudah ditugaskan atau memiliki referensi undangan mengembalikan `409`. Relasi database mempertahankan riwayat undangan, termasuk yang sudah diterima atau dicabut.
+
+Lihat [endpoint dan contoh payload](api-conventions.md#role-dan-undangan-staf).
+
+## Cakupan properti
+
+Pembuatan properti memerlukan cakupan `all` dan izin `properties.create` untuk staf. Izin baca, ubah dan hapus berlaku hanya pada lokasi yang dapat diakses. Owner dan super admin dapat mengaitkan unit dengan properti. Akses unit dan booking tetap memerlukan izin masing-masing.
+
+Pengelola dengan `staff.update` harus memiliki seluruh izin target dan mencakup semua lokasi lama maupun baru target. Pengelola `selected` tidak dapat memberikan `all` atau mengubah cakupannya sendiri. Penugasan diperiksa di server setiap request. Lihat [contoh API](api-conventions.md#penugasan-lokasi).
 
 ## Contoh penugasan
 
@@ -44,6 +65,18 @@ Sarah memiliki role Housekeeping di Bali Luxury dengan `properties.view`. Owner 
 - `all` mencakup properti sekarang dan yang ditambahkan kelak dalam tenant tersebut.
 
 Di Kori Villa, Sarah dapat memiliki role Manager dengan `properties.update` dan cakupan all. Perubahan role di sana tidak mengubah izin Sarah di Bali Luxury.
+
+## Akses audit
+
+| Pengguna | Log yang dapat dibaca |
+|---|---|
+| Super admin di route admin | Semua tenant, termasuk arsip dan aktivitas platform |
+| Owner atau super admin di ERP | Seluruh log tenant aktif yang dipilih |
+| Staf dengan `activity-logs.view` dan `all` | Seluruh log tenant aktif yang dipilih |
+| Staf dengan `activity-logs.view` dan `selected` | Hanya log yang memiliki properti yang masih ditugaskan dan belum diarsipkan |
+| Staf tanpa `activity-logs.view` | Tidak ada akses audit |
+
+Pembatasan berlaku untuk detail, filter, jumlah hasil dan pagination. Perubahan role atau penugasan beberapa lokasi merupakan aktivitas tingkat tenant. Staf `selected` tidak melihat log tanpa properti, termasuk aktivitas tanpa lokasi dari unit lama. Jika penugasan dicabut, akses ke riwayat lokasi tersebut ikut hilang pada request berikutnya. [Kontrak API audit](api-conventions.md#activity-log-dan-audit-trail) menjelaskan filter dan struktur respons.
 
 ## Perubahan akses
 

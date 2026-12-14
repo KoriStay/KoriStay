@@ -56,12 +56,9 @@ class AcceptInvitation
                 $user->assignRole($invite->role);
             }
             $invite->forceFill(['accepted_at' => now()])->save();
-            ActivityLog::forceCreate([
-                'user_id' => $user->id,
-                'event' => $owner ? 'tenant.activated' : 'staff.joined',
-                'subject_type' => $invite->getMorphClass(),
-                'subject_id' => $invite->id,
-            ]);
+            ActivityLog::record($owner ? 'tenant.activated' : 'staff.joined', $user, $invite, $tenant->id,
+                old: $owner ? ['status' => TenantStatus::PendingActivation->value] : [],
+                new: $owner ? ['status' => TenantStatus::Active->value] : ['property_access' => 'selected', 'role_ids' => [$invite->role->ulid], 'property_ids' => []]);
 
             return ['id' => $tenant->ulid, 'slug' => $tenant->slug, 'name' => $tenant->name, 'is_owner' => $owner];
         });

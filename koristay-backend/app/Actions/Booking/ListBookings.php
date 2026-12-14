@@ -3,7 +3,7 @@
 namespace App\Actions\Booking;
 
 use App\Http\Resources\BookingResource;
-use App\Models\Booking;
+use App\Support\PropertyVisibility;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -27,21 +27,23 @@ class ListBookings
         return [
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
+            'filter.property_id' => ['sometimes', 'ulid'],
             'filter.check_in_from' => ['nullable', 'date_format:Y-m-d'],
             'filter.check_in_to' => ['nullable', 'date_format:Y-m-d'],
         ];
     }
 
     /**
-     * Filters: status (comma separated), unit_id, check_in_from, check_in_to.
+     * Filters: status (comma separated), unit_id, property_id, check_in_from, check_in_to.
      * Sorts: check_in, created_at (prefix "-" for descending). Default: latest check in first.
      */
     public function handle(int $perPage = 20): LengthAwarePaginator
     {
-        return QueryBuilder::for(Booking::class)
+        return QueryBuilder::for(PropertyVisibility::current()->bookings()->with(['unit:id,property_id', 'unit.property:id,ulid']))
             ->allowedFilters(
                 AllowedFilter::exact('status'),
                 AllowedFilter::exact('unit_id'),
+                AllowedFilter::callback('property_id', fn (Builder $query, string $id) => $query->whereHas('unit.property', fn ($q) => $q->where('ulid', $id))),
                 AllowedFilter::callback('check_in_from', fn (Builder $query, string $date) => $query->whereDate('check_in', '>=', $date)),
                 AllowedFilter::callback('check_in_to', fn (Builder $query, string $date) => $query->whereDate('check_in', '<=', $date)),
             )

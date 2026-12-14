@@ -175,7 +175,8 @@ it('queues encrypted mail only after a successful transaction', function () {
     $payload = json_decode(DB::table('jobs')->sole()->payload, true);
     expect($payload['data']['command'])->not->toContain('owner@example.com', 'Bali Luxury');
     $job = unserialize(decrypt($payload['data']['command']));
-    expect($job->notification)->toBeInstanceOf(OwnerInvitation::class);
+    expect($job->notification)->toBeInstanceOf(OwnerInvitation::class)
+        ->and($job->notification->shouldSend(Notification::route('mail', 'owner@example.com'), 'mail'))->toBeTrue();
 });
 
 it('invalidates the invitation on archive even after restoring the workspace', function () {

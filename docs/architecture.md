@@ -36,7 +36,7 @@ KoriStay memakai **modular monolith**. Satu aplikasi Laravel menjalankan modul m
 | Administrasi platform | Super admin membuat tenant, mengundang owner dan mengelola status |
 | Workspace | Pemilihan tenant, pengelolaan staf, role dan izin |
 | Properti | Data lokasi, status, zona waktu dan penugasan staf |
-| Audit | Mencatat pelaku asli, tindakan dan konteks perubahan |
+| Audit | Mencatat pelaku asli dan perubahan, lalu membatasi [akses riwayat](api-conventions.md#activity-log-dan-audit-trail) per tenant dan properti |
 
 ## Batas cakupan
 
@@ -48,7 +48,7 @@ Housekeeping dapat menjadi nama role sejak awal. Pengelolaan tugas housekeeping,
 
 Skema awal sudah memakai akun global, membership, status tenant dan role per bisnis. Setiap request ERP memerlukan slug workspace melalui `X-Tenant`. Login dan profil memakai ULID untuk akun dan workspace. Endpoint unit dan booking yang sudah ada masih memakai ID numerik.
 
-Backend sudah menyediakan API administrasi tenant, undangan owner dan penerimaan undangan. API pengelolaan properti dan penerbitan undangan staf masih dalam rencana Phase 1.
+Backend menyediakan API administrasi tenant, undangan owner dan staf, katalog izin, role kustom dan penugasan role. API properti dan penugasan lokasi membatasi akses ERP ke properti, unit dan booking sesuai cakupan anggota.
 
 ## Skenario penerimaan lintas modul
 

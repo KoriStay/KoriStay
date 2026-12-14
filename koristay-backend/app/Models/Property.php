@@ -60,6 +60,11 @@ class Property extends Model
         ];
     }
 
+    public function units(): HasMany
+    {
+        return $this->hasMany(Unit::class);
+    }
+
     public function propertyMembers(): HasMany
     {
         return $this->hasMany(PropertyMember::class);

@@ -3,7 +3,7 @@
 namespace App\Actions\Unit;
 
 use App\Http\Resources\UnitResource;
-use App\Models\Unit;
+use App\Support\PropertyVisibility;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Lorisleiva\Actions\ActionRequest;
@@ -20,17 +20,20 @@ class ListUnits
     {
         return [
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'filter.property_id' => ['sometimes', 'ulid'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
-    public function handle(int $perPage = 20): LengthAwarePaginator
+    public function handle(int $perPage = 20, ?string $property = null): LengthAwarePaginator
     {
-        return Unit::query()->orderBy('id')->paginate($perPage);
+        return PropertyVisibility::current()->units()
+            ->when($property, fn ($q) => $q->whereHas('property', fn ($locations) => $locations->where('ulid', $property)))
+            ->with('property:id,ulid')->orderBy('id')->paginate($perPage);
     }
 
     public function asController(ActionRequest $request): AnonymousResourceCollection
     {
-        return UnitResource::collection($this->handle($request->integer('per_page', 20)));
+        return UnitResource::collection($this->handle($request->integer('per_page', 20), $request->input('filter.property_id')));
     }
 }

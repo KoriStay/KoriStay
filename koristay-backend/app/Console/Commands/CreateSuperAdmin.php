@@ -34,7 +34,7 @@ class CreateSuperAdmin extends Command
         }
         $user = DB::transaction(function () use ($validator) {
             $user = User::forceCreate([...$validator->validated(), 'is_super_admin' => true]);
-            ActivityLog::forceCreate(['event' => 'admin.created', 'subject_type' => $user->getMorphClass(), 'subject_id' => $user->id]);
+            ActivityLog::forceCreate(['event' => 'admin.created', 'subject_type' => $user->getMorphClass(), 'subject_id' => $user->id, 'metadata' => ['subject_ulid' => $user->ulid]]);
 
             return $user;
         });
