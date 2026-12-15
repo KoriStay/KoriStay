@@ -14,6 +14,8 @@ Gunakan Node 26. Jalankan `nvm use` lalu `npm ci` dari direktori ini. Jalankan m
 
 Domain demo lain meliputi `jogja.localhost:3101`, `rajaampat.localhost:3101` dan `canggu.localhost:3101`. Pakai Chrome atau Edge. Demo memakai inventaris ilustrasi, menonaktifkan pemesanan dan meminta mesin pencari mengabaikan halaman.
 
+Untuk menyalakan API Laravel, antrean, log dan ketiga aplikasi ini sekaligus, jalankan `composer dev` dari `../koristay-backend`. Hentikan dengan Ctrl+C.
+
 ## Konfigurasi
 
 Untuk pengembangan, letakkan variabel di `apps/<aplikasi>/.env`. Untuk produksi, tetapkan variabel melalui lingkungan proses. Jalankan `npm run build` untuk ketiga aplikasi.

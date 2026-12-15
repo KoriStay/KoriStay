@@ -14,6 +14,8 @@
 
 Jalankan dari `koristay-backend/`.
 
+`composer dev` menyalakan API di port 8000, antrean, log dan ketiga aplikasi Nuxt (port 3100, 3101, 3102) dalam satu terminal. Proses tambahan didaftarkan di `AppServiceProvider`.
+
 - Logika bisnis berada di `app/Actions/<Modul>` dengan `AsAction`. Route menunjuk langsung ke kelas action. Lihat `routes/api.php`.
 - Buat file dengan `php artisan make:* --no-interaction`. Status memakai PHP backed enum di `app/Enums`.
 - Model milik tenant memakai trait `BelongsToTenant`. `tenant_id` diisi server dan tidak masuk `$fillable`.

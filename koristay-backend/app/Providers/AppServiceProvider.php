@@ -8,9 +8,11 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -34,6 +36,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! App::isProduction());
+
+        // `composer dev` also starts the Nuxt apps. The backend only serves the API, so its own Vite is left out.
+        if (File::isDirectory(base_path('../koristay-frontend'))) {
+            DevCommands::except('vite');
+            foreach (['marketing', 'sites', 'console'] as $frontend) {
+                DevCommands::register('npm --prefix ../koristay-frontend run dev:'.$frontend, $frontend);
+            }
+        }
 
         VerifyEmail::createUrlUsing(fn (User $user) => rtrim(config('app.url'), '/').URL::temporarySignedRoute(
             'verification.verify', now()->addMinutes(60),

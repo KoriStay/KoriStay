@@ -42,10 +42,10 @@ export default defineNuxtConfig({
       email: '',
       consoleUrl:
         process.env.NUXT_PUBLIC_CONSOLE_URL ||
-        (process.env.NODE_ENV === 'production' ? 'https://app.koristay.com' : 'http://localhost:3102'),
+        (process.env.NODE_ENV === 'production' ? 'https://app.koristay.com' : 'http://localhost:3002'),
       villaUrl:
         process.env.NUXT_PUBLIC_VILLA_URL ||
-        (process.env.NODE_ENV === 'production' ? 'https://demo.koristay.com' : 'http://localhost:3101'),
+        (process.env.NODE_ENV === 'production' ? 'https://demo.koristay.com' : 'http://localhost:3001'),
     },
   },
 })
