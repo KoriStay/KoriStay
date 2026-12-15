@@ -74,6 +74,9 @@ X-Tenant: bali-luxury
     "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABE",
     "name": "Bali Luxury",
     "slug": "bali-luxury",
+    "timezone": "Asia/Makassar",
+    "currency_code": "IDR",
+    "locale": "id",
     "is_super_admin": false,
     "is_owner": false,
     "roles": ["Villa Manager"],
@@ -85,6 +88,48 @@ X-Tenant: bali-luxury
 ```
 
 Untuk akses `all`, `property_ids` bernilai null. Untuk `selected`, array kosong berarti tidak ada penugasan. Daftar izin menunjukkan tindakan yang tersedia. Cakupan properti membatasi data yang dapat dibaca dan diubah untuk setiap tindakan. Hak owner dan super admin ditandai secara khusus dan daftar role operasional untuk keduanya kosong.
+
+`timezone`, `currency_code` dan `locale` berasal dari profil tenant. Harga unit dan total booking disimpan sebagai bilangan bulat dalam mata uang tersebut.
+
+## Ringkasan dashboard
+
+`GET /api/erp/dashboard` membutuhkan izin `dashboard.view`. Owner dan super admin selalu memilikinya. Role bawaan `front_desk` dan `housekeeping` belum memuat izin ini.
+
+```json
+{
+  "data": {
+    "generated_at": "2026-12-15T06:13:04.989067Z",
+    "today": [{"timezone": "Asia/Makassar", "date": "2026-12-15"}],
+    "properties": {"total": 2, "active": 1},
+    "units": {"total": 8, "published": 6},
+    "bookings": {
+      "pending": 1,
+      "arrivals_today": 3,
+      "arrivals_waiting": 2,
+      "departures_today": 2,
+      "departures_waiting": 1,
+      "in_house": 4,
+      "occupied_units": 5,
+      "occupancy_rate": 0.625
+    }
+  }
+}
+```
+
+Semua angka mengikuti cakupan properti pengguna. `properties`, `units` dan `bookings` bernilai null bila pengguna tidak memiliki `properties.view`, `units.view` atau `bookings.view`. Hari ini dihitung per zona waktu properti. Unit tanpa properti memakai zona waktu tenant. `today` memuat tanggal lokal tiap zona yang dipakai.
+
+| Field | Definisi |
+|---|---|
+| `pending` | Booking berstatus `pending`, tanpa batas tanggal |
+| `arrivals_today` | Check-in hari ini berstatus `confirmed` atau `checked_in` |
+| `arrivals_waiting` | Bagian dari kedatangan hari ini yang masih `confirmed` |
+| `departures_today` | Check-out hari ini berstatus `checked_in` atau `completed` |
+| `departures_waiting` | Bagian dari keberangkatan hari ini yang masih `checked_in` |
+| `in_house` | Booking berstatus `checked_in` |
+| `occupied_units` | Unit dengan booking `confirmed` atau `checked_in` yang menginap malam ini |
+| `occupancy_rate` | `occupied_units` dibagi seluruh unit dalam cakupan, 0 sampai 1 dengan empat desimal, null tanpa unit |
+
+Pendapatan belum tersedia karena periode dan perlakuan pembatalan belum diputuskan.
 
 ## Request properti
 

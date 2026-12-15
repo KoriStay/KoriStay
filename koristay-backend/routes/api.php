@@ -34,6 +34,7 @@ use App\Actions\Booking\CreateErpBooking;
 use App\Actions\Booking\ListBookings;
 use App\Actions\Booking\LookUpBooking;
 use App\Actions\Booking\ShowBooking;
+use App\Actions\Dashboard\ShowDashboard;
 use App\Actions\Property\AssignUnitProperty;
 use App\Actions\Property\ListProperties;
 use App\Actions\Property\ManageProperty;
@@ -65,6 +66,7 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::get('/activity-logs', ReadActivityLogs::class)->middleware('permission:activity-logs.view')->name('erp.activity-logs.index');
     Route::get('/activity-logs/{activity}', ReadActivityLogs::class)->whereUlid('activity')->middleware('permission:activity-logs.view')->name('erp.activity-logs.show');
     Route::get('/workspace', GetCurrentWorkspace::class)->name('erp.workspace');
+    Route::get('/dashboard', ShowDashboard::class)->middleware('permission:dashboard.view')->name('erp.dashboard');
     Route::get('/permissions', ListPermissions::class)->middleware('permission:roles.view');
     Route::get('/roles', ListRoles::class)->middleware('permission:roles.view');
     Route::get('/roles/{role}', ListRoles::class)->whereUlid('role')->middleware('permission:roles.view');
