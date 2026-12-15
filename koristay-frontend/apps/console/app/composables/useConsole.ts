@@ -139,8 +139,10 @@ export function useConsole() {
       /^[a-z0-9-]{1,100}$/.test(asked) &&
       (next.user.is_super_admin || next.workspaces.some((w) => w.slug === asked))
     const first = next.user.is_super_admin ? '' : next.workspaces[0]?.slug
-    if (allowed) open(asked, typeof query.view === 'string' ? query.view : undefined)
-    else if (first !== undefined) open(first)
+    const wanted = typeof query.view === 'string' ? query.view : undefined
+    if (allowed) open(asked, wanted)
+    // Tanpa workspace di URL, tampilan yang diminta tetap dipakai, misalnya menu Tenant di platform.
+    else if (first !== undefined) open(first, asked ? undefined : wanted)
   }
   async function refresh() {
     enter(await api<Account>('auth/me'))

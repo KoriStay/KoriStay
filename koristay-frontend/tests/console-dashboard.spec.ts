@@ -146,7 +146,7 @@ test('read-only staff sees bookings, filters through the API and gets no status 
   const waiting = page.getByRole('row', { name: /Tamu Menunggu/ })
   await expect(waiting).toContainText('KS-TUNGGU')
   await expect(waiting).toContainText('Menunggu')
-  await expect(waiting).toContainText('Unit #4')
+  await expect(waiting).toContainText('Kamar Taman')
   await expect(waiting).toContainText('Rp5.000.000')
   await expect(waiting).toContainText('2 malam')
   await expect(page.getByRole('button', { name: 'Reservasi manual' })).toHaveCount(0)
@@ -236,4 +236,101 @@ test('owner assigns roles and property scope with the exact API payloads', async
     ['properties', { property_access: 'selected', property_ids: ['01JQ8K9Z7V4M2T6W3N5X8Y1ABC'] }],
     ['properties', { property_access: 'all', property_ids: null }],
   ])
+})
+
+test('units show linkage and filter by property, activity shows readable changes', async ({ page }) => {
+  await login(page, '/?workspace=canggu&view=units')
+  const linked = page.getByRole('row', { name: /Kamar Taman/ })
+  await expect(linked).toContainText('Villa canggu')
+  await expect(linked).toContainText('Rp2.500.000')
+  await expect(linked).toContainText('Terbit')
+  await expect(page.getByRole('row', { name: /Kamar Lepas/ })).toContainText('Belum dikaitkan')
+  await expect(page.getByRole('button', { name: /Kaitkan/ })).toHaveCount(0)
+  await page.getByLabel('Properti').press('Enter')
+  await page.getByRole('option', { name: 'Villa canggu' }).click()
+  await expect(page.getByRole('row', { name: /Kamar Lepas/ })).toHaveCount(0)
+  await expect(linked).toBeVisible()
+  await page.getByRole('button', { name: 'Aktivitas', exact: true }).click()
+  const log = page.getByRole('row', { name: /Properti diperbarui/ })
+  await expect(log).toContainText('Pelaku canggu')
+  await expect(log).toContainText('property.updated')
+  await log.getByRole('button', { name: /Detail/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('row', { name: /status/ })).toContainText('draft')
+  await expect(dialog.getByRole('row', { name: /status/ })).toContainText('active')
+  await page.keyboard.press('Escape')
+  await page.getByLabel('Jenis aktivitas').press('Enter')
+  await page.getByRole('option', { name: 'Reservasi dibuat' }).click()
+  await expect(page.getByRole('row', { name: /booking.created/ })).toBeVisible()
+  const bad = await page.evaluate(() =>
+    fetch('/api/erp/activity-logs?from=kemarin', { headers: { 'X-Tenant': 'canggu' } }).then(
+      (r) => r.status,
+    ),
+  )
+  expect(bad).toBe(400)
+})
+
+test('super admin manages tenants on the platform and opens a workspace', async ({ page }) => {
+  const sent: string[] = []
+  await page.route('**/api/auth/{login,me}', async (route) => {
+    const response = await route.fetch()
+    if (!response.ok()) return route.fulfill({ response })
+    const body = await response.json()
+    body.user.is_super_admin = true
+    body.workspaces = []
+    await route.fulfill({ response, json: body })
+  })
+  await page.route('**/api/admin/tenants/**', (route) => {
+    sent.push(route.request().method() + ' ' + route.request().url().split('/api/admin/tenants/')[1])
+    return route.fulfill({ json: { data: {} } })
+  })
+  await login(page)
+  await expect(page.getByRole('heading', { name: 'Administrasi platform' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Menu utama' }).getByRole('button')).toHaveText([
+    'Ringkasan',
+    'Tenant',
+    'Aktivitas',
+  ])
+  await expect(page.getByRole('button', { name: 'Buka Tenant' })).toContainText('2')
+  await expect(page.getByText('Tenant dibuat')).toBeVisible()
+  await page.getByRole('button', { name: 'Buat tenant' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Nama bisnis').fill('Villa Pagi Hari')
+  await expect(dialog.getByLabel('Slug')).toHaveValue('villa-pagi-hari')
+  await dialog.getByRole('button', { name: 'Kirim undangan' }).click()
+  await expect(dialog.getByText('Email tidak valid')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Batal' }).click()
+  const waiting = page.getByRole('row', { name: /Villa Baru/ })
+  await expect(waiting).toContainText('Menunggu aktivasi')
+  await expect(waiting).toContainText('calon@example.org')
+  await page.getByRole('button', { name: 'Aksi untuk Villa Baru' }).click()
+  await expect(page.getByRole('menuitem')).toHaveText([
+    'Ubah profil',
+    'Kirim ulang undangan owner',
+    'Cabut undangan owner',
+    'Arsipkan',
+  ])
+  await page.getByRole('menuitem', { name: 'Kirim ulang undangan owner' }).click()
+  await dialog.getByRole('button', { name: 'Kirim ulang' }).click()
+  await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: 'Aksi untuk Demo Ubud' }).click()
+  await page.getByRole('menuitem', { name: 'Tangguhkan' }).click()
+  await dialog.getByRole('button', { name: 'Tangguhkan' }).click()
+  await expect(dialog).toBeHidden()
+  expect(sent).toEqual([
+    'POST 01JQ8K9Z7V4M2T6W3N5X8Y1AT2/owner-invitations/01JQ8K9Z7V4M2T6W3N5X8Y1AOI/resend',
+    'POST 01JQ8K9Z7V4M2T6W3N5X8Y1AT1/suspend',
+  ])
+  await page.reload()
+  await expect(page.getByRole('row', { name: /Villa Baru/ })).toBeVisible()
+  await page.getByLabel('Cari tenant').fill('baru')
+  await expect(page.getByRole('row', { name: /Demo Ubud/ })).toHaveCount(0)
+  await page.getByLabel('Cari tenant').fill('')
+  await page.getByRole('button', { name: 'Aksi untuk Demo Ubud' }).click()
+  await page.getByRole('menuitem', { name: 'Buka workspace' }).click()
+  await expect(page.getByRole('heading', { name: 'Demo ubud' })).toBeVisible()
+  await expect(page).toHaveURL(/workspace=ubud/)
+  await page.getByRole('button', { name: /Workspace: / }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Administrasi platform' }).click()
+  await expect(page.getByRole('heading', { name: 'Administrasi platform' })).toBeVisible()
 })

@@ -43,10 +43,22 @@ export default defineEventHandler(async (event) => {
     (method === 'POST' &&
       (writeRoutes.includes(route) ||
         /^erp\/bookings\/\d+\/(confirm|check-in|complete|cancel)$/.test(route) ||
-        /^erp\/staff\/invitations\/[0-9A-HJKMNP-TV-Z]{26}\/resend$/i.test(route))) ||
-    (method === 'PATCH' && /^erp\/(properties|roles)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)) ||
+        /^erp\/staff\/invitations\/[0-9A-HJKMNP-TV-Z]{26}\/resend$/i.test(route) ||
+        /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/(restore|suspend|reactivate|owner-invitations)$/i.test(
+          route,
+        ) ||
+        /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations\/[0-9A-HJKMNP-TV-Z]{26}\/resend$/i.test(
+          route,
+        ))) ||
+    (method === 'PATCH' &&
+      /^(erp\/(properties|roles)|admin\/tenants)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)) ||
     (method === 'DELETE' &&
-      /^erp\/(properties|roles|staff\/invitations)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)) ||
+      (/^(erp\/(properties|roles|staff\/invitations)|admin\/tenants)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(
+        route,
+      ) ||
+        /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(
+          route,
+        ))) ||
     (method === 'PUT' && (memberPath.test(route) || /^erp\/units\/\d+\/property$/.test(route)))
   if (!allowed) {
     throw createError({ statusCode: 404 })
@@ -117,6 +129,51 @@ export default defineEventHandler(async (event) => {
     if (from) query['filter[check_in_from]'] = from
     if (to) query['filter[check_in_to]'] = to
     if (sort) query.sort = sort
+  }
+  if (
+    !write &&
+    ['erp/units', 'admin/tenants', 'erp/activity-logs', 'admin/activity-logs'].includes(route)
+  ) {
+    const day = z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+    const flag = z.literal('1').optional()
+    const shapes = {
+      'erp/units': z.object({
+        property: z
+          .string()
+          .regex(/^[0-9A-HJKMNP-TV-Z]{26}$/i)
+          .optional(),
+      }),
+      'admin/tenants': z.object({
+        search: z.string().trim().min(1).max(100).optional(),
+        status: z.enum(['pending_activation', 'active', 'suspended']).optional(),
+        archived: flag,
+      }),
+      'erp/activity-logs': z.object({
+        event: z
+          .string()
+          .regex(/^[a-z][a-z0-9_.-]{0,99}$/)
+          .optional(),
+        from: day,
+        to: day,
+      }),
+      'admin/activity-logs': z.object({
+        event: z
+          .string()
+          .regex(/^[a-z][a-z0-9_.-]{0,99}$/)
+          .optional(),
+        from: day,
+        to: day,
+        platform_only: flag,
+      }),
+    }
+    const filter = shapes[route as keyof typeof shapes].safeParse(getQuery(event))
+    if (!filter.success) throw createError({ statusCode: 400 })
+    const { property, ...rest } = filter.data as Record<string, string | undefined>
+    if (property) query['filter[property_id]'] = property
+    Object.assign(query, rest)
   }
   const result = await $fetch<Record<string, unknown>>('/' + route, {
     baseURL: config.apiBase,

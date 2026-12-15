@@ -94,27 +94,6 @@ const shortcuts = computed(() =>
       },
   ].filter((x) => !!x),
 )
-const events: Record<string, string> = {
-  'auth.login': 'Masuk ke akun',
-  'auth.logout': 'Keluar dari akun',
-  'tenant.created': 'Tenant dibuat',
-  'tenant.updated': 'Tenant diperbarui',
-  'tenant.suspended': 'Tenant ditangguhkan',
-  'tenant.ownership_transferred': 'Ownership dipindahkan',
-  'admin.tenant_accessed': 'Super admin membuka workspace',
-  'staff.invited': 'Staf diundang',
-  'staff.joined': 'Staf bergabung',
-  'role.created': 'Role dibuat',
-  'role.updated': 'Role diperbarui',
-  'role.deleted': 'Role dihapus',
-  'role.assigned': 'Role staf diubah',
-  'property.created': 'Properti dibuat',
-  'property.updated': 'Properti diperbarui',
-  'property.deleted': 'Properti dihapus',
-  'booking.created': 'Reservasi dibuat',
-  'booking.status_changed': 'Status reservasi berubah',
-  'booking.expired': 'Reservasi kedaluwarsa',
-}
 const when = (iso: string) =>
   new Date(iso).toLocaleString('id-ID', {
     day: 'numeric',
@@ -224,7 +203,7 @@ const when = (iso: string) =>
         <li v-for="log in logs" :key="log.id" class="flex items-center gap-3 px-4 sm:px-6 py-3">
           <UAvatar :alt="log.actor?.name || 'Sistem'" size="sm" />
           <div class="min-w-0 grid">
-            <span class="text-sm text-highlighted truncate">{{ events[log.event] || log.event }}</span>
+            <span class="text-sm text-highlighted truncate">{{ eventLabel(log.event) }}</span>
             <span class="text-xs text-muted truncate">{{ log.actor?.name || 'Sistem' }}</span>
           </div>
           <time class="ms-auto text-xs text-muted shrink-0" :datetime="log.created_at">{{
