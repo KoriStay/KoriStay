@@ -22,7 +22,7 @@ final class AuditData
             'role' => ['name', 'permissions'],
             'staff' => ['role_ids', 'property_access', 'property_ids'],
             'booking' => ['status', 'source'],
-            'unit' => ['property_id'],
+            'unit' => ['property_id', 'name', 'slug'],
             default => [],
         };
         $result = [];
@@ -55,7 +55,8 @@ final class AuditData
             }
         }
         if (is_array($input['fields'] ?? null)) {
-            $allowed = [...self::PROFILE, ...self::PROPERTY, ...self::TENANT, 'settings', 'address', 'description', 'email', 'phone', 'postal_code', 'latitude', 'longitude', 'permissions'];
+            $allowed = [...self::PROFILE, ...self::PROPERTY, ...self::TENANT, 'settings', 'address', 'description', 'email', 'phone', 'postal_code', 'latitude', 'longitude', 'permissions',
+                'base_price', 'max_guests', 'amenities', 'is_published', 'property_id'];
             $result['fields'] = array_values(array_filter($input['fields'], fn ($field) => in_array($field, $allowed, true)));
         }
 

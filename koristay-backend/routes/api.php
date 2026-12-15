@@ -39,6 +39,7 @@ use App\Actions\Property\ManageProperty;
 use App\Actions\Property\ManagePropertyAssignments;
 use App\Actions\Unit\ListPublishedUnits;
 use App\Actions\Unit\ListUnits;
+use App\Actions\Unit\ManageUnit;
 use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -91,6 +92,9 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::put('/units/{unit}/property', AssignUnitProperty::class)->whereNumber('unit')->middleware('permission:units.update');
 
     Route::get('/units', ListUnits::class)->middleware('permission:units.view');
+    Route::post('/units', ManageUnit::class)->middleware('permission:units.create');
+    Route::patch('/units/{unit}', ManageUnit::class)->whereNumber('unit')->middleware('permission:units.update');
+    Route::delete('/units/{unit}', ManageUnit::class)->whereNumber('unit')->middleware('permission:units.delete');
     Route::get('/bookings', ListBookings::class)->middleware('permission:bookings.view');
     Route::post('/bookings', CreateErpBooking::class)->middleware('permission:bookings.create');
 

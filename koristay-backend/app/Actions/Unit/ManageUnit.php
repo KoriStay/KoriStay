@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Actions\Unit;
+
+use App\Actions\Access\WorkspaceAccess;
+use App\Http\Resources\UnitResource;
+use App\Models\Unit;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Lorisleiva\Actions\Concerns\AsAction;
+
+class ManageUnit
+{
+    use AsAction;
+
+    public function asController(Request $request, ?int $unit = null): UnitResource|Response
+    {
+        $delete = $request->isMethod('delete');
+        $ability = $delete ? 'units.delete' : ($unit ? 'units.update' : 'units.create');
+
+        return WorkspaceAccess::change($request, $ability, function (WorkspaceAccess $access) use ($request, $unit, $delete) {
+            $scope = $access->visibility();
+            $model = $unit === null ? new Unit : $scope->units()->with('property')->lockForUpdate()->findOrFail($unit);
+
+            if ($delete) {
+                WorkspaceAccess::only($request, []);
+                // Bookings and their payments keep the unit they were made for.
+                abort_if($model->bookings()->exists(), 409, 'This unit has bookings.');
+                $model->delete();
+                $access->record('unit.deleted', $model, property: $model->property, old: Arr::only($model->getAttributes(), ['name', 'slug']));
+
+                return response()->noContent();
+            }
+
+            // An existing unit moves through AssignUnitProperty, which also exposes its booking history.
+            $rules = $this->profileRules($access->tenant->id, $model, $scope->all());
+            WorkspaceAccess::only($request, array_keys(Arr::except($rules, 'amenities.*')));
+            $data = $request->validate($rules);
+            if (! $data) {
+                throw ValidationException::withMessages(['unit' => ['Provide at least one field.']]);
+            }
+
+            if (isset($data['property_id'])) {
+                $property = $scope->properties()->where('ulid', $data['property_id'])->first();
+                if (! $property) {
+                    throw ValidationException::withMessages(['property_id' => ['The selected property is invalid.']]);
+                }
+                $model->property()->associate($property);
+            }
+            $model->fill(Arr::except($data, 'property_id'))->save();
+
+            if ($unit === null || $model->wasChanged()) {
+                $changed = array_keys($unit === null ? $data : $model->getChanges());
+                $access->record($unit === null ? 'unit.created' : 'unit.updated', $model, ['fields' => $changed], $model->property,
+                    $unit === null ? [] : Arr::only($model->getPrevious(), ['name', 'slug']),
+                    Arr::only($unit === null ? $model->getAttributes() : $model->getChanges(), ['name', 'slug'])
+                    + ($unit === null && $model->property ? ['property_id' => $model->property->ulid] : []));
+            }
+
+            return new UnitResource($model->refresh()->load('property:id,ulid'));
+        });
+    }
+
+    /**
+     * Staff limited to selected properties must place a new unit in one of them,
+     * otherwise they would create a unit they cannot see.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function profileRules(int $tenantId, Unit $unit, bool $allProperties): array
+    {
+        $required = $unit->exists ? ['sometimes', 'required'] : ['required'];
+        $slug = Rule::unique('units', 'slug')->where('tenant_id', $tenantId);
+
+        return [
+            'name' => [...$required, 'string', 'max:255'],
+            'slug' => [...$required, 'string', 'max:255', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/D', $unit->exists ? $slug->ignore($unit) : $slug],
+            'description' => ['nullable', 'string', 'max:10000'],
+            'base_price' => [...$required, 'integer', 'min:0', 'max:999999999999'],
+            'max_guests' => ['sometimes', 'required', 'integer', 'between:1,100'],
+            'amenities' => ['nullable', 'array', 'list', 'max:50'],
+            'amenities.*' => ['string', 'max:50', 'distinct'],
+            'is_published' => ['sometimes', 'required', 'boolean'],
+            ...($unit->exists ? [] : ['property_id' => [$allProperties ? 'nullable' : 'required', 'ulid']]),
+        ];
+    }
+}

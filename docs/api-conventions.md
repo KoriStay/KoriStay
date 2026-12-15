@@ -116,6 +116,9 @@ X-Tenant: bali-luxury
 | GET | `/erp/staff/{member}/properties` | staff.view |
 | PUT | `/erp/staff/{member}/properties` | staff.update |
 | PUT | `/erp/units/{unit}/property` | Khusus owner dan super admin |
+| POST | `/erp/units` | units.create |
+| PATCH | `/erp/units/{unit}` | units.update |
+| DELETE | `/erp/units/{unit}` | units.delete |
 
 ### Profil dan pencarian
 
@@ -150,6 +153,24 @@ Gunakan ULID membership dari `GET /api/erp/staff` sebagai `{member}`. Kirim body
 Kirim `{"property_access":"selected","property_ids":[]}` untuk mencabut seluruh akses lokasi. Kirim `{"property_access":"all"}` untuk mencakup semua lokasi sekarang dan mendatang. Respons `GET` dan `PUT` memuat `data.id` milik membership, `property_access` dan `property_ids`. Pergantian ke `all` membersihkan penugasan eksplisit dan mengembalikan `property_ids` bernilai null.
 
 ### Unit dan booking
+
+Contoh body `POST /api/erp/units`
+
+```json
+{
+  "name": "Kamar Taman",
+  "slug": "kamar-taman",
+  "base_price": 750000,
+  "max_guests": 2,
+  "amenities": ["wifi", "kolam"],
+  "is_published": true,
+  "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC"
+}
+```
+
+`name`, `slug` dan `base_price` wajib. `base_price` berupa bilangan bulat tanpa desimal. `max_guests` 1 sampai 100 dengan nilai bawaan 2. `amenities` berupa daftar teks unik. `description` opsional. Slug unik per tenant. `property_id` opsional bagi pengguna dengan cakupan `all` dan wajib bagi staf `selected`, yang hanya boleh memilih properti dalam penugasannya. Properti di luar cakupan atau milik tenant lain menghasilkan `422` pada `property_id`. Respons `201` memakai `UnitResource`.
+
+`PATCH /api/erp/units/{unit}` menerima field yang sama kecuali `property_id`. Unit di luar cakupan menghasilkan `404`. Perubahan `base_price` tidak mengubah total booking yang sudah ada. `DELETE /api/erp/units/{unit}` menghapus unit secara permanen dan menghasilkan `204`. Unit yang sudah memiliki booking menghasilkan `409`. Gunakan `is_published: false` untuk menyembunyikannya dari website.
 
 Kirim `{"property_id":"01JQ8K9Z7V4M2T6W3N5X8Y1ABC"}` ke `PUT /api/erp/units/{unit}/property` untuk mengaitkan unit yang belum dipetakan. Parameter unit mengikuti ID numerik endpoint lama. Riwayat booking mengikuti lokasi unit. Pengulangan lokasi yang sama diperbolehkan, pemindahan ke properti lain menghasilkan `409`.
 
