@@ -19,6 +19,10 @@ class ListRoles
             return new WorkspaceRoleResource($query->where('ulid', $role)->firstOrFail());
         }
 
+        if ($term = WorkspaceAccess::search($request)) {
+            $query->where(fn ($q) => $q->whereLike('name', $term)->orWhereLike('description', $term));
+        }
+
         return WorkspaceRoleResource::collection($query->orderBy('id')->paginate(WorkspaceAccess::pageSize($request))->withQueryString());
     }
 }
