@@ -91,7 +91,11 @@ for (const width of [320, 803, 1440]) {
       await expect(section.getByRole('img')).toHaveAttribute('src', '/images/' + photo + '-sm.webp')
       expect(await section.evaluate((el) => el.offsetHeight)).toBe(height)
     }
-    await expect(section.getByRole('link')).toHaveAttribute(
+    await expect(section.getByRole('link', { name: 'Baca panduan lengkap' })).toHaveAttribute(
+      'href',
+      '/cara-kerja',
+    )
+    await expect(section.getByRole('link', { name: 'Masuk ke workspace' })).toHaveAttribute(
       'href',
       (await page.locator('header .login').getAttribute('href'))!,
     )
@@ -115,7 +119,11 @@ for (const width of [390, 803, 1440]) {
       await button.press('Enter')
       await expect(button).toHaveAttribute('aria-pressed', 'true')
       await expect(gallery.locator('.caption strong')).toHaveText(name)
-      await expect(gallery.getByRole('link')).toHaveAttribute(
+      await expect(gallery.getByRole('link', { name: 'Semua template' })).toHaveAttribute(
+        'href',
+        '/template#' + theme,
+      )
+      await expect(gallery.getByRole('link', { name: 'Buka demo' })).toHaveAttribute(
         'href',
         base.protocol + '//' + domain + base.host + '/',
       )
@@ -179,7 +187,8 @@ test('marketing footer links, contacts and payment methods', async ({ page }) =>
       await footer.screenshot({ path: 'test-results/footer-' + width + '.png' })
   }
   await footer.getByRole('link', { name: 'Fitur' }).click()
-  await expect(page.locator('#fitur')).toBeInViewport()
+  await expect(page).toHaveURL(/\/fitur\/?$/)
+  await expect(page.locator('h1')).toHaveText('Fitur KoriStay.')
 })
 
 for (const width of [803, 390]) {
@@ -193,9 +202,15 @@ for (const width of [803, 390]) {
     await expect(mark).toHaveCSS('color', 'rgb(255, 255, 255)')
     if (process.env.KS_CAPTURE) await page.screenshot({ path: '/tmp/nav-top-' + width + '.jpg' })
     for (const label of ['Fitur', 'Cara kerja', 'Template', 'Harga', 'FAQ']) {
-      if (width === 390) await header.getByRole('button', { name: 'Menu' }).click()
       const link = header.locator('nav a').filter({ hasText: label })
-      await link.click()
+      if (label === 'Fitur') {
+        await expect(link).toHaveAttribute('href', '/fitur')
+        await page.getByRole('link', { name: 'Jelajahi fitur' }).click()
+      } else {
+        const id = label.toLowerCase().replace(' ', '-')
+        await expect(link).toHaveAttribute('href', '/' + id)
+        await page.locator('#' + id).evaluate((el) => el.scrollIntoView())
+      }
       await expect(link).toHaveAttribute('aria-current', 'location')
       await expect(link).toHaveCSS('color', green)
       await expect(mark).toHaveCSS('color', green)

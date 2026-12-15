@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { guidePaths } from '#shared/guide'
 import { ArrowUpRight, MailOpen, Users, KeyRound } from '@lucide/vue'
 
 const { consoleUrl } = useRuntimeConfig().public
@@ -14,7 +15,7 @@ const steps = [
   },
   {
     title: 'Siapkan villa dan tim',
-    text: 'Tambahkan properti dan unit, lalu undang staf sesuai peran dan lokasi kerja.',
+    text: 'Tambahkan properti, kaitkan unit yang tersedia, lalu undang staf sesuai peran dan lokasi kerja.',
     photo: 'suite',
     alt: 'Kamar villa yang sudah disiapkan untuk tamu',
     icon: Users,
@@ -32,6 +33,11 @@ const steps = [
   },
 ]
 const current = ref(0)
+const visited = ref(new Set([0]))
+function showStep(index: number) {
+  visited.value.add(index)
+  current.value = index
+}
 const selected = computed(() => steps[current.value]!)
 </script>
 
@@ -42,17 +48,18 @@ const selected = computed(() => steps[current.value]!)
       <h2 id="process-title" class="ks-title">Dari undangan sampai check-in.</h2>
     </div>
     <div id="step-preview" class="scene">
-      <img
-        v-for="(step, index) in steps"
-        :key="step.photo"
-        :src="'/images/' + step.photo + '-sm.webp'"
-        :alt="step.alt"
-        :aria-hidden="index !== current"
-        :class="{ visible: index === current }"
-        width="820"
-        height="640"
-        loading="lazy"
-      />
+      <template v-for="(step, index) in steps" :key="step.photo">
+        <img
+          v-if="visited.has(index)"
+          :src="'/images/' + step.photo + '-sm.webp'"
+          :alt="step.alt"
+          :aria-hidden="index !== current"
+          :class="{ visible: index === current }"
+          width="820"
+          height="640"
+          loading="lazy"
+        />
+      </template>
       <span class="tag">Contoh alur</span>
       <div class="notice" aria-live="polite" aria-atomic="true">
         <span class="icon"><component :is="selected.icon" :size="21" :stroke-width="1.7" /></span>
@@ -69,7 +76,7 @@ const selected = computed(() => steps[current.value]!)
             :aria-pressed="current === index"
             aria-controls="step-preview"
             :aria-describedby="'step-' + index"
-            @click="current = index"
+            @click="showStep(index)"
           >
             <span class="number" aria-hidden="true">0{{ index + 1 }}</span
             >{{ step.title }}
@@ -77,7 +84,10 @@ const selected = computed(() => steps[current.value]!)
           <p :id="'step-' + index">{{ step.text }}</p>
         </li>
       </ol>
-      <a :href="consoleUrl">Masuk ke workspace <ArrowUpRight :size="18" /></a>
+      <div class="links">
+        <a :href="guidePaths.id">Baca panduan lengkap <ArrowUpRight :size="18" /></a>
+        <a :href="consoleUrl">Masuk ke workspace <ArrowUpRight :size="18" /></a>
+      </div>
     </div>
   </section>
 </template>
@@ -227,11 +237,17 @@ p {
   padding-left: var(--offset);
   max-width: 52ch;
 }
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ks-space) calc(3 * var(--ks-space));
+  margin: var(--ks-space) 0 0 var(--offset);
+}
 a {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin: 8px 0 0 var(--offset);
+
   font-weight: 500;
   font-size: 14px;
   color: var(--green);
@@ -271,7 +287,7 @@ a:hover {
   p {
     max-width: none;
   }
-  a {
+  .links {
     margin-left: 0;
   }
 }

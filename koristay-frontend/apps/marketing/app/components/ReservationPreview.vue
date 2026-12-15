@@ -29,7 +29,8 @@ const selected = ref(stays[0]!)
       >
       <template v-for="(unit, index) in units" :key="unit.name">
         <span class="unit" :style="{ gridRow: index + 2 }">
-          <img
+          <NuxtImg
+            densities="x1 x2"
             :src="'/images/' + unit.photo + '-sm.webp'"
             alt=""
             width="36"

@@ -57,17 +57,22 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 - Situs villa SSR per host dengan tiga template (`pesisir`, `laras`, `rimba`) dan dua bahasa.
 - Console: login, undangan, pemulihan password, pemilih workspace, tenant, tim, properti, reservasi dan log aktivitas.
 
+### Halaman marketing
+
+Beranda, katalog fitur, panduan Cara Kerja, Harga, Template dan FAQ memakai layout, navbar, dan footer bersama. Katalog `/fitur` dan `/en/features` masing-masing memiliki halaman detail reservasi, website villa, dan akses tim. Nuxt melakukan prerender berdasarkan daftar di `koristay-frontend/apps/marketing/shared/features.ts`. Panduan pemilik di `/cara-kerja` dan `/en/how-it-works` juga melalui prerender. Halaman Harga di `/harga` dan `/en/pricing` memakai data paket yang sama dengan kartu harga di beranda dari `koristay-frontend/apps/marketing/shared/pricing.ts`. Katalog `/template` dan `/en/templates` menampilkan pratinjau desktop dan ponsel dari `layers/shared/templates.ts` dengan tautan ke demo sesuai bahasa. FAQ di `/faq` dan `/en/faq` menggunakan data yang sama dengan ringkasan beranda dari `koristay-frontend/apps/marketing/app/data/faq.ts`. Semua jawaban dan skema FAQPage tersedia dalam HTML awal. Pencarian berjalan di browser. Kelima bagian memakai `MarketingPageTools` untuk metadata, hreflang dan breadcrumb. Nuxt SEO menghasilkan canonical.
+
+Lihat [audit marketing](../marketing-audit.md) untuk hasil pengujian dan hal yang perlu diverifikasi sebelum rilis.
+
 ### Masih demo atau sementara
 
 - Data pratinjau di landing page adalah ilustrasi lokal.
 - Profil domain situs villa dikonfigurasi manual lewat `NUXT_SITE_HOSTS`. Belum ada endpoint Laravel untuk memetakan host ke situs terbitan.
-- Harga paket di landing page adalah usulan awal. Belum ada penagihan atau penegakan kuota.
+- Harga paket di beranda dan halaman Harga adalah usulan awal. Belum ada penagihan atau penegakan kuota.
 - Ikon kontak di footer belum bertautan. Logo metode pembayaran hanya tampilan.
 - Sesi console disimpan di memori server Nitro.
 
 ### Belum dibuat
 
-- Halaman detail marketing untuk fitur, cara kerja, harga, template dan FAQ.
 - Pemilihan template dan penyuntingan konten situs dari ERP.
 - Tipe unit, alokasi kamar, harga musiman, housekeeping dan maintenance.
 - Pembayaran, langganan SaaS dan penagihan. Payment gateway belum dipilih.
@@ -77,4 +82,4 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 
 ## Titik lanjut
 
-Homepage sudah masuk ke `main` bersama panduan agen. Halaman detail marketing masih usulan dan ditunda pengguna. Untuk sesi berikutnya, cocokkan kondisi terbaru lewat `git status -sb` dan `git log -5 --oneline` sebelum menentukan lingkup. Jika pengguna meminta melanjutkan tanpa tugas aktif yang jelas, konfirmasikan arah bisnis sebelum membangun fitur baru.
+Pengembangan berikutnya berfokus pada [Dashboard ERP](dashboard-erp.md). Mulai dengan memeriksa console yang ada dan alur perpindahan workspace. Cek `git status -sb` dan `git log -5 --oneline` sebelum mengubah kode.

@@ -6,8 +6,9 @@ import tiktok from 'bootstrap-icons/icons/tiktok.svg?url'
 import threads from 'bootstrap-icons/icons/threads.svg?url'
 import email from 'bootstrap-icons/icons/envelope.svg?url'
 
-defineProps<{ links: { label: string; id: string }[] }>()
+const props = defineProps<{ links: { label: string; id: string; href: string }[]; en: boolean }>()
 const config = useRuntimeConfig().public
+const demoUrl = computed(() => (props.en ? new URL('/en', config.villaUrl).href : config.villaUrl))
 const year = new Date().getFullYear()
 const contacts = [
   { label: 'WhatsApp', icon: whatsapp, url: config.whatsapp },
@@ -32,9 +33,15 @@ const payments = [
   <footer>
     <div class="columns">
       <div class="brand">
-        <a href="#beranda" aria-label="KoriStay"><KoriBrand /></a>
-        <p>Kelola villa Anda di seluruh Indonesia dari satu tempat.</p>
-        <ul class="contacts" aria-label="Kontak dan media sosial">
+        <a href="/" aria-label="KoriStay"><KoriBrand /></a>
+        <p>
+          {{
+            en
+              ? 'Manage villas across Indonesia in one place.'
+              : 'Kelola villa Anda di seluruh Indonesia dari satu tempat.'
+          }}
+        </p>
+        <ul class="contacts" :aria-label="en ? 'Contact and social media' : 'Kontak dan media sosial'">
           <li v-for="contact in contacts" :key="contact.label">
             <component
               :is="contact.url ? 'a' : 'span'"
@@ -46,13 +53,13 @@ const payments = [
           </li>
         </ul>
       </div>
-      <nav aria-label="Quick Links">
+      <nav id="quick-links" tabindex="-1" aria-label="Quick Links">
         <h2>Quick Links</h2>
-        <a v-for="link in links" :key="link.id" :href="'#' + link.id">{{ link.label }}</a>
-        <a :href="config.villaUrl">Contoh website <ArrowUpRight :size="15" /></a>
+        <a v-for="link in links" :key="link.id" :href="link.href">{{ link.label }}</a>
+        <a :href="demoUrl">{{ en ? 'Demo website' : 'Contoh website' }} <ArrowUpRight :size="15" /></a>
       </nav>
       <section>
-        <h2>Metode pembayaran</h2>
+        <h2>{{ en ? 'Payment methods' : 'Metode pembayaran' }}</h2>
         <ul class="payments">
           <li v-for="payment in payments" :key="payment.name">
             <img
@@ -72,7 +79,7 @@ const payments = [
       </section>
     </div>
     <div class="bottom">
-      <small>© {{ year }} KoriStay. Hak cipta dilindungi.</small>
+      <small>© {{ year }} KoriStay. {{ en ? 'All rights reserved.' : 'Hak cipta dilindungi.' }}</small>
       <span><MapPin :size="15" /> Indonesia</span>
     </div>
   </footer>

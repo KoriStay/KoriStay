@@ -1,52 +1,85 @@
 <script setup lang="ts">
 import { Check, ArrowUpRight } from '@lucide/vue'
 
+import { plans, pricingPaths, paidMonths, rupiah } from '#shared/pricing'
+const { detail = false, en = false } = defineProps<{ detail?: boolean; en?: boolean }>()
 const annual = ref(false)
-const format = new Intl.NumberFormat('id-ID')
-const plans = [
-  { name: 'Starter', monthly: 149000, properties: 1, units: 3, staff: 3 },
-  { name: 'Professional', monthly: 299000, properties: 5, units: 15, staff: 15, recommended: true },
-  { name: 'Business', monthly: 599000, properties: 15, units: 50, staff: null },
-]
 </script>
 
 <template>
-  <section class="pricing" aria-labelledby="pricing-title">
-    <div class="ks-eyebrow">Harga</div>
-    <h2 id="pricing-title" class="ks-title">Harga tetap per paket.</h2>
-    <p>Kelola villa tanpa biaya tambahan per unit selama masih dalam batas paket.</p>
-    <div class="period" role="group" aria-label="Periode langganan">
-      <button type="button" :aria-pressed="!annual" @click="annual = false">Bulanan</button>
+  <section class="pricing" :class="{ detail }" aria-labelledby="pricing-title">
+    <div class="ks-eyebrow">{{ en ? 'Pricing preview' : 'Pratinjau harga' }}</div>
+    <h1 v-if="detail" id="pricing-title">
+      {{ en ? 'KoriStay plans and pricing' : 'Paket dan harga KoriStay' }}
+    </h1>
+    <h2 v-else id="pricing-title" class="ks-title">Harga tetap per paket.</h2>
+    <p v-if="detail">
+      {{
+        en
+          ? 'One flat rate per plan. Choose based on your properties, bookable units and staff accounts.'
+          : 'Harga tetap per paket. Pilih sesuai jumlah properti, unit yang disewakan, dan akun staf.'
+      }}
+    </p>
+    <p v-else>Kelola villa tanpa biaya tambahan per unit selama masih dalam batas paket.</p>
+    <div class="period" role="group" :aria-label="en ? 'Billing period' : 'Periode langganan'">
+      <button type="button" :aria-pressed="!annual" @click="annual = false">
+        {{ en ? 'Monthly' : 'Bulanan' }}
+      </button>
       <button type="button" :aria-pressed="annual" @click="annual = true">
-        Tahunan <span>Hemat 2 bulan</span>
+        {{ en ? 'Annual' : 'Tahunan' }}
+        <span>{{ en ? 'Save' : 'Hemat' }} {{ 12 - paidMonths }} {{ en ? 'months' : 'bulan' }}</span>
       </button>
     </div>
     <div class="plans" aria-live="polite">
       <article v-for="plan in plans" :key="plan.name" :class="{ featured: plan.recommended }">
         <div class="heading">
-          <h3>{{ plan.name }}</h3>
-          <span v-if="plan.recommended">Rekomendasi</span>
+          <component :is="detail ? 'h2' : 'h3'">{{ plan.name }}</component>
+          <span v-if="plan.recommended">{{ en ? 'Recommended' : 'Rekomendasi' }}</span>
         </div>
         <div class="amount">
-          <strong>Rp{{ format.format(plan.monthly * (annual ? 10 : 1)) }}</strong>
-          <span>/ {{ annual ? 'tahun' : 'bulan' }}</span>
+          <strong>{{ rupiah(plan.monthly * (annual ? paidMonths : 1)) }}</strong>
+          <span>/ {{ annual ? (en ? 'year' : 'tahun') : en ? 'month' : 'bulan' }}</span>
         </div>
         <ul>
-          <li><Check :size="17" />{{ plan.properties }} properti</li>
-          <li><Check :size="17" />{{ plan.units }} unit total</li>
           <li>
-            <Check :size="17" />{{ plan.staff ? plan.staff + ' akun staf' : 'Akun staf tanpa batas' }}
+            <Check :size="17" />{{ plan.properties }}
+            {{ en ? (plan.properties === 1 ? 'property' : 'properties') : 'properti' }}
+          </li>
+          <li><Check :size="17" />{{ plan.units }} {{ en ? 'total units' : 'unit total' }}</li>
+          <li>
+            <Check :size="17" />{{
+              plan.staff
+                ? plan.staff + (en ? ' staff accounts' : ' akun staf')
+                : en
+                  ? 'Unlimited staff accounts'
+                  : 'Akun staf tanpa batas'
+            }}
           </li>
         </ul>
       </article>
     </div>
     <div class="included">
       <div>
-        <h3>Di semua paket</h3>
-        <p>Website villa, manajemen reservasi, dan 0% komisi KoriStay untuk pemesanan langsung.</p>
-        <small>Biaya penyedia pembayaran berlaku terpisah. Akses saat ini melalui undangan.</small>
+        <h3>{{ en ? 'Included in every plan' : 'Di semua paket' }}</h3>
+        <p>
+          {{
+            en
+              ? 'A villa website, reservation management and 0% KoriStay commission on direct bookings.'
+              : 'Website villa, manajemen reservasi, dan 0% komisi KoriStay untuk pemesanan langsung.'
+          }}
+        </p>
+        <small>{{
+          en
+            ? 'Payment provider fees are separate. Access is currently by invitation.'
+            : 'Biaya penyedia pembayaran berlaku terpisah. Akses saat ini melalui undangan.'
+        }}</small>
       </div>
-      <a href="#template">Lihat template <ArrowUpRight :size="17" /></a>
+      <div class="actions">
+        <a :href="detail ? '#comparison' : pricingPaths.id"
+          >{{ en ? 'Compare plans' : 'Bandingkan paket' }} <ArrowUpRight :size="17"
+        /></a>
+        <a v-if="!detail" href="#template">Lihat template <ArrowUpRight :size="17" /></a>
+      </div>
     </div>
   </section>
 </template>
@@ -55,6 +88,20 @@ const plans = [
 .pricing {
   padding: var(--ks-section) 4% 0;
   text-align: center;
+}
+.pricing.detail {
+  padding: clamp(28px, 3vw, 48px) 0 0;
+}
+h1 {
+  font-size: clamp(36px, 4.6vw, 70px);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+  margin: calc(2 * var(--ks-space)) 0;
+  text-wrap: balance;
+}
+.detail > p {
+  text-wrap: balance;
 }
 .ks-eyebrow,
 .period,
@@ -138,7 +185,7 @@ article {
 .heading {
   flex-wrap: wrap;
 }
-h3 {
+.heading :is(h2, h3) {
   font-size: clamp(18px, 1.55vw, 24px);
   font-weight: 500;
   letter-spacing: -0.035em;
@@ -205,6 +252,10 @@ li svg {
 small {
   display: block;
   font-size: 12px;
+}
+.actions {
+  display: grid;
+  gap: calc(1.5 * var(--ks-space));
 }
 a {
   gap: 8px;

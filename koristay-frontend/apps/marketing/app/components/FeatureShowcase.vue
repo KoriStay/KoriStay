@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, Globe2, Users, ArrowUpRight, ChevronRight } from '@lucide/vue'
+import { ArrowRight, CalendarDays, Globe2, Users, ArrowUpRight, ChevronRight } from '@lucide/vue'
 
 const features = [
   {
@@ -22,6 +22,10 @@ const features = [
   },
 ] as const
 const active = ref<(typeof features)[number]['id']>('calendar')
+const route = useRoute()
+onMounted(() => {
+  if (route.query.preview === 'team') active.value = 'team'
+})
 const { villaUrl } = useRuntimeConfig().public
 const teams = [
   {
@@ -60,7 +64,6 @@ const team = computed(() => teams[property.value]!)
           type="button"
           :aria-pressed="active === feature.id"
           aria-controls="feature-preview"
-          :aria-label="feature.label"
           @click="active = feature.id"
         >
           <span class="symbol"><component :is="feature.icon" :size="21" :stroke-width="1.7" /></span>
@@ -74,6 +77,7 @@ const team = computed(() => teams[property.value]!)
           {{ item.text }}
         </p>
       </div>
+      <NuxtLink class="more" to="/fitur">Lihat semua fitur <ArrowRight :size="17" /></NuxtLink>
     </div>
     <div id="feature-preview" class="stage" aria-label="Pratinjau fitur" role="region">
       <div class="window">
@@ -85,6 +89,7 @@ const team = computed(() => teams[property.value]!)
           <ReservationPreview :class="{ inactive: active !== 'calendar' }" />
           <div :class="{ inactive: active !== 'website' }" class="website">
             <img
+              v-if="active === 'website'"
               src="/images/suite-sm.webp"
               alt="Kamar dengan teras menghadap taman"
               width="820"
@@ -122,6 +127,19 @@ const team = computed(() => teams[property.value]!)
 </template>
 
 <style scoped>
+.more {
+  display: inline-flex;
+  align-items: center;
+  color: var(--green);
+  gap: var(--ks-space);
+  font-weight: 500;
+  font-size: 14px;
+  margin-top: calc(var(--ks-space) * 3);
+}
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .showcase {
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.5fr);

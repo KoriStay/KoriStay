@@ -1,6 +1,24 @@
+import { faqPaths } from './shared/faqPaths'
+import { templatePaths } from './shared/templateCatalog'
+import { pricingPaths } from './shared/pricing'
+import { guidePaths } from './shared/guide'
+import { featureRoutes } from './shared/features'
 import tailwindcss from '@tailwindcss/vite'
 export default defineNuxtConfig({
   compatibilityDate: '2026-01-01',
+  image: { dir: '../../layers/shared/public' },
+  nitro: {
+    compressPublicAssets: true,
+    prerender: {
+      routes: [
+        ...featureRoutes,
+        ...Object.values(guidePaths),
+        ...Object.values(pricingPaths),
+        ...Object.values(templatePaths),
+        ...Object.values(faqPaths),
+      ],
+    },
+  },
   extends: ['../../layers/shared'],
   css: ['~/assets/main.css'],
   modules: ['@nuxt/eslint', '@nuxt/image', '@nuxt/fonts', '@nuxtjs/seo'],
