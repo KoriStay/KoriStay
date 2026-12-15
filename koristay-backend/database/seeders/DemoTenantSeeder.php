@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
 use App\Models\TenantMember;
@@ -14,6 +15,21 @@ class DemoTenantSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo accounts share a known password, so they never reach production.
+        if (app()->isProduction()) {
+            return;
+        }
+
+        if (! User::where('email', 'admin@koristay.test')->exists()) {
+            User::forceCreate([
+                'email' => 'admin@koristay.test',
+                'name' => 'Admin KoriStay',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+                'is_super_admin' => true,
+            ]);
+        }
+
         // Villa 1: Canggu
         $canggu = Tenant::firstOrCreate(
             ['slug' => 'kori-canggu'],
@@ -30,6 +46,7 @@ class DemoTenantSeeder extends Seeder
             'email_verified_at' => now(),
         ]);
         $this->seedMembership($canggu, $ownerCanggu);
+        $this->seedStaff($canggu, 'staf@koricanggu.test', 'Putu Canggu');
 
         Unit::withoutGlobalScopes()->firstOrCreate(
             ['tenant_id' => $canggu->id, 'slug' => 'ocean-pool-villa'],
@@ -71,6 +88,33 @@ class DemoTenantSeeder extends Seeder
                 'is_published' => true,
             ]
         );
+    }
+
+    /**
+     * A front desk account that sees every property, so the demo units without a property stay visible to it.
+     */
+    private function seedStaff(Tenant $tenant, string $email, string $name): void
+    {
+        $staff = User::where('email', $email)->first() ?? User::forceCreate([
+            'email' => $email,
+            'name' => $name,
+            'password' => Hash::make('password'),
+            'email_verified_at' => now(),
+        ]);
+        if (TenantMember::withoutGlobalScope(TenantScope::class)->where('tenant_id', $tenant->id)->where('user_id', $staff->id)->exists()) {
+            return;
+        }
+        TenantMember::forceCreate([
+            'tenant_id' => $tenant->id,
+            'user_id' => $staff->id,
+            'property_access' => 'all',
+        ]);
+
+        // Role assignments are stored per workspace, which Spatie reads from the current team.
+        $previous = getPermissionsTeamId();
+        setPermissionsTeamId($tenant->id);
+        $staff->assignRole(Role::withoutGlobalScope(TenantScope::class)->where('tenant_id', $tenant->id)->where('name', 'front_desk')->firstOrFail());
+        setPermissionsTeamId($previous);
     }
 
     private function seedMembership(Tenant $tenant, User $owner): void
