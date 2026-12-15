@@ -37,12 +37,107 @@ createServer(async (req, res) => {
   }
   if (path === '/api/auth/me') return respond(profile)
   if (path === '/api/auth/logout') return respond({ ok: true })
-  if (path === '/api/erp/workspace') return respond({ data: { permissions: ['properties.view'] } })
-  if (path === '/api/erp/properties')
+  if (path === '/api/erp/workspace')
     return respond({
-      data: [{ id: tenant, name: 'Villa ' + tenant, status: 'active' }],
+      data: {
+        name: 'Demo ' + tenant,
+        permissions: [
+          'properties.view',
+          'activity-logs.view',
+          ...(tenant === 'canggu' ? ['bookings.view', 'staff.view', 'roles.view'] : []),
+        ],
+        roles: ['Front Desk'],
+        is_owner: false,
+        property_access: 'selected',
+        property_ids: ['01JQ8K9Z7V4M2T6W3N5X8Y1ABC'],
+      },
+    })
+  if (path === '/api/erp/activity-logs')
+    return respond({
+      data: [
+        {
+          id: 'log-' + tenant,
+          event: 'property.updated',
+          created_at: '2026-12-15T02:00:00.000Z',
+          actor: { name: 'Pelaku ' + tenant },
+        },
+      ],
       meta: { last_page: 1, total: 1 },
     })
+  if (path === '/api/erp/properties') {
+    const query = new URL(req.url, 'http://stub').searchParams
+    const found = !query.get('search') || ('villa ' + tenant).includes(query.get('search').toLowerCase())
+    return respond({
+      data: found
+        ? [
+            {
+              id: '01JQ8K9Z7V4M2T6W3N5X8Y1ABC',
+              name: 'Villa ' + tenant,
+              code: tenant.slice(0, 3).toUpperCase(),
+              slug: 'villa-' + tenant,
+              type: 'villa',
+              status: 'active',
+              city: 'Gianyar',
+              province: 'Bali',
+              timezone: 'Asia/Makassar',
+            },
+          ]
+        : [],
+      meta: { last_page: 1, total: found ? (tenant === 'ubud' ? 3 : 7) : 0 },
+    })
+  }
+  if (path === '/api/erp/bookings' && tenant === 'canggu') {
+    const query = new URL(req.url, 'http://stub').searchParams
+    const all = [
+      { id: 7, booking_code: 'KS-TUNGGU', status: 'pending', guest_name: 'Tamu Menunggu' },
+      { id: 8, booking_code: 'KS-TIBA', status: 'checked_in', guest_name: 'Tamu Tiba' },
+    ].map((b) => ({
+      ...b,
+      unit_id: 4,
+      check_in: '2035-02-01',
+      check_out: '2035-02-03',
+      guests: 2,
+      guest_email: 'tamu@example.org',
+      total_price: 5000000,
+      source: 'villa_web',
+    }))
+    const data = all.filter(
+      (b) => !query.get('filter[status]') || b.status === query.get('filter[status]'),
+    )
+    return respond({ data, meta: { last_page: 1, total: data.length } })
+  }
+  if (tenant === 'canggu') {
+    const role = { id: '01JQ8K9Z7V4M2T6W3N5X8Y1ARL', name: 'Resepsionis' }
+    const page = (data) => respond({ data, meta: { last_page: 1, total: data.length } })
+    if (path === '/api/erp/roles')
+      return page([
+        {
+          ...role,
+          description: 'Meja depan',
+          permissions: ['bookings.view', 'bookings.create', 'properties.view'],
+        },
+      ])
+    if (path === '/api/erp/staff')
+      return page([
+        {
+          id: '01JQ8K9Z7V4M2T6W3N5X8Y1AST',
+          user: { name: 'Sari Dewi', email: 'sari@example.org' },
+          status: 'active',
+          property_access: 'selected',
+          roles: [role],
+        },
+      ])
+    if (path === '/api/erp/staff/invitations')
+      return page([
+        {
+          id: '01JQ8K9Z7V4M2T6W3N5X8Y1AIN',
+          email: 'baru@example.org',
+          role,
+          status: 'expired',
+          expires_at: '2026-12-01T02:00:00.000Z',
+        },
+      ])
+  }
   res.statusCode = 404
   respond({})
 }).listen(4110, '127.0.0.1')
