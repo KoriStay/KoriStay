@@ -16,9 +16,9 @@ Baca `AGENTS.md` root, [panduan frontend](../../koristay-frontend/AGENTS.md), [s
 
 ## Ringkasan
 
-Untuk workspace, jumlah properti, unit, reservasi dan staf memakai `meta.total` dari daftar yang boleh dibaca pengguna. Untuk platform, ringkasan menampilkan tenant dan aktivitas. Panel pratinjau memuat maksimal lima entri dari halaman pertama. Jika request gagal, angka tidak diganti nol. Kartu dan tautan membuka modul yang sama dengan navigasi samping.
+Di workspace, pemilik, super admin dan staf dengan `dashboard.view` memuat `erp/dashboard`. Bagian operasional muncul bila data reservasi tersedia. Angka properti dan unit memakai total ringkasan bila tersedia. Jumlah modul lain dan tampilan pengguna tanpa akses ringkasan memakai `meta.total` dari daftar yang diizinkan. Platform menampilkan tenant dan aktivitas. Panel pratinjau memuat maksimal lima entri dari halaman pertama. Jika request gagal, angka tidak diganti nol.
 
-Metrik ini mencakup seluruh data yang bisa diakses, tanpa filter waktu. Belum ada endpoint agregasi pendapatan, okupansi atau check-in hari ini. Kartu properti, unit dan role serta daftar operasional berada di [OperationalCollection.vue](../../koristay-frontend/apps/console/app/components/OperationalCollection.vue). Lihat [kontrak backend](../erp-frontend-contract.md) untuk filter, tindakan, dan aktivasi CRUD unit.
+Tanggal mengikuti zona waktu properti. Pendapatan belum tersedia. Kartu properti, unit dan role serta daftar operasional berada di [OperationalCollection.vue](../../koristay-frontend/apps/console/app/components/OperationalCollection.vue). Lihat [kontrak backend](../erp-frontend-contract.md) untuk filter, tindakan, dan aktivasi CRUD unit.
 
 ## Kriteria selesai
 

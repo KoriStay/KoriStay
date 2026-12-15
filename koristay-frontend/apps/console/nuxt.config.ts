@@ -6,7 +6,7 @@ export default defineNuxtConfig({
   ssr: false,
   ui: { fonts: false, colorMode: false },
   runtimeConfig: {
-    public: { unitWrites: false },
+    public: { unitWrites: true },
     apiBase: 'http://127.0.0.1:8000/api',
     consoleOrigin: 'http://localhost:3102',
   },

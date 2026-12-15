@@ -13,11 +13,12 @@ import {
   MapPin,
   CalendarCheck,
 } from '@lucide/vue'
-import { useWorkspace, type Page, type Row } from '~/composables/useWorkspace'
+import { activityLabel, useWorkspace, type Page, type Row } from '~/composables/useWorkspace'
 const props = defineProps<{
   spaces: { slug: string; name: string }[]
   admin: boolean
   username: string
+  userId: string
   workspace: string
 }>()
 const emit = defineEmits<{ switch: [value: string]; invite: []; logout: []; expired: [] }>()
@@ -40,6 +41,7 @@ const {
   message,
   headers,
   overview,
+  dashboard,
   role,
   metrics,
   boards,
@@ -50,6 +52,11 @@ const {
   formatDate,
   show,
 } = useWorkspace(props.workspace, props.admin, () => emit('expired'))
+function total(key: string) {
+  if (key === 'units' && dashboard.value?.units) return dashboard.value.units.total
+  if (key === 'properties' && dashboard.value?.properties) return dashboard.value.properties.total
+  return overview.value[key]?.meta.total
+}
 const dialog = ref<HTMLDialogElement>()
 const mode = ref('')
 const title = ref('')
@@ -78,6 +85,8 @@ const hints: Record<string, string> = {
   'activity-logs': 'Telusuri perubahan berdasarkan waktu dan nama event.',
 }
 const warnings: Record<string, string> = {
+  removeStaff:
+    'Role dan akses properti staf ini akan dicabut hanya di workspace ini. Akun dan akses ke workspace lain tetap aktif.',
   remove: 'Data ini akan dihapus. Pastikan sudah tidak digunakan.',
   archive: 'Akses workspace dihentikan dan semua undangan terbuka dicabut.',
   restore: 'Workspace akan dipulihkan. Undangan yang dicabut tetap tidak berlaku.',
@@ -191,6 +200,10 @@ async function save(e: Event) {
     payload.unit_id = Number(payload.unit_id)
     payload.guests = Number(payload.guests)
   }
+  if (action === 'removeStaff') {
+    route = 'erp/staff/' + id
+    method = 'DELETE'
+  }
   if (action === 'remove') {
     route = 'erp/' + active.value + '/' + id
     method = 'DELETE'
@@ -270,7 +283,10 @@ function statusName(status: string) {
 </script>
 <template>
   <ConsoleShell
-    v-bind="props"
+    :spaces="spaces"
+    :admin="admin"
+    :username="username"
+    :workspace="workspace"
     :role="role"
     :active="active"
     :choices="choices"
@@ -310,14 +326,20 @@ function statusName(status: string) {
           v-for="metric in metrics"
           :key="metric.key"
           :class="metric.key"
-          :aria-label="
-            'Lihat ' + metric.name + ' (' + (overview[metric.key]?.meta.total ?? 'belum tersedia') + ')'
-          "
+          :aria-label="'Lihat ' + metric.name + ' (' + (total(metric.key) ?? 'belum tersedia') + ')'"
           @click="show(metric.key)"
         >
           <span class="badge"><component :is="metricIcons[metric.key]" :size="21" /></span>
           <span class="metric-name">{{ metric.name }}</span>
-          <b>{{ overview[metric.key]?.meta.total ?? (overview[metric.key] === null ? '—' : '…') }}</b>
+          <b
+            >{{ total(metric.key) ?? (loading ? '…' : '—') }}
+            <small v-if="metric.key === 'units' && dashboard?.units" class="breakdown"
+              >{{ dashboard.units.published }} tayang</small
+            >
+            <small v-if="metric.key === 'properties' && dashboard?.properties" class="breakdown"
+              >{{ dashboard.properties.active }} aktif</small
+            ></b
+          >
           <ChevronRight :size="16" class="chevron" />
         </button>
       </div>
@@ -326,6 +348,11 @@ function statusName(status: string) {
           >Buka {{ choice.name }} <ArrowRight :size="15"
         /></UButton>
       </div>
+      <DailyOperations
+        v-if="dashboard?.bookings && can('bookings.view')"
+        :stats="dashboard.bookings"
+        :today="dashboard.today"
+      />
       <div class="boards">
         <section v-for="section in boards" :key="section.key" class="box">
           <div class="box-top">
@@ -352,7 +379,9 @@ function statusName(status: string) {
               ><component :is="metricIcons[section.key]" :size="19"
             /></span>
             <div class="entry-text">
-              <strong>{{ row.guest_name || row.name || row.user?.name || row.event }}</strong>
+              <strong>{{
+                row.guest_name || row.name || row.user?.name || activityLabel(row.event)
+              }}</strong>
               <small v-if="row.check_in"
                 >{{ formatDate(row.check_in) }} – {{ formatDate(row.check_out) }} ·
                 {{ row.booking_code }}</small
@@ -527,6 +556,13 @@ function statusName(status: string) {
             variant="outline"
             @click="edit('unit', 'Kaitkan unit secara permanen', row)"
             >Kaitkan properti</UButton
+          >
+          <UButton
+            v-if="active === 'staff' && can('staff.remove') && row.user?.id && row.user.id !== userId"
+            color="error"
+            variant="ghost"
+            @click="edit('removeStaff', 'Keluarkan staf', row)"
+            >Keluarkan</UButton
           >
           <template v-if="active === 'bookings'">
             <UButton
@@ -939,6 +975,14 @@ dialog button[type='submit']:hover {
   color: var(--sub);
   grid-column: 2;
 }
+.breakdown {
+  display: inline-block;
+  margin-left: 7px;
+  font-weight: 400;
+  color: var(--sub);
+  font-size: 11px;
+  letter-spacing: 0;
+}
 .metrics b {
   font-weight: 600;
   letter-spacing: -0.04em;
@@ -1160,6 +1204,14 @@ dialog select {
   }
   .metric-name {
     font-size: 12px;
+  }
+  .breakdown {
+    display: inline-block;
+    margin-left: 7px;
+    font-weight: 400;
+    color: var(--sub);
+    font-size: 11px;
+    letter-spacing: 0;
   }
   .metrics b {
     font-size: 22px;

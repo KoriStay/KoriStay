@@ -113,3 +113,45 @@ test('platform admin opens tenant and returns to platform without retaining work
   await expect(page.getByText('North', { exact: true })).toBeVisible()
   await expect(page.getByText('Villa Merah')).toHaveCount(0)
 })
+
+test('summary respects nullable sections and resets across workspaces', async ({ page }) => {
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    const north = route.request().headers()['x-tenant'] === 'utara'
+    if (path === '/api/auth/me') return route.fulfill({ json: profile })
+    if (path === '/api/erp/workspace')
+      return route.fulfill({ json: { data: { permissions: ['bookings.view', 'dashboard.view'] } } })
+    if (path === '/api/erp/dashboard')
+      return route.fulfill({
+        json: {
+          data: {
+            today: [{ timezone: 'Asia/Makassar', date: '2026-12-15' }],
+            properties: null,
+            units: null,
+            bookings: north
+              ? {
+                  pending: 2,
+                  arrivals_today: 3,
+                  arrivals_waiting: 1,
+                  departures_today: 1,
+                  departures_waiting: 0,
+                  in_house: 2,
+                  occupied_units: 5,
+                  occupancy_rate: 0.625,
+                }
+              : null,
+          },
+        },
+      })
+    if (path === '/api/erp/bookings')
+      return route.fulfill({ json: list(north ? 'Tamu utara' : 'Tamu selatan') })
+    return route.fulfill({ status: 403, json: {} })
+  })
+  await page.goto(host)
+  await expect(page.getByText('62,5%')).toBeVisible()
+  await expect(page.getByText('1 belum check-in')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Unit', exact: true })).toHaveCount(0)
+  await page.getByLabel('Workspace', { exact: true }).selectOption('selatan')
+  await expect(page.getByText('Tamu selatan')).toBeVisible()
+  await expect(page.getByText('Okupansi malam ini')).toHaveCount(0)
+})

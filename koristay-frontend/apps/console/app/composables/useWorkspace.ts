@@ -50,7 +50,28 @@ export type Row = {
   metadata?: object
 }
 export type Page = { data: Row[]; meta: { last_page: number; total: number } }
+export type Dashboard = {
+  today: { date: string; timezone: string }[]
+  properties: { total: number; active: number } | null
+  units: { total: number; published: number } | null
+  bookings: {
+    pending: number
+    arrivals_today: number
+    arrivals_waiting: number
+    departures_today: number
+    departures_waiting: number
+    in_house: number
+    occupied_units: number
+    occupancy_rate: number | null
+  } | null
+}
+export function activityLabel(event?: string) {
+  return event === 'staff.removed' ? 'Staf dikeluarkan dari workspace' : event
+}
 type Workspace = {
+  timezone: string
+  currency_code: string
+  locale: string
   permissions: string[]
   is_owner: boolean
   is_super_admin: boolean
@@ -84,6 +105,7 @@ export function useWorkspace(workspace: string, admin: boolean, expired: () => v
   const message = ref('')
   let generation = 0
   const headers = () => ({ 'X-Tenant': workspace })
+  const dashboard = ref<Dashboard>()
   const overview = ref<Record<string, Page | null>>({})
   const role = computed(() =>
     admin ? 'Super admin' : access.value?.is_owner ? 'Pemilik' : access.value ? 'Staf' : '',
@@ -131,6 +153,7 @@ export function useWorkspace(workspace: string, admin: boolean, expired: () => v
     if (!permitted.value || (key !== 'overview' && !choices.value.some((c) => c.key === key))) return
     loading.value = true
     problems.value = false
+    dashboard.value = undefined
     overview.value = {}
     const version = ++generation
     filters = params ?? (active.value === key ? filters : {})
@@ -140,8 +163,23 @@ export function useWorkspace(workspace: string, admin: boolean, expired: () => v
     message.value = 'Memuat…'
     try {
       if (key === 'overview') {
-        await Promise.all(
-          metrics.value.map(async ({ key: section }) => {
+        const summary = async () => {
+          if (!workspace || !can('dashboard.view')) return
+          try {
+            const { data } = await $fetch<{ data: Dashboard }>('/api/erp/dashboard', {
+              headers: headers(),
+              retry: 0,
+            })
+            if (generation === version) dashboard.value = data
+          } catch (error) {
+            if (generation !== version) return
+            checkAuth(error)
+            problems.value = true
+          }
+        }
+        await Promise.all([
+          summary(),
+          ...metrics.value.map(async ({ key: section }) => {
             try {
               const data = await read(section)
               if (generation === version) overview.value[section] = data
@@ -152,7 +190,7 @@ export function useWorkspace(workspace: string, admin: boolean, expired: () => v
               problems.value = true
             }
           }),
-        )
+        ])
         if (generation === version)
           message.value = choices.value.length ? '' : 'Belum ada modul yang dapat diakses.'
         return
@@ -182,6 +220,7 @@ export function useWorkspace(workspace: string, admin: boolean, expired: () => v
     message.value = 'Membuka workspace…'
     access.value = undefined
     active.value = ''
+    dashboard.value = undefined
     overview.value = {}
     result.value = undefined
     if (workspace) {
@@ -218,6 +257,7 @@ export function useWorkspace(workspace: string, admin: boolean, expired: () => v
     message,
     headers,
     overview,
+    dashboard,
     role,
     metrics,
     boards,
