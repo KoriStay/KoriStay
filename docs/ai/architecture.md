@@ -1,6 +1,6 @@
 # Arsitektur dan status
 
-[Panduan utama](../../AGENTS.md) · Diperbarui 14 Desember 2026
+[Panduan utama](../../AGENTS.md) · Diperbarui 15 Desember 2026
 
 KoriStay adalah SaaS multi-tenant untuk bisnis villa di seluruh Indonesia. Satu **tenant** adalah satu bisnis, di antarmuka disebut **workspace**. Satu akun dapat menjadi owner di satu workspace dan staf di workspace lain. Satu tenant mengelola satu atau banyak properti.
 
@@ -12,7 +12,7 @@ KoriStay adalah SaaS multi-tenant untuk bisnis villa di seluruh Indonesia. Satu 
 | `koristay-frontend/` | Tiga aplikasi Nuxt 4 dan satu layer bersama | npm workspaces, Node 26, Playwright |
 | `docs/` | Rancangan Phase 1 dan kontrak API | |
 | `docs/ai/` | Panduan agen | |
-| `.agents/skills/` | Skill proyek untuk frontend | |
+| `.agents/skills/` | Skill frontend dan tautan lokal opsional | |
 
 Backend dan frontend berdiri sendiri tanpa alat monorepo. Backend adalah modular monolith: logika bisnis di `app/Actions/<Modul>` dengan Laravel Actions, autentikasi token Sanctum, role per tenant dengan Spatie Permission mode teams.
 
@@ -50,7 +50,7 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 - Activity log append-only dengan pembatasan baca per tenant dan properti.
 - Unit dan booking dari tahap sebelum Phase 1. Endpoint ini masih memakai ID numerik.
 
-### Sudah ada di frontend, belum di-commit
+### Fondasi frontend di main (906e8c3)
 
 - Fondasi tiga aplikasi Nuxt, layer bersama, uji Playwright dan uji integrasi dengan Laravel.
 - Landing page: hero, navbar, fitur, cara kerja, galeri template, harga, FAQ, CTA dan footer.
@@ -75,4 +75,6 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 - Marketplace lintas tenant. Di luar ruang lingkup saat ini.
 - CI untuk frontend.
 
-Jangan menulis kode yang bergantung pada bagian "belum dibuat" tanpa keputusan pengguna.
+## Titik lanjut
+
+Homepage sudah masuk ke `main` bersama panduan agen. Halaman detail marketing masih usulan dan ditunda pengguna. Untuk sesi berikutnya, cocokkan kondisi terbaru lewat `git status -sb` dan `git log -5 --oneline` sebelum menentukan lingkup. Jika pengguna meminta melanjutkan tanpa tugas aktif yang jelas, konfirmasikan arah bisnis sebelum membangun fitur baru.

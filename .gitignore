@@ -15,3 +15,19 @@ Thumbs.db
 # Claude Code local config (not tracked)
 /.claude/
 /CLAUDE.md
+
+# Local AI skills mirrored from ignored sources. Keep shared project skills tracked.
+/.agents/skills/anti-slop
+/.agents/skills/api-contract
+/.agents/skills/database-design
+/.agents/skills/booking-rules
+/.agents/skills/tenant-safety
+/.agents/skills/permissions
+/.agents/skills/nuxt-ui
+/.agents/skills/nuxtjs-seo
+/.agents/skills/supabase-postgres-best-practices
+/.agents/skills/laravel-best-practices
+/.agents/skills/testing-best-practices
+/.agents/skills/deploying-to-cloud
+/.agents/skills/infer-conventions
+/.agents/skills/tailwindcss-development

@@ -2,19 +2,19 @@
 
 [Panduan utama](../../AGENTS.md) · [Arsitektur dan status](architecture.md)
 
-Satu sumber aturan untuk Codex, Claude Code dan Gemini CLI. Aturan ditulis sekali di `AGENTS.md` dan `docs/ai/`. File per alat hanya mengimpor panduan itu.
+Satu sumber aturan untuk Codex, Claude Code dan Gemini CLI. Aturan ditulis sekali di `AGENTS.md` dan `docs/ai/`. File per alat mengimpor panduan itu, kecuali panduan framework yang dikelola Laravel Boost.
 
 ## File yang dimuat tiap alat
 
 | Alat | File masuk | Catatan |
 |---|---|---|
 | Codex | `AGENTS.md` di root dan di folder area | Skill proyek di `.agents/skills/` |
-| Claude Code | `CLAUDE.md` di root dan di folder area, masing-masing mengimpor `AGENTS.md` lewat `@./AGENTS.md` | Tidak di-track. Claude Code hanya membaca `AGENTS.md` langsung bila tidak ada `CLAUDE.md`. Skill dibaca dari `.claude/skills/`, bukan dari `.agents/` |
+| Claude Code | `CLAUDE.md` root dan frontend mengimpor `@./AGENTS.md`. Backend memakai file Boost sendiri | Lokal dan diabaikan Git. Gunakan impor eksplisit karena pemuatan langsung bergantung pada versi dan pengaturan. Skill di `.claude/skills/` |
 | Gemini CLI | `GEMINI.md` di root dan di folder area, masing-masing mengimpor `AGENTS.md` | Skill proyek di `.agents/skills/` atau `.gemini/skills/` |
 
 Panduan folder area dimuat saat alat bekerja di folder tersebut. Bila belum termuat, buka sendiri `koristay-backend/AGENTS.md` atau `koristay-frontend/AGENTS.md` sebelum mengubah file di sana.
 
-`koristay-backend/CLAUDE.md` dan skill framework di `koristay-backend/.claude/skills/` dihasilkan Laravel Boost. Perbarui dengan `php artisan boost:update`, jangan disunting manual.
+`koristay-backend/CLAUDE.md` dan skill framework di `koristay-backend/.claude/skills/` dihasilkan Laravel Boost. Periksa `koristay-backend/boost.json` sebelum menjalankan `php artisan boost:update`. Konfigurasi saat ini hanya memilih Claude Code. Periksa juga `koristay-backend/AGENTS.md` untuk Codex dan Gemini ketika memperbarui Boost. Jangan menyunting blok hasil generator secara manual.
 
 ## Skill
 
@@ -31,7 +31,27 @@ Skill adalah folder berisi `SKILL.md`. Bila alat tidak memuatnya otomatis, baca 
 
 Skill lokal yang tidak di-track dapat tersedia di `.claude/skills/` dan `koristay-backend/.claude/skills/`, misalnya untuk isolasi tenant, aturan booking, permission, desain database dan kontrak API. Gunakan bila ada. Bila tidak ada, dokumen di `docs/` dan `docs/ai/` memuat aturan yang sama.
 
-Skill pihak ketiga seperti `nuxt-ui`, `nuxtjs-seo` dan panduan PostgreSQL dipasang per alat di mesin masing-masing. Jangan menganggapnya tersedia. Periksa dulu.
+## Menyiapkan skill lokal
+
+Jalankan dari root checkout di WSL atau Linux dengan Git dan GNU coreutils. Perintah pertama membuat tautan yang belum ada. Perintah kedua memeriksa tautan tanpa mengubah file.
+
+```sh
+bash scripts/agent-skills.sh --link
+bash scripts/agent-skills.sh
+```
+
+Lima skill frontend di `.agents/skills/` tersedia setelah clone. Skrip menautkannya ke `.claude/skills/`. Jika skill privat atau Boost sudah ada, skrip menautkannya ke `.agents/skills/` agar bisa dibaca dari root. Semua tautan lokal diabaikan Git. Jika ada konflik, periksa sumber dan tujuan sebelum menyelesaikannya. Skrip tidak mengganti file yang sudah ada.
+
+Untuk memakai salinan lokal `nuxt-ui`, `nuxtjs-seo` dan `supabase-postgres-best-practices` dari satu direktori tepercaya, jalankan perintah berikut dengan path yang sesuai. Sertakan variabel yang sama saat memeriksa apakah salinan berbeda dari sumber.
+
+```sh
+KORISTAY_SKILLS_HOME="$HOME/.codex/skills" bash scripts/agent-skills.sh --link
+KORISTAY_SKILLS_HOME="$HOME/.codex/skills" bash scripts/agent-skills.sh
+```
+
+Salinan dan tautan ini lokal. Periksa sumber setelah pembaruan. Jika alat melewatkan symlink atau skill lokal, buka `SKILL.md` dari direktori sumber. Pada clone tanpa file Claude lokal, gunakan `@./AGENTS.md` di `CLAUDE.md` root dan frontend bila pemuatan langsung tidak tersedia. Jangan mengganti file dari Boost.
+
+Rujukan resmi untuk [skill Codex](https://developers.openai.com/codex/skills/), [instruksi Claude Code](https://code.claude.com/docs/en/memory), [skill Claude Code](https://code.claude.com/docs/en/skills), [impor Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) dan [skill Gemini CLI](https://geminicli.com/docs/cli/skills/).
 
 ## Melanjutkan sesi
 

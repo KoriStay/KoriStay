@@ -16,12 +16,12 @@
 
 1. Token Sanctum sah dan akun aktif.
 2. Slug workspace dibaca dari `X-Tenant`. Tanpa header, request ditolak. Server tidak memilih workspace sendiri.
-3. Tenant dan membership aktif, diperiksa ulang setiap request.
-4. `TenantContext` dan team Spatie diisi dengan tenant yang sama, lalu dibersihkan saat request selesai.
-5. Middleware `permission:<nama>` pada route.
+3. `ResolveTenant` memuat tenant aktif dan menyelaraskan `TenantContext` dengan team Spatie. Bersihkan konteks dan relasi izin dalam `finally`.
+4. `EnsureUserBelongsToTenant` memeriksa email terverifikasi dan membership aktif. Untuk super admin, catat `admin.tenant_accessed` sebagai pengganti pemeriksaan membership.
+5. Periksa permission tindakan. `GET /api/erp/workspace` mengembalikan konteks pengguna yang sudah lolos middleware grup.
 6. Cakupan properti pada daftar, detail, jumlah hasil dan log.
 
-Route dikelompokkan di `routes/api.php`: `auth/*`, `admin/*` untuk super admin, `erp/*` untuk workspace, `public/*` untuk tamu. Endpoint baru di `erp/*` wajib memiliki middleware permission.
+Route dikelompokkan di `routes/api.php`: `auth/*`, `admin/*` untuk super admin, `erp/*` untuk workspace, `public/*` untuk tamu. Untuk operasi bisnis di `erp/*` pasang middleware `permission:<nama>` sesuai tindakan.
 
 ## Aturan yang tidak boleh dilanggar
 

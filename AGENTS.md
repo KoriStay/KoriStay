@@ -6,6 +6,8 @@ Panduan bersama untuk Codex, Claude Code, dan Gemini CLI. Bekerja dari root mono
 - Nuxt di [koristay-frontend/AGENTS.md](koristay-frontend/AGENTS.md). Perintah npm dijalankan dari folder frontend.
 - [Arsitektur dan status](docs/ai/architecture.md) membedakan implementasi, demo, dan rencana. Untuk melanjutkan pekerjaan, cek permintaan terakhir, `git status -sb`, perubahan lokal termasuk file baru, dan catatan area bila tersedia. Jangan menganggap usulan terakhir sudah disetujui.
 
+Jika tersedia, ikuti alur catatan lokal di `.private/claude/workflow.md`. Simpan catatan privat di luar repo utama.
+
 ## Panduan menurut tugas
 
 | Tugas | Baca |
@@ -19,7 +21,7 @@ Panduan bersama untuk Codex, Claude Code, dan Gemini CLI. Bekerja dari root mono
 ## Aturan lintas aplikasi
 
 - Jawab dalam bahasa pengguna. Periksa versi yang dipasang, implementasi dan tes sebelum mengandalkan contoh. Laporkan bila dokumentasi dan perilaku aplikasi berbeda.
-- User global dapat masuk ke banyak workspace. Verifikasi membership, permission dan cakupan properti di Laravel untuk setiap operasi. Jangan mengandalkan pilihan tenant di browser untuk otorisasi.
+- User global dapat masuk ke banyak workspace. Verifikasi akses di Laravel sesuai tindakan dan cakupan properti. Periksa membership untuk owner dan staf. Akses super admin ke workspace dicatat. Jangan mengandalkan pilihan tenant di browser untuk otorisasi.
 - ID internal bigint. Resource Phase 1 memakai ULID di API dan URL. Periksa kontrak unit dan booking lama sebelum mengubah format.
 - Pisahkan perubahan yang diminta dari pekerjaan lain. Jangan menimpa perubahan lokal, mereset database, melakukan commit, push, merge atau deploy tanpa instruksi pengguna yang mencakup tindakan itu.
 - Bila diminta commit, gunakan satu baris `kategori/pesan`, misalnya `feat/add villa templates`. Tanpa atribusi agen. Ikuti branch yang diminta pengguna.
