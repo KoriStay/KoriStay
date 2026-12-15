@@ -1,4 +1,14 @@
 <script setup lang="ts">
+import { ArrowRight, Eye, EyeOff, Mail, LockKeyhole } from '@lucide/vue'
+const reveal = ref(false)
+const workspace = ref('')
+const inviteDialog = ref<HTMLDialogElement>()
+function expired() {
+  account.value = undefined
+  mode.value = 'login'
+  reset()
+  warning.value = 'Sesi berakhir. Silakan masuk kembali.'
+}
 definePageMeta({ alias: ['/invitations/accept', '/admin'] })
 type Account = {
   user: { name: string; email_verified: boolean; is_super_admin: boolean }
@@ -26,12 +36,17 @@ function changeMode(next: typeof mode.value) {
   mode.value = next
 }
 function reset() {
+  reveal.value = false
   warning.value = ''
   note.value = ''
   form.password = ''
   form.password_confirmation = ''
   form.token = ''
 }
+watch(account, (current) => {
+  workspace.value = current?.user.is_super_admin ? '' : (current?.workspaces[0]?.slug ?? '')
+  if (current?.user.email_verified && invitation.value) nextTick(() => inviteDialog.value?.showModal())
+})
 onMounted(async () => {
   invitation.value = new URLSearchParams(location.hash.slice(1)).get('token') || ''
   if (invitation.value) history.replaceState(null, '', location.pathname)
@@ -58,6 +73,7 @@ async function send(action: string, body: Record<string, unknown>) {
       mode.value = 'login'
     }
     if (action === 'invitations/accept') {
+      inviteDialog.value?.close()
       invitation.value = ''
       account.value = await $fetch<Account>('/api/auth/me')
     }
@@ -75,7 +91,11 @@ async function send(action: string, body: Record<string, unknown>) {
       note.value = 'Kata sandi diperbarui. Silakan masuk.'
     }
   } catch (err) {
-    if (action === 'logout') account.value = undefined
+    if (action === 'logout') {
+      account.value = undefined
+      invitation.value = ''
+      reset()
+    }
     const status = (err as { statusCode: number }).statusCode
     warning.value =
       status === 429
@@ -107,11 +127,11 @@ function submit() {
       <div class="wordmark"><KoriBrand /></div>
       <div v-if="loading" role="status">Membuka workspace…</div>
       <form v-else @submit.prevent="submit">
-        <h1>{{ mode === 'login' ? 'Selamat datang' : label }}</h1>
+        <h1>{{ mode === 'login' ? 'Selamat datang kembali' : label }}</h1>
         <p>
           {{
             mode === 'login'
-              ? 'Masuk untuk mengelola villa Anda.'
+              ? 'Masuk ke workspace KoriStay Anda.'
               : 'Gunakan email yang terdaftar atau diundang.'
           }}
         </p>
@@ -119,28 +139,38 @@ function submit() {
           >Nama lengkap<input v-model="form.name" required autocomplete="name"
         /></label>
         <label
-          >Email<input
-            v-model="form.email"
-            type="email"
-            required
-            autocomplete="email"
-            placeholder="nama@villa.com"
-        /></label>
+          >Email<span class="field"
+            ><Mail :size="18" /><input
+              v-model="form.email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="nama@villa.com" /></span
+        ></label>
         <label v-if="mode === 'register'"
           >Kode undangan<input v-model="invitation" required type="password" autocomplete="off"
         /></label>
         <label v-if="mode === 'reset-password'"
           >Kode pemulihan<input v-model="form.token" required autocomplete="one-time-code"
         /></label>
-        <label v-if="mode !== 'forgot-password'"
-          >Kata sandi<input
-            v-model="form.password"
-            required
-            type="password"
-            :minlength="mode === 'login' ? 8 : 12"
-            :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
-            :placeholder="mode === 'login' ? 'Kata sandi Anda' : 'Minimal 12 karakter'"
-        /></label>
+        <div v-if="mode !== 'forgot-password'" class="password">
+          <label for="account-password">Kata sandi</label
+          ><span class="field"
+            ><LockKeyhole :size="18" /><input
+              id="account-password"
+              v-model="form.password"
+              required
+              :type="reveal ? 'text' : 'password'"
+              :minlength="mode === 'login' ? 8 : 12"
+              :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
+              :placeholder="mode === 'login' ? 'Kata sandi Anda' : 'Minimal 12 karakter'" /><button
+              type="button"
+              :aria-label="reveal ? 'Sembunyikan sandi' : 'Tampilkan sandi'"
+              @click="reveal = !reveal"
+            >
+              <EyeOff v-if="reveal" :size="18" /><Eye v-else :size="18" /></button
+          ></span>
+        </div>
         <label v-if="['register', 'reset-password'].includes(mode)"
           >Konfirmasi kata sandi<input
             v-model="form.password_confirmation"
@@ -150,7 +180,9 @@ function submit() {
         /></label>
         <p v-if="warning" role="alert">{{ warning }}</p>
         <p v-if="note" role="status">{{ note }}</p>
-        <UButton type="submit" size="xl" block :loading="busy">{{ label }}</UButton>
+        <UButton type="submit" size="xl" block :loading="busy"
+          >{{ label }}<ArrowRight :size="17"
+        /></UButton>
         <div class="options">
           <template v-if="mode === 'login'">
             <button type="button" @click="changeMode('forgot-password')">Lupa kata sandi?</button>
@@ -159,56 +191,64 @@ function submit() {
           <button v-else type="button" @click="changeMode('login')">Kembali ke halaman masuk</button>
         </div>
       </form>
-      <small>© KoriStay</small>
+      <small>© {{ new Date().getFullYear() }} KoriStay</small>
     </section>
     <aside>
-      <img src="/images/coast.webp" alt="" width="1820" height="1180" /><strong
+      <img src="/images/terrace.webp" alt="" width="1820" height="1180" /><strong
         >Satu pintu,<br />banyak villa.</strong
       >
     </aside>
   </main>
-  <main v-else class="desk">
-    <header>
-      <KoriBrand /><UButton color="neutral" variant="solid" :loading="busy" @click="send('logout', {})"
-        >Keluar</UButton
-      >
-    </header>
-    <h1>Halo, {{ account.user.name }}</h1>
-    <p v-if="note" role="status">{{ note }}</p>
-    <p v-if="warning" role="alert">{{ warning }}</p>
-    <div v-if="!account.user.email_verified">
-      <p>Verifikasi email sebelum membuka workspace.</p>
-      <UButton :loading="busy" @click="send('email/verification-notification', {})"
-        >Kirim ulang verifikasi</UButton
-      >
-    </div>
-    <template v-else>
-      <details :open="!!invitation || (!account.workspaces.length && !account.user.is_super_admin)">
-        <summary>Terima undangan</summary>
-        <form @submit.prevent="send('invitations/accept', { token: invitation })">
-          <label
-            >Kode undangan<input v-model="invitation" required type="password" autocomplete="off"
-          /></label>
-          <UButton type="submit" :loading="busy">Terima undangan</UButton>
-        </form>
-      </details>
-      <WorkspacePanel :spaces="account.workspaces" :admin="account.user.is_super_admin" />
-    </template>
-  </main>
-</template>
 
+  <div v-else>
+    <WorkspacePanel
+      v-if="account.user.email_verified && (account.user.is_super_admin || account.workspaces.length)"
+      :key="workspace"
+      :workspace="workspace"
+      :spaces="account.workspaces"
+      :admin="account.user.is_super_admin"
+      :username="account.user.name"
+      @switch="workspace = $event"
+      @logout="send('logout', {})"
+      @invite="inviteDialog?.showModal()"
+      @expired="expired"
+    />
+    <main v-else class="pending">
+      <div class="wordmark"><KoriBrand /></div>
+      <h1>Halo, {{ account.user.name }}</h1>
+      <template v-if="!account.user.email_verified">
+        <p>Verifikasi email sebelum membuka workspace.</p>
+        <UButton :loading="busy" @click="send('email/verification-notification', {})"
+          >Kirim ulang verifikasi</UButton
+        >
+      </template>
+      <template v-else>
+        <p>Masukkan kode undangan untuk bergabung dengan workspace.</p>
+        <UButton @click="inviteDialog?.showModal()">Terima undangan</UButton>
+      </template>
+      <p v-if="note" role="status">{{ note }}</p>
+      <p v-if="warning && !inviteDialog?.open" role="alert">{{ warning }}</p>
+      <UButton color="neutral" variant="outline" @click="send('logout', {})">Keluar</UButton>
+    </main>
+    <dialog
+      v-if="account.user.email_verified"
+      ref="inviteDialog"
+      aria-labelledby="invite-title"
+      @close="warning = ''"
+    >
+      <form @submit.prevent="send('invitations/accept', { token: invitation })">
+        <h2 id="invite-title">Gabung workspace</h2>
+        <label
+          >Kode undangan<input v-model="invitation" required type="password" autocomplete="off"
+        /></label>
+        <p v-if="warning" role="alert">{{ warning }}</p>
+        <UButton type="submit" :loading="busy">Terima undangan</UButton>
+        <button type="button" :disabled="busy" @click="inviteDialog?.close()">Tutup</button>
+      </form>
+    </dialog>
+  </div>
+</template>
 <style scoped>
-.wordmark,
-header {
-  background: #101714;
-  padding: 22px 28px;
-  border-radius: 16px;
-}
-.wordmark {
-  width: 100%;
-  display: flex;
-  align-items: center;
-}
 .login-page {
   display: grid;
   grid-template-columns: 48% 52%;
@@ -220,7 +260,7 @@ section {
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 0 12% 20px 0;
+  padding: 5% 10% 3%;
   gap: 45px;
 }
 aside {
@@ -258,12 +298,12 @@ section small {
 }
 form {
   width: 100%;
-  max-width: 435px;
+  max-width: 392px;
   display: grid;
   gap: 17px;
 }
 h1 {
-  font-size: clamp(26px, 2.6vw, 42px);
+  font-size: clamp(26px, 2.2vw, 32px);
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.045em;
@@ -315,20 +355,6 @@ button[type='submit'] {
   border-radius: 12px;
   justify-content: center;
 }
-.desk {
-  max-width: 1190px;
-  margin: auto;
-  padding: 28px 5vw;
-}
-header {
-  margin-bottom: 48px;
-}
-details {
-  margin: 20px 0;
-}
-summary {
-  margin-bottom: 14px;
-}
 @media (max-width: 820px) {
   aside {
     display: none;
@@ -337,8 +363,68 @@ summary {
     display: block;
   }
   section {
-    padding: 0 1%;
+    padding: 6% 3%;
     min-height: 90svh;
+  }
+}
+
+.login-page {
+  background: white;
+}
+.wordmark :deep(.ks-brand) {
+  color: var(--ks-ink);
+}
+.wordmark :deep(img) {
+  filter: brightness(0) saturate(100%) invert(30%) sepia(22%) saturate(1225%) hue-rotate(102deg);
+}
+.password {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+.field > svg {
+  position: absolute;
+  left: 15px;
+}
+.field input {
+  padding-inline: 43px;
+  color: var(--ks-ink);
+}
+.field button {
+  position: absolute;
+  right: 0;
+  padding: 14px;
+}
+.pending {
+  max-width: 480px;
+  margin: 12vh auto;
+  display: grid;
+  gap: 20px;
+  padding: 28px;
+}
+dialog {
+  margin: auto;
+  padding: 30px;
+  border-radius: 18px;
+  width: min(420px, 92vw);
+  color: var(--ks-ink);
+}
+dialog::backdrop {
+  background: #102a2066;
+}
+h2 {
+  font-size: 21px;
+  font-weight: 600;
+}
+@media (max-width: 400px) {
+  .options {
+    flex-direction: column;
   }
 }
 </style>

@@ -16,6 +16,7 @@ const readRoutes = [
   'admin/activity-logs',
 ]
 const writeRoutes = [
+  'erp/bookings',
   'admin/tenants',
   'erp/properties',
   'erp/staff/invitations',
@@ -36,13 +37,26 @@ export default defineEventHandler(async (event) => {
   const method = event.method
   const write = method !== 'GET'
   const memberPath = /^erp\/staff\/[0-9A-HJKMNP-TV-Z]{26}\/(properties|roles)$/i
+  const tenant = /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}$/i
+  const invitation =
+    /^(erp\/staff\/invitations|admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations)\/[0-9A-HJKMNP-TV-Z]{26}$/i
+  const resource = /^erp\/(properties|roles)\/[0-9A-HJKMNP-TV-Z]{26}$/i
+  const unitWrites = String(config.public.unitWrites) === 'true'
   const allowed =
+    (unitWrites &&
+      ((method === 'POST' && route === 'erp/units') ||
+        ((method === 'PATCH' || method === 'DELETE') && /^erp\/units\/\d+$/.test(route)))) ||
     (method === 'GET' &&
       (readRoutes.includes(route) || (memberPath.test(route) && route.endsWith('/properties')))) ||
     (method === 'POST' &&
       (writeRoutes.includes(route) ||
+        (route.endsWith('/resend') && invitation.test(route.slice(0, -7))) ||
+        /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/(restore|suspend|reactivate|transfer-ownership|owner-invitations)$/i.test(
+          route,
+        ) ||
         /^erp\/bookings\/\d+\/(confirm|check-in|complete|cancel)$/.test(route))) ||
-    (method === 'PATCH' && /^erp\/(properties|roles)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)) ||
+    (method === 'PATCH' && (resource.test(route) || tenant.test(route))) ||
+    (method === 'DELETE' && (resource.test(route) || tenant.test(route) || invitation.test(route))) ||
     (method === 'PUT' && (memberPath.test(route) || /^erp\/units\/\d+\/property$/.test(route)))
   if (!allowed) {
     throw createError({ statusCode: 404 })
@@ -80,12 +94,27 @@ export default defineEventHandler(async (event) => {
   }
   const page = Number(getQuery(event).page || 1)
   if (!Number.isSafeInteger(page) || page < 1) throw createError({ statusCode: 400 })
+  const filters: Record<string, string[]> = {
+    'erp/properties': ['search', 'status', 'type'],
+    'admin/tenants': ['search', 'status', 'archived'],
+    'erp/bookings': ['status', 'check_in_from', 'check_in_to'],
+    'erp/activity-logs': ['event', 'from', 'to'],
+    'admin/activity-logs': ['event', 'from', 'to'],
+  }
+  const query: Record<string, string | number> = { page, per_page: 20 }
+  const params = getQuery(event)
+  for (const key of filters[route] || []) {
+    const value = params[key]
+    if (!value) continue
+    if (typeof value !== 'string' || value.length > 100) throw createError({ statusCode: 400 })
+    query[route === 'erp/bookings' ? 'filter[' + key + ']' : key] = value
+  }
   const result = await $fetch<Record<string, unknown>>('/' + route, {
     baseURL: config.apiBase,
     method,
     headers,
     body: write ? await readBody(event) : undefined,
-    query: write ? undefined : { page, per_page: 20 },
+    query: write ? undefined : query,
     retry: 0,
     timeout: 10000,
     redirect: 'error',

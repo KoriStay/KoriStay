@@ -1,0 +1,115 @@
+import { test, expect } from '@playwright/test'
+const host = 'http://127.0.0.1:4102'
+const workspaces = [
+  { name: 'Villa Utara', slug: 'utara' },
+  { name: 'Villa Selatan', slug: 'selatan' },
+]
+const profile = { user: { name: 'Maya Sari', email_verified: true, is_super_admin: false }, workspaces }
+const list = (name: string, total = 1) => ({
+  data: [{ id: 'item', name, status: 'active' }],
+  meta: { total, last_page: 1 },
+})
+
+test('workspace changes discard delayed results and respect restricted permissions', async ({
+  page,
+}) => {
+  let release!: () => void
+  const wait = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let first = true
+  const requested: string[] = []
+  await page.route('**/api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    const slug = route.request().headers()['x-tenant']
+    if (path === '/api/auth/me') return route.fulfill({ json: profile })
+    if (path === '/api/erp/workspace')
+      return route.fulfill({
+        json: { data: { permissions: ['properties.view'], property_access: 'selected' } },
+      })
+    requested.push(path)
+    if (path === '/api/erp/properties') {
+      if (first) {
+        first = false
+        await wait
+        return route.fulfill({ json: list('Hasil lama') })
+      }
+      return route.fulfill({ json: list('Properti ' + slug, 37) })
+    }
+    return route.fulfill({ status: 403, json: {} })
+  })
+  await page.goto(host)
+  await expect.poll(() => first).toBe(false)
+  const selector = page.getByLabel('Workspace', { exact: true })
+  await selector.selectOption('selatan')
+  await expect(page.getByText('Properti selatan')).toBeVisible()
+  await expect(page.getByText('37')).toBeVisible()
+  await selector.selectOption('utara')
+  await expect(page.getByText('Properti utara')).toBeVisible()
+  const delivered = page.waitForResponse((r) => r.url().includes('/properties'))
+  release()
+  await delivered
+  await expect(page.getByText('Hasil lama')).toHaveCount(0)
+  await expect(page.getByText('Properti selatan')).toHaveCount(0)
+  await expect(page.getByText('Properti utara')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tambah properti' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Reservasi' })).toHaveCount(0)
+  expect(requested).toEqual(Array(3).fill('/api/erp/properties'))
+})
+test('mobile navigation, retry on access denial and session expiry', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  let status = 403
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/me') return route.fulfill({ json: profile })
+    if (path === '/api/erp/workspace')
+      return route.fulfill({ status, json: { data: { permissions: ['properties.view'] } } })
+    return route.fulfill({ json: list('Villa Mawar') })
+  })
+  await page.goto(host)
+  await expect(page.getByText('Workspace tidak tersedia.')).toBeVisible()
+  status = 200
+  await page.getByRole('button', { name: 'Coba lagi' }).click()
+  await expect(page.getByText('Villa Mawar')).toBeVisible()
+  const menu = page.getByRole('button', { name: 'Menu', exact: true })
+  await menu.click()
+  await expect(page.getByRole('button', { name: 'Tutup menu' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await menu.click()
+  await page.getByRole('button', { name: 'Properti', exact: true }).click()
+  await expect(page.locator('article')).toContainText('Villa Mawar')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  status = 401
+  await menu.click()
+  await page.getByLabel('Workspace', { exact: true }).selectOption('selatan')
+  await expect(page.getByText(/Sesi berakhir/)).toBeVisible()
+  await expect(page.getByText('Villa Mawar')).toHaveCount(0)
+})
+test('platform admin opens tenant and returns to platform without retaining workspace data', async ({
+  page,
+}) => {
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/me')
+      return route.fulfill({ json: { user: { ...profile.user, is_super_admin: true }, workspaces: [] } })
+    if (path === '/api/admin/tenants')
+      return route.fulfill({
+        json: { ...list('North'), data: [{ id: 't', slug: 'north', name: 'North', status: 'active' }] },
+      })
+    if (path === '/api/erp/workspace')
+      return route.fulfill({
+        json: { data: { permissions: [], is_super_admin: true, property_access: 'all' } },
+      })
+    if (path === '/api/erp/properties') return route.fulfill({ json: list('Villa Merah') })
+    return route.fulfill({ json: { data: [], meta: { total: 0, last_page: 1 } } })
+  })
+  await page.goto(host)
+  await expect(page.getByRole('button', { name: 'Buat tenant' })).toBeVisible()
+  await page.getByRole('button', { name: 'Tenant', exact: true }).click()
+  await page.getByRole('button', { name: 'Buka', exact: true }).click()
+  await expect(page.getByText('Villa Merah')).toBeVisible()
+  await page.getByLabel('Workspace', { exact: true }).selectOption('')
+  await expect(page.getByText('North', { exact: true })).toBeVisible()
+  await expect(page.getByText('Villa Merah')).toHaveCount(0)
+})
