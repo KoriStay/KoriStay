@@ -16,10 +16,9 @@ const readRoutes = [
   'admin/activity-logs',
 ]
 const writeRoutes = [
+  'erp/bookings',
   'admin/tenants',
   'erp/properties',
-  'erp/bookings',
-  'erp/units',
   'erp/staff/invitations',
   'erp/roles',
   'auth/login',
@@ -38,30 +37,26 @@ export default defineEventHandler(async (event) => {
   const method = event.method
   const write = method !== 'GET'
   const memberPath = /^erp\/staff\/[0-9A-HJKMNP-TV-Z]{26}\/(properties|roles)$/i
+  const tenant = /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}$/i
+  const invitation =
+    /^(erp\/staff\/invitations|admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations)\/[0-9A-HJKMNP-TV-Z]{26}$/i
+  const resource = /^erp\/(properties|roles)\/[0-9A-HJKMNP-TV-Z]{26}$/i
+  const unitWrites = String(config.public.unitWrites) === 'true'
   const allowed =
+    (unitWrites &&
+      ((method === 'POST' && route === 'erp/units') ||
+        ((method === 'PATCH' || method === 'DELETE') && /^erp\/units\/\d+$/.test(route)))) ||
     (method === 'GET' &&
       (readRoutes.includes(route) || (memberPath.test(route) && route.endsWith('/properties')))) ||
     (method === 'POST' &&
       (writeRoutes.includes(route) ||
-        /^erp\/bookings\/\d+\/(confirm|check-in|complete|cancel)$/.test(route) ||
-        /^erp\/staff\/invitations\/[0-9A-HJKMNP-TV-Z]{26}\/resend$/i.test(route) ||
-        /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/(restore|suspend|reactivate|owner-invitations)$/i.test(
+        (route.endsWith('/resend') && invitation.test(route.slice(0, -7))) ||
+        /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/(restore|suspend|reactivate|transfer-ownership|owner-invitations)$/i.test(
           route,
         ) ||
-        /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations\/[0-9A-HJKMNP-TV-Z]{26}\/resend$/i.test(
-          route,
-        ))) ||
-    (method === 'PATCH' &&
-      (/^(erp\/(properties|roles)|admin\/tenants)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route) ||
-        /^erp\/units\/\d+$/.test(route))) ||
-    (method === 'DELETE' &&
-      (/^erp\/units\/\d+$/.test(route) ||
-        /^(erp\/(properties|roles|staff\/invitations)|admin\/tenants)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(
-          route,
-        ) ||
-        /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(
-          route,
-        ))) ||
+        /^erp\/bookings\/\d+\/(confirm|check-in|complete|cancel)$/.test(route))) ||
+    (method === 'PATCH' && (resource.test(route) || tenant.test(route))) ||
+    (method === 'DELETE' && (resource.test(route) || tenant.test(route) || invitation.test(route))) ||
     (method === 'PUT' && (memberPath.test(route) || /^erp\/units\/\d+\/property$/.test(route)))
   if (!allowed) {
     throw createError({ statusCode: 404 })
@@ -69,7 +64,7 @@ export default defineEventHandler(async (event) => {
   if (
     write &&
     (getHeader(event, 'origin') !== config.consoleOrigin ||
-      (method !== 'DELETE' && !getHeader(event, 'content-type')?.startsWith('application/json')))
+      !getHeader(event, 'content-type')?.startsWith('application/json'))
   ) {
     throw createError({ statusCode: 403 })
   }
@@ -98,91 +93,27 @@ export default defineEventHandler(async (event) => {
     headers['X-Tenant'] = slug
   }
   const page = Number(getQuery(event).page || 1)
-  const perPage = Number(getQuery(event).per_page || 20)
-  if (!Number.isSafeInteger(page) || page < 1 || ![1, 5, 20].includes(perPage))
-    throw createError({ statusCode: 400 })
-  const query: Record<string, unknown> = { page, per_page: perPage }
-  if (route === 'erp/properties') {
-    const filter = z
-      .object({
-        search: z.string().trim().min(1).max(100).optional(),
-        status: z.enum(['draft', 'active', 'inactive']).optional(),
-        type: z.enum(['villa', 'hotel', 'resort', 'apartment', 'guest_house', 'other']).optional(),
-      })
-      .safeParse(getQuery(event))
-    if (!filter.success) throw createError({ statusCode: 400 })
-    Object.assign(query, filter.data)
+  if (!Number.isSafeInteger(page) || page < 1) throw createError({ statusCode: 400 })
+  const filters: Record<string, string[]> = {
+    'erp/properties': ['search', 'status', 'type'],
+    'admin/tenants': ['search', 'status', 'archived'],
+    'erp/bookings': ['status', 'check_in_from', 'check_in_to'],
+    'erp/activity-logs': ['event', 'from', 'to'],
+    'admin/activity-logs': ['event', 'from', 'to'],
   }
-  if (route === 'erp/bookings' && !write) {
-    const day = z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional()
-    const filter = z
-      .object({
-        status: z.enum(['pending', 'confirmed', 'checked_in', 'completed', 'cancelled']).optional(),
-        from: day,
-        to: day,
-        sort: z.enum(['check_in', '-check_in', 'created_at', '-created_at']).optional(),
-      })
-      .safeParse(getQuery(event))
-    if (!filter.success) throw createError({ statusCode: 400 })
-    const { status, from, to, sort } = filter.data
-    if (status) query['filter[status]'] = status
-    if (from) query['filter[check_in_from]'] = from
-    if (to) query['filter[check_in_to]'] = to
-    if (sort) query.sort = sort
-  }
-  if (
-    !write &&
-    ['erp/units', 'admin/tenants', 'erp/activity-logs', 'admin/activity-logs'].includes(route)
-  ) {
-    const day = z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional()
-    const flag = z.literal('1').optional()
-    const shapes = {
-      'erp/units': z.object({
-        property: z
-          .string()
-          .regex(/^[0-9A-HJKMNP-TV-Z]{26}$/i)
-          .optional(),
-      }),
-      'admin/tenants': z.object({
-        search: z.string().trim().min(1).max(100).optional(),
-        status: z.enum(['pending_activation', 'active', 'suspended']).optional(),
-        archived: flag,
-      }),
-      'erp/activity-logs': z.object({
-        event: z
-          .string()
-          .regex(/^[a-z][a-z0-9_.-]{0,99}$/)
-          .optional(),
-        from: day,
-        to: day,
-      }),
-      'admin/activity-logs': z.object({
-        event: z
-          .string()
-          .regex(/^[a-z][a-z0-9_.-]{0,99}$/)
-          .optional(),
-        from: day,
-        to: day,
-        platform_only: flag,
-      }),
-    }
-    const filter = shapes[route as keyof typeof shapes].safeParse(getQuery(event))
-    if (!filter.success) throw createError({ statusCode: 400 })
-    const { property, ...rest } = filter.data as Record<string, string | undefined>
-    if (property) query['filter[property_id]'] = property
-    Object.assign(query, rest)
+  const query: Record<string, string | number> = { page, per_page: 20 }
+  const params = getQuery(event)
+  for (const key of filters[route] || []) {
+    const value = params[key]
+    if (!value) continue
+    if (typeof value !== 'string' || value.length > 100) throw createError({ statusCode: 400 })
+    query[route === 'erp/bookings' ? 'filter[' + key + ']' : key] = value
   }
   const result = await $fetch<Record<string, unknown>>('/' + route, {
     baseURL: config.apiBase,
     method,
     headers,
-    body: write && method !== 'DELETE' ? await readBody(event) : undefined,
+    body: write ? await readBody(event) : undefined,
     query: write ? undefined : query,
     retry: 0,
     timeout: 10000,
@@ -193,12 +124,7 @@ export default defineEventHandler(async (event) => {
       await store.removeItem(id)
       deleteCookie(event, key, { path: '/', secure })
     }
-    // Hanya nama field yang diteruskan supaya formulir bisa menandai isian. Pesan Laravel tidak ikut.
-    const fields =
-      statusCode === 422 && err.data?.errors && typeof err.data.errors === 'object'
-        ? Object.keys(err.data.errors).filter((name) => /^[a-z_]{1,40}$/.test(name))
-        : undefined
-    throw createError({ statusCode, statusMessage: 'Request rejected', data: fields && { fields } })
+    throw createError({ statusCode, statusMessage: 'Request rejected' })
   })
   if (route === 'auth/login') {
     const auth = z
