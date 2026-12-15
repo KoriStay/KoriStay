@@ -5,6 +5,7 @@ use App\Actions\Access\ListRoles;
 use App\Actions\Access\ManageRole;
 use App\Actions\Access\ManageStaffInvitations;
 use App\Actions\Access\ManageStaffRoles;
+use App\Actions\Access\RemoveStaff;
 use App\Actions\Admin\ArchiveTenant;
 use App\Actions\Admin\ChangeTenantStatus;
 use App\Actions\Admin\CreateTenant;
@@ -73,6 +74,7 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
 
     Route::get('/staff', ManageStaffRoles::class)->middleware('permission:staff.view');
     Route::put('/staff/{member}/roles', ManageStaffRoles::class)->whereUlid('member')->middleware('permission:staff.update');
+    Route::delete('/staff/{member}', RemoveStaff::class)->whereUlid('member')->middleware('permission:staff.remove');
     Route::prefix('staff/invitations')->group(function () {
         Route::get('/', ManageStaffInvitations::class)->middleware('permission:staff.view');
         Route::middleware(['permission:staff.invite', 'throttle:10,1,staff-invite'])->group(function () {

@@ -115,6 +115,7 @@ X-Tenant: bali-luxury
 | DELETE | `/erp/properties/{ulid}` | properties.delete |
 | GET | `/erp/staff/{member}/properties` | staff.view |
 | PUT | `/erp/staff/{member}/properties` | staff.update |
+| DELETE | `/erp/staff/{member}` | staff.remove |
 | PUT | `/erp/units/{unit}/property` | Khusus owner dan super admin |
 | POST | `/erp/units` | units.create |
 | PATCH | `/erp/units/{unit}` | units.update |
@@ -151,6 +152,10 @@ Gunakan ULID membership dari `GET /api/erp/staff` sebagai `{member}`. Kirim body
 ```
 
 Kirim `{"property_access":"selected","property_ids":[]}` untuk mencabut seluruh akses lokasi. Kirim `{"property_access":"all"}` untuk mencakup semua lokasi sekarang dan mendatang. Respons `GET` dan `PUT` memuat `data.id` milik membership, `property_access` dan `property_ids`. Pergantian ke `all` membersihkan penugasan eksplisit dan mengembalikan `property_ids` bernilai null.
+
+### Mengeluarkan staf
+
+`DELETE /api/erp/staff/{member}` tanpa body mengeluarkan staf dari workspace dan menghasilkan `204`. Role, penugasan lokasi dan membership di workspace itu dicabut. Akun global, token dan membership di workspace lain tidak berubah. Owner, super admin dan diri sendiri menghasilkan `403`. Staf tanpa akses penuh hanya dapat mengeluarkan anggota yang izin dan lokasinya berada dalam wewenangnya. Anggota yang sudah keluar menghasilkan `404`. Undangan baru ke email yang sama mengaktifkan kembali membership tanpa role dan lokasi lama. Log aktivitas mencatat `staff.removed`.
 
 ### Unit dan booking
 
