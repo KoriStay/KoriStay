@@ -19,6 +19,7 @@ const writeRoutes = [
   'admin/tenants',
   'erp/properties',
   'erp/bookings',
+  'erp/units',
   'erp/staff/invitations',
   'erp/roles',
   'auth/login',
@@ -51,11 +52,13 @@ export default defineEventHandler(async (event) => {
           route,
         ))) ||
     (method === 'PATCH' &&
-      /^(erp\/(properties|roles)|admin\/tenants)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)) ||
+      (/^(erp\/(properties|roles)|admin\/tenants)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route) ||
+        /^erp\/units\/\d+$/.test(route))) ||
     (method === 'DELETE' &&
-      (/^(erp\/(properties|roles|staff\/invitations)|admin\/tenants)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(
-        route,
-      ) ||
+      (/^erp\/units\/\d+$/.test(route) ||
+        /^(erp\/(properties|roles|staff\/invitations)|admin\/tenants)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(
+          route,
+        ) ||
         /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(
           route,
         ))) ||

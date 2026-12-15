@@ -88,4 +88,12 @@ Baca `AGENTS.md` root, [panduan frontend](../../koristay-frontend/AGENTS.md), [s
 - `tests/laravel.sh` membuat akun `admin@koristay.test` di database uji sementara supaya alur super admin teruji di Laravel.
 - Perbaikan: memuat ulang halaman di menu platform kini mempertahankan tampilan yang diminta.
 
-Belum dikerjakan: transfer ownership, tambah dan ubah unit (menunggu API), mengeluarkan staf (menunggu API), endpoint agregasi untuk Ringkasan, filter aktivitas per pelaku dan properti, serta pemindahan modul Properti dan Reservasi ke `useWorkspaceList`.
+## CRUD unit
+
+15 Desember 2026 · Belum di-commit
+
+- Backend: `App\Actions\Unit\ManageUnit` melayani `POST /api/erp/units`, `PATCH /api/erp/units/{unit}` dan `DELETE /api/erp/units/{unit}` dengan izin `units.create`, `units.update` dan `units.delete`. Staf `selected` wajib memilih properti dalam penugasannya saat membuat unit. Unit dengan booking tidak dapat dihapus. Event audit `unit.created`, `unit.updated` dan `unit.deleted`. Tes di `tests/Feature/UnitManagementTest.php`.
+- Console: `UnitsModule.vue` mendapat form tambah dan ubah (nama, slug, properti, harga dasar, kapasitas, fasilitas, deskripsi, status terbit), hapus dengan konfirmasi, dan menu aksi per baris. Properti unit yang sudah ada tetap diatur lewat Kaitkan ke properti.
+- Perantara Nitro menerima `POST erp/units`, `PATCH erp/units/{id}` dan `DELETE erp/units/{id}`.
+
+Belum dikerjakan: transfer ownership, mengeluarkan staf (menunggu API), endpoint agregasi untuk Ringkasan, filter aktivitas per pelaku dan properti, serta pemindahan modul Properti dan Reservasi ke `useWorkspaceList`.

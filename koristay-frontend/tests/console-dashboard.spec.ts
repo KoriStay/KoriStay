@@ -134,7 +134,7 @@ test('proxy rejects unknown property filters and foreign delete origins', async 
   ).toBe(403)
   expect(
     (
-      await request.delete(consoleUrl + '/api/erp/units/1', { headers: { origin: consoleUrl } })
+      await request.delete(consoleUrl + '/api/erp/units/1/property', { headers: { origin: consoleUrl } })
     ).status(),
   ).toBe(404)
 })
@@ -245,7 +245,7 @@ test('units show linkage and filter by property, activity shows readable changes
   await expect(linked).toContainText('Rp2.500.000')
   await expect(linked).toContainText('Terbit')
   await expect(page.getByRole('row', { name: /Kamar Lepas/ })).toContainText('Belum dikaitkan')
-  await expect(page.getByRole('button', { name: /Kaitkan/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Aksi untuk|Tambah unit/ })).toHaveCount(0)
   await page.getByLabel('Properti').press('Enter')
   await page.getByRole('option', { name: 'Villa canggu' }).click()
   await expect(page.getByRole('row', { name: /Kamar Lepas/ })).toHaveCount(0)
