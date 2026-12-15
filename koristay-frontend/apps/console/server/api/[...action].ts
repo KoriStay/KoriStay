@@ -18,6 +18,7 @@ const readRoutes = [
 const writeRoutes = [
   'admin/tenants',
   'erp/properties',
+  'erp/bookings',
   'erp/staff/invitations',
   'erp/roles',
   'auth/login',
@@ -41,8 +42,11 @@ export default defineEventHandler(async (event) => {
       (readRoutes.includes(route) || (memberPath.test(route) && route.endsWith('/properties')))) ||
     (method === 'POST' &&
       (writeRoutes.includes(route) ||
-        /^erp\/bookings\/\d+\/(confirm|check-in|complete|cancel)$/.test(route))) ||
+        /^erp\/bookings\/\d+\/(confirm|check-in|complete|cancel)$/.test(route) ||
+        /^erp\/staff\/invitations\/[0-9A-HJKMNP-TV-Z]{26}\/resend$/i.test(route))) ||
     (method === 'PATCH' && /^erp\/(properties|roles)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)) ||
+    (method === 'DELETE' &&
+      /^erp\/(properties|roles|staff\/invitations)\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)) ||
     (method === 'PUT' && (memberPath.test(route) || /^erp\/units\/\d+\/property$/.test(route)))
   if (!allowed) {
     throw createError({ statusCode: 404 })
@@ -50,7 +54,7 @@ export default defineEventHandler(async (event) => {
   if (
     write &&
     (getHeader(event, 'origin') !== config.consoleOrigin ||
-      !getHeader(event, 'content-type')?.startsWith('application/json'))
+      (method !== 'DELETE' && !getHeader(event, 'content-type')?.startsWith('application/json')))
   ) {
     throw createError({ statusCode: 403 })
   }
@@ -79,13 +83,47 @@ export default defineEventHandler(async (event) => {
     headers['X-Tenant'] = slug
   }
   const page = Number(getQuery(event).page || 1)
-  if (!Number.isSafeInteger(page) || page < 1) throw createError({ statusCode: 400 })
+  const perPage = Number(getQuery(event).per_page || 20)
+  if (!Number.isSafeInteger(page) || page < 1 || ![1, 5, 20].includes(perPage))
+    throw createError({ statusCode: 400 })
+  const query: Record<string, unknown> = { page, per_page: perPage }
+  if (route === 'erp/properties') {
+    const filter = z
+      .object({
+        search: z.string().trim().min(1).max(100).optional(),
+        status: z.enum(['draft', 'active', 'inactive']).optional(),
+        type: z.enum(['villa', 'hotel', 'resort', 'apartment', 'guest_house', 'other']).optional(),
+      })
+      .safeParse(getQuery(event))
+    if (!filter.success) throw createError({ statusCode: 400 })
+    Object.assign(query, filter.data)
+  }
+  if (route === 'erp/bookings' && !write) {
+    const day = z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+    const filter = z
+      .object({
+        status: z.enum(['pending', 'confirmed', 'checked_in', 'completed', 'cancelled']).optional(),
+        from: day,
+        to: day,
+        sort: z.enum(['check_in', '-check_in', 'created_at', '-created_at']).optional(),
+      })
+      .safeParse(getQuery(event))
+    if (!filter.success) throw createError({ statusCode: 400 })
+    const { status, from, to, sort } = filter.data
+    if (status) query['filter[status]'] = status
+    if (from) query['filter[check_in_from]'] = from
+    if (to) query['filter[check_in_to]'] = to
+    if (sort) query.sort = sort
+  }
   const result = await $fetch<Record<string, unknown>>('/' + route, {
     baseURL: config.apiBase,
     method,
     headers,
-    body: write ? await readBody(event) : undefined,
-    query: write ? undefined : { page, per_page: 20 },
+    body: write && method !== 'DELETE' ? await readBody(event) : undefined,
+    query: write ? undefined : query,
     retry: 0,
     timeout: 10000,
     redirect: 'error',
@@ -95,7 +133,12 @@ export default defineEventHandler(async (event) => {
       await store.removeItem(id)
       deleteCookie(event, key, { path: '/', secure })
     }
-    throw createError({ statusCode, statusMessage: 'Request rejected' })
+    // Hanya nama field yang diteruskan supaya formulir bisa menandai isian. Pesan Laravel tidak ikut.
+    const fields =
+      statusCode === 422 && err.data?.errors && typeof err.data.errors === 'object'
+        ? Object.keys(err.data.errors).filter((name) => /^[a-z_]{1,40}$/.test(name))
+        : undefined
+    throw createError({ statusCode, statusMessage: 'Request rejected', data: fields && { fields } })
   })
   if (route === 'auth/login') {
     const auth = z

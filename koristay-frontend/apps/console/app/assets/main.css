@@ -1,2 +1,22 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
+
+@theme static {
+  --font-sans: Poppins, sans-serif;
+  --color-kori-50: #f2f8f3;
+  --color-kori-100: #e0f0e4;
+  --color-kori-200: #c2e0cb;
+  --color-kori-300: #95c8a6;
+  --color-kori-400: #62a97b;
+  --color-kori-500: #3d8a5a;
+  --color-kori-600: #216a3c;
+  --color-kori-700: #1c5633;
+  --color-kori-800: #19452b;
+  --color-kori-900: #162e22;
+  --color-kori-950: #0b1a13;
+}
+
+:root {
+  --ui-primary: var(--ui-color-primary-600);
+  --ui-radius: 0.5rem;
+}
