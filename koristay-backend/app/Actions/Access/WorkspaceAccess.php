@@ -105,6 +105,14 @@ final class WorkspaceAccess
         }
     }
 
+    /** Returns a LIKE pattern for the optional `search` parameter of a list. */
+    public static function search(Request $request): ?string
+    {
+        $term = $request->validate(['search' => ['sometimes', 'required', 'string', 'max:100']])['search'] ?? null;
+
+        return $term === null ? null : '%'.$term.'%';
+    }
+
     public static function pageSize(Request $request): int
     {
         $request->validate(['per_page' => ['sometimes', 'integer', 'between:1,100'], 'page' => ['sometimes', 'integer', 'min:1']]);

@@ -23,6 +23,10 @@ class ManageStaffInvitations
     {
         $open = TenantInvitation::where('type', InvitationType::Staff)->whereNull('accepted_at')->whereNull('revoked_at');
         if ($request->isMethod('get')) {
+            if ($term = WorkspaceAccess::search($request)) {
+                $open->whereLike('email', $term);
+            }
+
             return StaffInvitationResource::collection($open->with('role')->orderByDesc('id')
                 ->paginate(WorkspaceAccess::pageSize($request))->withQueryString());
         }

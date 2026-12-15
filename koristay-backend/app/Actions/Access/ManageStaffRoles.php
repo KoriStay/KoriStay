@@ -19,6 +19,10 @@ class ManageStaffRoles
         $staff = TenantMember::where('is_owner', false)->where('status', TenantMemberStatus::Active)
             ->with('user.roles');
         if ($request->isMethod('get')) {
+            if ($term = WorkspaceAccess::search($request)) {
+                $staff->whereHas('user', fn ($q) => $q->where(fn ($users) => $users->whereLike('name', $term)->orWhereLike('email', $term)));
+            }
+
             return StaffResource::collection($staff->orderBy('id')->paginate(WorkspaceAccess::pageSize($request))->withQueryString());
         }
 
