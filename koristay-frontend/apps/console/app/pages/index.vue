@@ -70,6 +70,8 @@ async function resend() {
     <StaffModule v-else-if="view === 'staff'" :key="'t:' + slug" />
     <InvitationsModule v-else-if="view === 'staff/invitations'" :key="'i:' + slug" />
     <RolesModule v-else-if="view === 'roles'" :key="'o:' + slug" />
-    <WorkspacePanel v-else :key="'p:' + slug" />
+    <UnitsModule v-else-if="view === 'units'" :key="'u:' + slug" />
+    <ActivityModule v-else-if="view === 'activity-logs'" :key="'a:' + slug" />
+    <TenantsModule v-else-if="view === 'tenants'" key="tenants" />
   </NuxtLayout>
 </template>

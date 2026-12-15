@@ -55,7 +55,7 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 - Fondasi tiga aplikasi Nuxt, layer bersama, uji Playwright dan uji integrasi dengan Laravel.
 - Landing page: hero, navbar, fitur, cara kerja, galeri template, harga, FAQ, CTA dan footer.
 - Situs villa SSR per host dengan tiga template (`pesisir`, `laras`, `rimba`) dan dua bahasa.
-- Console: login, undangan, pemulihan password, pemilih workspace, tenant, tim, properti, reservasi dan log aktivitas.
+- Console: login, undangan, pemulihan password, pemilih workspace, tenant, tim, properti, reservasi dan log aktivitas. Sejak 15 Desember 2026 console memakai kerangka dashboard dan satu komponen per modul. Lihat [Dashboard ERP](dashboard-erp.md).
 
 ### Halaman marketing
 

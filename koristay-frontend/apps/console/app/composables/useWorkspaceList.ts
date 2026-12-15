@@ -2,7 +2,7 @@ type Page<T> = { data: T[]; meta: { total: number; last_page: number } }
 
 // Daftar berhalaman untuk satu modul. Dipakai di komponen yang dipasang ulang setiap workspace
 // berganti, jadi slug dikunci sekali dan respons yang tiba setelah komponen dilepas dibuang.
-export function useWorkspaceList<T>(path: string) {
+export function useWorkspaceList<T>(path: string, filters?: () => Record<string, unknown>) {
   const { slug, api } = useConsole()
   const tenant = slug.value
   const rows = ref<T[]>([]) as Ref<T[]>
@@ -18,7 +18,7 @@ export function useWorkspaceList<T>(path: string) {
     loading.value = true
     failed.value = false
     try {
-      const res = await api<Page<T>>(path, { query: { page: page.value } }, tenant)
+      const res = await api<Page<T>>(path, { query: { ...filters?.(), page: page.value } }, tenant)
       if (version !== generation) return
       rows.value = res.data
       total.value = res.meta.total
@@ -53,9 +53,12 @@ export function useWorkspaceList<T>(path: string) {
   ) => api<R>(route, { method, body }, tenant)
   const get = <R>(route: string) => api<R>(route, {}, tenant)
 
+  // Dipanggil saat filter berubah: kembali ke halaman pertama.
+  const refresh = () => (page.value === 1 ? load() : (page.value = 1))
+
   watch(page, load)
   onMounted(load)
-  return { rows, total, page, loading, failed, load, reload, all, send, get }
+  return { rows, total, page, loading, failed, load, reload, refresh, all, send, get }
 }
 
 export const errorStatus = (err: unknown) => (err as { statusCode?: number }).statusCode

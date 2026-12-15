@@ -76,4 +76,16 @@ Baca `AGENTS.md` root, [panduan frontend](../../koristay-frontend/AGENTS.md), [s
 - Perantara Nitro kini menerima `DELETE erp/roles/{ulid}`, `DELETE erp/staff/invitations/{ulid}` dan `POST erp/staff/invitations/{ulid}/resend`.
 - Label izin dalam bahasa Indonesia ada di `RolesModule.vue`. Izin baru di `PermissionCatalog` tetap tampil dengan nama aslinya sampai labelnya ditambahkan.
 
-Belum dikerjakan: Unit, Aktivitas dan Tenant masih di `WorkspacePanel.vue` dengan `dialog` dan elemen bawaan. Tampilan platform super admin belum diuji otomatis. Endpoint agregasi dashboard belum ada. Koordinat properti belum ada di form.
+## Modul Unit, Aktivitas dan Tenant
+
+15 Desember 2026 · Belum di-commit
+
+- `UnitsModule.vue`: tabel unit dengan properti, harga dasar, kapasitas dan status terbit, filter per properti, dan dialog Kaitkan ke properti untuk owner dan super admin. API belum menyediakan tambah, ubah atau hapus unit.
+- `ActivityModule.vue`: dipakai untuk workspace (`erp/activity-logs`) dan platform (`admin/activity-logs`). Filter jenis aktivitas dan rentang tanggal, panel detail dengan tabel sebelum dan sesudah. Label aktivitas ada di `app/utils/events.ts` dan dipakai juga oleh Ringkasan.
+- `TenantsModule.vue`, khusus platform: cari, filter status, arsip, buat tenant dan undang owner, ubah profil, undang, kirim ulang dan cabut undangan owner, tangguhkan, aktifkan kembali, arsipkan, pulihkan dan buka workspace. Transfer ownership belum ada di console.
+- `WorkspacePanel.vue` dihapus. Setiap menu kini punya komponen sendiri yang dipilih di `pages/index.vue`.
+- Perantara Nitro menerima route admin tenant di atas dan memvalidasi filter untuk `erp/units`, `admin/tenants` dan kedua daftar aktivitas. Parameter yang tidak dikenal dibuang, nilai yang salah ditolak dengan 400.
+- `tests/laravel.sh` membuat akun `admin@koristay.test` di database uji sementara supaya alur super admin teruji di Laravel.
+- Perbaikan: memuat ulang halaman di menu platform kini mempertahankan tampilan yang diminta.
+
+Belum dikerjakan: transfer ownership, tambah dan ubah unit (menunggu API), mengeluarkan staf (menunggu API), endpoint agregasi untuk Ringkasan, filter aktivitas per pelaku dan properti, serta pemindahan modul Properti dan Reservasi ke `useWorkspaceList`.
