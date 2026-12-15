@@ -82,4 +82,4 @@ Lihat [audit marketing](../marketing-audit.md) untuk hasil pengujian dan hal yan
 
 ## Titik lanjut
 
-[Dashboard ERP](dashboard-erp.md) mencakup Ringkasan, modul operasional dan administrasi platform. Penulisan unit baru menunggu [integrasi backend CRUD](../erp-frontend-contract.md). Cek `git status -sb` dan `git log -5 --oneline` sebelum mengubah kode.
+[Dashboard ERP](dashboard-erp.md) mencakup Ringkasan, modul operasional dan administrasi platform. [Integrasi console](../erp-frontend-contract.md) mencakup CRUD unit, pencarian server, pengeluaran staf dan ringkasan operasional. Cek `git status -sb` dan `git log -5 --oneline` sebelum mengubah kode.

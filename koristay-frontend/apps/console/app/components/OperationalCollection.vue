@@ -5,13 +5,12 @@ import {
   DoorOpen,
   ShieldCheck,
   Mail,
-  ClipboardList,
   Search,
   ArrowRight,
   History,
   MapPin,
 } from '@lucide/vue'
-import type { Row } from '~/composables/useWorkspace'
+import { activityLabel, type Row } from '~/composables/useWorkspace'
 const props = defineProps<{
   section: string
   rows?: Row[]
@@ -25,38 +24,27 @@ const key = props.section
 const cards = ['properties', 'units', 'roles'].includes(key)
 const audit = key === 'activity-logs'
 const dates = audit || key === 'bookings'
-const remote = ['properties', 'tenants'].includes(key)
+const placeholders: Record<string, string> = {
+  properties: 'Cari nama, kode, atau slug',
+  roles: 'Cari nama atau deskripsi',
+  staff: 'Cari nama atau email',
+  'staff/invitations': 'Cari email undangan',
+}
 const statuses: Record<string, string[]> = {
   properties: ['active', 'draft', 'inactive'],
   tenants: ['pending_activation', 'active', 'suspended'],
   bookings: ['pending', 'confirmed', 'checked_in', 'completed', 'cancelled'],
 }
 const filters = ref<Record<string, string>>({})
-const term = ref('')
+
 function apply() {
   emit('filter', Object.fromEntries(Object.entries(filters.value).filter(([, v]) => v)))
 }
 function reset() {
   filters.value = {}
-  term.value = ''
+
   apply()
 }
-const visible = computed(() =>
-  props.rows?.filter((r) =>
-    [
-      r.name,
-      r.email,
-      r.role?.name,
-      r.user?.name,
-      r.user?.email,
-      r.slug,
-      ...(r.roles || []).map((role) => role.name),
-    ]
-      .join(' ')
-      .toLowerCase()
-      .includes(term.value.toLowerCase()),
-  ),
-)
 const money = new Intl.NumberFormat('id-ID', {
   style: 'currency',
   currency: 'IDR',
@@ -94,19 +82,17 @@ function fields(r: Row) {
     <label v-if="!dates" class="search"
       ><Search :size="17" />
       <input
-        v-if="remote"
         v-model.trim="filters.search"
         type="search"
         maxlength="100"
-        :placeholder="key === 'properties' ? 'Cari nama, kode, atau slug' : 'Cari nama atau slug'"
-        aria-label="Cari data" />
-      <input
-        v-else
-        v-model.trim="term"
-        type="search"
-        placeholder="Cari di halaman ini"
-        aria-label="Cari di halaman ini"
+        :placeholder="placeholders[key] || 'Cari nama atau slug'"
+        aria-label="Cari data"
     /></label>
+    <select v-if="key === 'units'" v-model="filters.is_published" aria-label="Filter publikasi">
+      <option :value="undefined">Semua publikasi</option>
+      <option value="1">Tayang</option>
+      <option value="0">Tidak tayang</option>
+    </select>
     <input
       v-if="audit"
       v-model.trim="filters.event"
@@ -139,13 +125,11 @@ function fields(r: Row) {
           type="date"
           :min="filters[audit ? 'from' : 'check_in_from']" /></label
     ></template>
-    <UButton v-if="remote || dates" type="submit" variant="soft" :disabled="loading">Terapkan</UButton>
-    <button v-if="term || Object.values(filters).some(Boolean)" type="button" @click="reset">
-      Reset
-    </button>
+    <UButton type="submit" variant="soft" :disabled="loading">Terapkan</UButton>
+    <button v-if="Object.values(filters).some(Boolean)" type="button" @click="reset">Reset</button>
   </form>
-  <div v-if="visible?.length" :class="cards ? 'cards' : 'ledger'">
-    <article v-for="row in visible" :key="row.id" :class="key">
+  <div v-if="rows?.length" :class="cards ? 'cards' : 'ledger'">
+    <article v-for="row in rows" :key="row.id" :class="key">
       <header>
         <span class="avatar">
           <House v-if="key === 'properties'" /><DoorOpen v-else-if="key === 'units'" /><ShieldCheck
@@ -155,7 +139,9 @@ function fields(r: Row) {
           /><template v-else>{{ (row.user?.name || row.guest_name || '').slice(0, 1) }}</template>
         </span>
         <div>
-          <strong>{{ row.name || row.event || row.user?.name || row.guest_name || row.email }}</strong>
+          <strong>{{
+            row.name || activityLabel(row.event) || row.user?.name || row.guest_name || row.email
+          }}</strong>
           <small v-if="audit"
             >{{ row.actor?.name || 'Sistem' }} · {{ day(row.created_at) }}
             {{ clock(row.created_at) }}</small
@@ -243,9 +229,6 @@ function fields(r: Row) {
       </details>
       <footer v-if="!audit"><slot name="actions" :row="row" /></footer>
     </article>
-  </div>
-  <div v-else-if="rows?.length" class="empty">
-    <ClipboardList />Tidak ada hasil di halaman ini.<button @click="reset">Reset</button>
   </div>
 </template>
 <style scoped>

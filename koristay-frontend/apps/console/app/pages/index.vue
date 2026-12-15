@@ -11,7 +11,7 @@ function expired() {
 }
 definePageMeta({ alias: ['/invitations/accept', '/admin'] })
 type Account = {
-  user: { name: string; email_verified: boolean; is_super_admin: boolean }
+  user: { id: string; name: string; email_verified: boolean; is_super_admin: boolean }
   workspaces: { name: string; slug: string }[]
 }
 const account = ref<Account>()
@@ -208,6 +208,7 @@ function submit() {
       :spaces="account.workspaces"
       :admin="account.user.is_super_admin"
       :username="account.user.name"
+      :user-id="account.user.id"
       @switch="workspace = $event"
       @logout="send('logout', {})"
       @invite="inviteDialog?.showModal()"

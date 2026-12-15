@@ -6,6 +6,7 @@ const readRoutes = [
   'erp/permissions',
   'erp/staff/invitations',
   'erp/workspace',
+  'erp/dashboard',
   'erp/properties',
   'erp/staff',
   'erp/roles',
@@ -42,7 +43,9 @@ export default defineEventHandler(async (event) => {
     /^(erp\/staff\/invitations|admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations)\/[0-9A-HJKMNP-TV-Z]{26}$/i
   const resource = /^erp\/(properties|roles)\/[0-9A-HJKMNP-TV-Z]{26}$/i
   const unitWrites = String(config.public.unitWrites) === 'true'
+  const removeStaff = method === 'DELETE' && /^erp\/staff\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)
   const allowed =
+    removeStaff ||
     (unitWrites &&
       ((method === 'POST' && route === 'erp/units') ||
         ((method === 'PATCH' || method === 'DELETE') && /^erp\/units\/\d+$/.test(route)))) ||
@@ -95,6 +98,10 @@ export default defineEventHandler(async (event) => {
   const page = Number(getQuery(event).page || 1)
   if (!Number.isSafeInteger(page) || page < 1) throw createError({ statusCode: 400 })
   const filters: Record<string, string[]> = {
+    'erp/units': ['search', 'is_published'],
+    'erp/staff': ['search'],
+    'erp/staff/invitations': ['search'],
+    'erp/roles': ['search'],
     'erp/properties': ['search', 'status', 'type'],
     'admin/tenants': ['search', 'status', 'archived'],
     'erp/bookings': ['status', 'check_in_from', 'check_in_to'],
@@ -107,14 +114,15 @@ export default defineEventHandler(async (event) => {
     const value = params[key]
     if (!value) continue
     if (typeof value !== 'string' || value.length > 100) throw createError({ statusCode: 400 })
-    query[route === 'erp/bookings' ? 'filter[' + key + ']' : key] = value
+    if (key === 'is_published' && !['0', '1'].includes(value)) throw createError({ statusCode: 400 })
+    query[route === 'erp/bookings' || key === 'is_published' ? 'filter[' + key + ']' : key] = value
   }
   const result = await $fetch<Record<string, unknown>>('/' + route, {
     baseURL: config.apiBase,
     method,
     headers,
-    body: write ? await readBody(event) : undefined,
-    query: write ? undefined : query,
+    body: write && !removeStaff ? await readBody(event) : undefined,
+    query: write || route === 'erp/dashboard' ? undefined : query,
     retry: 0,
     timeout: 10000,
     redirect: 'error',
@@ -126,6 +134,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
   })
+  if (removeStaff) return sendNoContent(event)
   if (route === 'auth/login') {
     const auth = z
       .object({ token: z.string().min(1), user: z.unknown(), workspaces: z.array(z.unknown()) })
