@@ -1,8 +1,8 @@
-import { faqPaths } from './shared/faqPaths'
-import { templatePaths } from './shared/templateCatalog'
-import { pricingPaths } from './shared/pricing'
-import { guidePaths } from './shared/guide'
-import { featureRoutes } from './shared/features'
+import { faqPaths } from './app/features/faq/data/faqPaths'
+import { templatePaths } from './app/features/templates/data/templateCatalog'
+import { pricingPaths } from './app/features/pricing/data/pricing'
+import { guidePaths } from './app/features/guide/data/guide'
+import { featureRoutes } from './app/features/product-features/data/features'
 import tailwindcss from '@tailwindcss/vite'
 export default defineNuxtConfig({
   compatibilityDate: '2026-01-01',

@@ -1,0 +1,239 @@
+<script setup lang="ts">
+import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
+import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
+import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
+import { useWorkspaceContext } from '~/features/workspace/context'
+import { useCollection } from '~/shared/composables/useCollection'
+import { useResourceDialog } from '~/shared/composables/useResourceDialog'
+import type { CollectionFilter } from '~/shared/types/api'
+
+import { Building2 } from '@lucide/vue'
+import type { Tenant, TenantAction } from '../types/tenant'
+import type { Staff } from '~/features/team/types/team'
+import { tenantsApi } from '../api/tenants.api'
+import { teamApi } from '~/features/team/api/team.api'
+import { createConsoleApi, collectPages } from '~/shared/api/client'
+import { zones } from '~/features/properties/data/options'
+import { day } from '~/shared/utils/format'
+
+const context = useWorkspaceContext()
+const api = tenantsApi(context.api)
+const { result, page, loading, message, failed, load } = useCollection<Tenant>(
+  (query, signal) => api.list(query, signal),
+  context.expired,
+)
+const reload = () => load()
+const {
+  dialog,
+  item,
+  mode,
+  title,
+  issue,
+  busy,
+  ready,
+  edit: begin,
+  save: commit,
+} = useResourceDialog<Tenant>(reload, context.expired)
+const filters: CollectionFilter[] = [
+  {
+    key: 'status',
+    label: 'Semua status',
+    kind: 'select',
+    options: ['pending_activation', 'active', 'suspended'].map((value) => ({ value, label: value })),
+  },
+  { key: 'archived', label: 'Saat ini', kind: 'select', options: [{ value: '1', label: 'Arsip' }] },
+]
+defineExpose({ refresh: reload, loading, create: () => edit('form', 'Buat tenant dan undang owner') })
+
+const emit = defineEmits<{ switch: [slug: string] }>()
+const options = ref<Staff[]>([])
+const form = reactive({
+  name: '',
+  slug: '',
+  timezone: '',
+  email: '',
+  phone: '',
+  owner_email: '',
+  new_owner_id: '',
+})
+const warnings: Record<string, string> = {
+  archive: 'Akses workspace dihentikan dan semua undangan terbuka dicabut.',
+  restore: 'Workspace akan dipulihkan. Undangan yang dicabut tetap tidak berlaku.',
+  suspend: 'Anggota akan kehilangan akses sampai tenant diaktifkan kembali.',
+  reactivate: 'Anggota aktif dapat kembali mengakses workspace.',
+  'transfer-ownership':
+    'Role dan cakupan properti kedua akun akan diatur ulang. Owner lama kehilangan hak pemilik.',
+  resend: 'Tautan lama akan diganti dengan undangan baru.',
+  revoke: 'Tautan undangan ini tidak bisa digunakan lagi.',
+}
+function edit(action: string, label: string, row?: Tenant) {
+  Object.assign(form, {
+    name: row?.name || '',
+    slug: row?.slug || '',
+    timezone: row?.timezone || '',
+    email: row?.email || '',
+    phone: row?.phone || '',
+    owner_email: '',
+    new_owner_id: '',
+  })
+  options.value = []
+  return begin(action, label, row, async (signal) => {
+    if (action === 'transfer-ownership' && row)
+      options.value = (
+        await collectPages((query) => teamApi(createConsoleApi(row.slug)).staff(query, signal))
+      ).filter((staff) => staff.user.id !== row.owner?.id && staff.status === 'active')
+  })
+}
+function save() {
+  return commit((signal) => {
+    if (mode.value === 'form')
+      return api.save(
+        {
+          name: form.name,
+          slug: form.slug,
+          timezone: form.timezone,
+          email: form.email,
+          phone: form.phone,
+          country_code: 'ID',
+          ...(!item.value ? { owner_email: form.owner_email } : {}),
+        },
+        item.value?.id,
+        signal,
+      )
+    if (mode.value === 'resend' || mode.value === 'revoke')
+      return api.invitation(
+        item.value!.id,
+        item.value!.owner_invitation!.id,
+        mode.value === 'resend',
+        signal,
+      )
+    const body =
+      mode.value === 'transfer-ownership'
+        ? { new_owner_id: form.new_owner_id, current_owner_id: item.value!.owner!.id }
+        : mode.value === 'owner-invitations'
+          ? { owner_email: form.owner_email }
+          : {}
+    return api.action(item.value!.id, mode.value as TenantAction, body, signal)
+  })
+}
+</script>
+
+<template>
+  <ModuleFrame
+    title="Tenant"
+    hint="Kelola workspace, kepemilikan, dan akses tenant."
+    section="tenants"
+    :result="result"
+    :page="page"
+    :loading="loading"
+    :message="message"
+    :failed="failed"
+    :filters="filters"
+    search="Cari nama atau slug"
+    @filter="load(1, $event)"
+    @page="load"
+    @refresh="reload"
+  >
+    <template #actions
+      ><UButton @click="edit('form', 'Buat tenant dan undang owner')">Buat tenant</UButton></template
+    >
+    <template #default="{ row }"
+      ><header>
+        <span class="avatar"><Building2 /></span>
+        <div>
+          <strong>{{ row.name }}</strong
+          ><small>{{ row.slug }}</small>
+        </div>
+      </header>
+      <div>
+        {{ row.owner?.name || 'Belum ada owner'
+        }}<small>{{ row.owner?.email || row.owner_invitation?.email || row.timezone }}</small
+        ><small v-if="row.owner_invitation"
+          >Undangan hingga {{ day(row.owner_invitation.expires_at) }}</small
+        >
+      </div>
+      <StatusBadge :status="row.archived_at ? 'archived' : row.status" />
+      <footer>
+        <UButton v-if="row.archived_at" @click="edit('restore', 'Pulihkan tenant', row)"
+          >Pulihkan</UButton
+        ><template v-else
+          ><UButton variant="outline" @click="edit('form', 'Ubah tenant', row)">Ubah</UButton
+          ><UButton
+            v-if="!row.owner && !row.owner_invitation"
+            @click="edit('owner-invitations', 'Undang owner', row)"
+            >Undang owner</UButton
+          ><UButton
+            v-if="row.owner && row.status === 'active'"
+            variant="ghost"
+            @click="edit('transfer-ownership', 'Alihkan kepemilikan', row)"
+            >Alihkan owner</UButton
+          ><UButton
+            v-if="row.status === 'active'"
+            variant="ghost"
+            @click="edit('suspend', 'Tangguhkan tenant', row)"
+            >Tangguhkan</UButton
+          ><UButton
+            v-if="row.status === 'suspended'"
+            variant="ghost"
+            @click="edit('reactivate', 'Aktifkan tenant', row)"
+            >Aktifkan</UButton
+          ><UButton color="error" variant="ghost" @click="edit('archive', 'Arsipkan tenant', row)"
+            >Arsipkan</UButton
+          ><template v-if="row.owner_invitation"
+            ><UButton variant="outline" @click="edit('resend', 'Kirim ulang undangan', row)"
+              >Kirim ulang</UButton
+            ><UButton variant="ghost" color="error" @click="edit('revoke', 'Cabut undangan', row)"
+              >Cabut</UButton
+            ></template
+          ><UButton v-if="row.status === 'active'" variant="outline" @click="emit('switch', row.slug)"
+            >Buka</UButton
+          ></template
+        >
+      </footer></template
+    >
+  </ModuleFrame>
+  <ResourceDialog
+    ref="dialog"
+    :title="title"
+    :subtitle="item?.name"
+    :busy="busy"
+    :ready="ready"
+    :issue="issue"
+    wide
+    :submit-label="
+      warnings[mode]
+        ? 'Ya, lanjutkan'
+        : mode === 'owner-invitations' || !item
+          ? 'Kirim undangan'
+          : 'Simpan'
+    "
+    @submit="save"
+  >
+    <p v-if="warnings[mode]" class="warn">{{ warnings[mode] }} {{ item?.owner_invitation?.email }}</p>
+    <template v-if="mode === 'form'"
+      ><label>Nama<input v-model="form.name" name="name" required /></label
+      ><label
+        >Slug<input v-model="form.slug" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label
+      ><label
+        >Zona waktu<select v-model="form.timezone" name="timezone" required>
+          <option value="">Pilih zona waktu</option>
+          <option v-for="[value, label] in zones" :key="value" :value="value">{{ label }}</option>
+        </select></label
+      ><label>Email kontak<input v-model="form.email" name="email" type="email" /></label
+      ><label>Telepon<input v-model="form.phone" name="phone" /></label
+    ></template>
+    <label v-if="(mode === 'form' && !item) || mode === 'owner-invitations'"
+      >Email owner<input v-model="form.owner_email" type="email" name="owner_email" required
+    /></label>
+    <label v-if="mode === 'transfer-ownership'"
+      >Owner baru<select v-model="form.new_owner_id" name="new_owner_id" required>
+        <option value="">
+          {{ options.length ? 'Pilih anggota aktif' : 'Tidak ada anggota aktif' }}
+        </option>
+        <option v-for="option in options" :key="option.id" :value="option.user.id">
+          {{ option.user.name }} · {{ option.user.email }}
+        </option>
+      </select></label
+    >
+  </ResourceDialog>
+</template>

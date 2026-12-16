@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowRight, ArrowUpRight, CalendarDays, Globe2, Users } from '@lucide/vue'
-import { features, featurePath } from '#shared/features'
+import { features, featurePath } from '~/features/product-features/data/features'
 
 definePageMeta({ alias: '/en/features/:slug?', key: (route) => route.path })
 const route = useRoute()

@@ -29,7 +29,7 @@ Tiga target berarti tiga proses rilis. Pemisahan ini mencegah HTML statis `/` mi
 | Data | `useFetch`, `useAsyncData`, `$fetch` bawaan Nuxt | Pengambilan data SSR dan mutasi. Laravel sebagai sumber data bisnis |
 | Pengujian | `@nuxt/eslint`, `vitest`, `@nuxt/test-utils`, `@playwright/test` | Lint, uji komponen, HTML hasil SSR, isolasi domain dan alur pengguna |
 
-Pertimbangkan `@nuxt/content` bila artikel marketing ditulis dalam Markdown. Konten villa berasal dari versi yang diterbitkan lewat ERP. Tunda penambahan store global sampai ada kebutuhan state lintas halaman yang jelas.
+Pertimbangkan `@nuxt/content` bila artikel marketing ditulis dalam Markdown. Konten villa berasal dari versi yang diterbitkan lewat ERP. Console memakai Pinia untuk profil akun dan konteks workspace yang dibagi antarfitur. Data resource, formulir dan filter tetap lokal; marketing dan sites tidak memasang Pinia.
 
 - [Nuxt MCP](https://nuxt.com/docs/4.x/guide/ai/mcp) menyediakan dokumentasi framework resmi untuk agen. MCP adalah koneksi dokumentasi.
 - [Skill nuxt-ui](https://ui.nuxt.com/docs/getting-started/ai/skills) berasal dari tim Nuxt UI. Gunakan untuk komponen ERP.

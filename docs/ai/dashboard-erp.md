@@ -7,10 +7,10 @@ Baca `AGENTS.md` root, [panduan frontend](../../koristay-frontend/AGENTS.md), [s
 ## Implementasi
 
 - [Console](../../koristay-frontend/apps/console/nuxt.config.ts) memakai Nuxt 4, Nuxt UI 4, Tailwind CSS 4, CSR, `noindex` dan `private, no-store`. URL lokal http://localhost:3102.
-- [index.vue](../../koristay-frontend/apps/console/app/pages/index.vue) mengelola sesi, login, pendaftaran, verifikasi email, pemulihan kata sandi, undangan dan logout.
-- [WorkspacePanel.vue](../../koristay-frontend/apps/console/app/components/WorkspacePanel.vue) mengatur Ringkasan, daftar dengan paginasi, formulir dan aksi. Super admin bisa berpindah antara administrasi platform dan workspace. Owner dan staf menggunakan akun global dengan hak berbeda per workspace.
-- [ConsoleShell.vue](../../koristay-frontend/apps/console/app/components/ConsoleShell.vue) menyediakan navigasi desktop dan ponsel, pemilih workspace, identitas akun, undangan dan logout.
-- [useWorkspace.ts](../../koristay-frontend/apps/console/app/composables/useWorkspace.ts) mengambil izin, daftar dan jumlah sesuai konteks. Panel memakai slug sebagai key agar formulir serta data dibuang ketika workspace berubah. Respons lama diabaikan.
+- [index.vue](../../koristay-frontend/apps/console/app/pages/index.vue) menyusun fitur autentikasi dan workspace. Formulir, undangan dan pemulihan kata sandi berada di `app/features/auth`; profil akun disimpan di store Pinia auth.
+- [WorkspaceView.vue](../../koristay-frontend/apps/console/app/features/workspace/components/WorkspaceView.vue) mengatur konteks dan pemilihan fitur. Dashboard, properti, unit, reservasi, tim, tenant dan aktivitas memiliki modul, interface dan akses API sendiri. Super admin bisa berpindah antara platform dan workspace.
+- [ConsoleShell.vue](../../koristay-frontend/apps/console/app/components/shell/ConsoleShell.vue) menyediakan navigasi desktop dan ponsel, pemilih workspace, identitas akun, undangan dan logout.
+- Store Pinia workspace menyimpan slug aktif dan akses efektif. View memakai slug sebagai key; request menangkap scope tetap, dibatalkan ketika fitur ditutup dan mengabaikan respons lama. Data daftar dan formulir tidak disimpan global.
 - `apps/console/server/api/[...action].ts` adalah perantara Nitro ke Laravel. Token Sanctum tetap di server. Browser memakai cookie sesi HttpOnly. Pertahankan daftar rute yang diizinkan dan validasi origin. Penyimpanan sesi masih dalam memori.
 - Marketing sudah memiliki beranda serta Fitur, Cara Kerja, Harga, Template dan FAQ. Lihat [audit marketing](../marketing-audit.md). Jangan menggunakan data ilustrasi di sana sebagai data ERP.
 
@@ -18,7 +18,7 @@ Baca `AGENTS.md` root, [panduan frontend](../../koristay-frontend/AGENTS.md), [s
 
 Di workspace, pemilik, super admin dan staf dengan `dashboard.view` memuat `erp/dashboard`. Bagian operasional muncul bila data reservasi tersedia. Angka properti dan unit memakai total ringkasan bila tersedia. Jumlah modul lain dan tampilan pengguna tanpa akses ringkasan memakai `meta.total` dari daftar yang diizinkan. Platform menampilkan tenant dan aktivitas. Panel pratinjau memuat maksimal lima entri dari halaman pertama. Jika request gagal, angka tidak diganti nol.
 
-Tanggal mengikuti zona waktu properti. Pendapatan belum tersedia. Kartu properti, unit dan role serta daftar operasional berada di [OperationalCollection.vue](../../koristay-frontend/apps/console/app/components/OperationalCollection.vue). Lihat [kontrak backend](../erp-frontend-contract.md) untuk filter, tindakan, dan aktivasi CRUD unit.
+Tanggal mengikuti zona waktu properti. Pendapatan belum tersedia. Kartu properti, unit dan role serta daftar operasional berada di fitur masing-masing, dengan kerangka reusable [ModuleFrame.vue](../../koristay-frontend/apps/console/app/components/ui/molecules/ModuleFrame.vue). Lihat [kontrak backend](../erp-frontend-contract.md) untuk filter, tindakan, dan aktivasi CRUD unit.
 
 ## Kriteria selesai
 

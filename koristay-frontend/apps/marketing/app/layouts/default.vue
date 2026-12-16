@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { faqPaths } from '#shared/faqPaths'
-import { pricingPaths } from '#shared/pricing'
-import { templatePaths } from '#shared/templateCatalog'
-import { guidePaths } from '#shared/guide'
+import MarketingHeader from '~/components/shell/MarketingHeader.vue'
+import MarketingFooter from '~/components/shell/MarketingFooter.vue'
+import { faqPaths } from '~/features/faq/data/faqPaths'
+import { pricingPaths } from '~/features/pricing/data/pricing'
+import { templatePaths } from '~/features/templates/data/templateCatalog'
+import { guidePaths } from '~/features/guide/data/guide'
 import titleFont from '@fontsource/poppins/files/poppins-latin-600-normal.woff2?url'
 import bodyFont from '@fontsource/poppins/files/poppins-latin-400-normal.woff2?url'
 useHead({

@@ -1,0 +1,219 @@
+<script setup lang="ts">
+import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
+import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
+import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
+import { useWorkspaceContext } from '~/features/workspace/context'
+import { useCollection } from '~/shared/composables/useCollection'
+import { useResourceDialog } from '~/shared/composables/useResourceDialog'
+import type { CollectionFilter } from '~/shared/types/api'
+
+import { ArrowRight } from '@lucide/vue'
+import { bookingsApi } from '../api/bookings.api'
+import { unitsApi } from '~/features/units/api/units.api'
+import type { Unit } from '~/features/units/types/unit'
+import type { Booking, BookingInput, BookingTransition } from '../types/booking'
+import { collectPages } from '~/shared/api/client'
+import { day, money } from '~/shared/utils/format'
+
+const context = useWorkspaceContext()
+const api = bookingsApi(context.api)
+const { result, page, loading, message, failed, load } = useCollection<Booking>(
+  (query, signal) => api.list(query, signal),
+  context.expired,
+)
+const reload = () => load()
+const {
+  dialog,
+  item,
+  mode,
+  title,
+  issue,
+  busy,
+  ready,
+  edit: begin,
+  save: commit,
+} = useResourceDialog<Booking>(reload, context.expired)
+const filters: CollectionFilter[] = [
+  {
+    key: 'status',
+    label: 'Semua status',
+    kind: 'select',
+    options: ['pending', 'confirmed', 'checked_in', 'completed', 'cancelled'].map((value) => ({
+      value,
+      label: value,
+    })),
+  },
+  { key: 'check_in_from', label: 'Check-in dari', kind: 'date' },
+  { key: 'check_in_to', label: 'Sampai', kind: 'date', minKey: 'check_in_from' },
+]
+defineExpose({ refresh: reload, loading, create: () => edit() })
+
+const options = ref<Unit[]>([])
+interface BookingDraft extends Omit<BookingInput, 'unit_id'> {
+  unit_id: number | ''
+}
+const form = reactive<BookingDraft>({
+  unit_id: '',
+  guests: 1,
+  check_in: '',
+  check_out: '',
+  guest_name: '',
+  guest_email: '',
+  guest_phone: '',
+})
+const capacity = computed(
+  () => options.value.find((unit) => unit.id === Number(form.unit_id))?.max_guests,
+)
+const firstCheckout = computed(() =>
+  form.check_in ? new Date(Date.parse(form.check_in) + 86400000).toISOString().slice(0, 10) : undefined,
+)
+function edit() {
+  Object.assign(form, {
+    unit_id: '',
+    guests: 1,
+    check_in: '',
+    check_out: '',
+    guest_name: '',
+    guest_email: '',
+    guest_phone: '',
+  })
+  options.value = []
+  return begin('form', 'Tambah reservasi', undefined, async (signal) => {
+    options.value = await collectPages((query) => unitsApi(context.api).list(query, signal))
+  })
+}
+function transition(action: BookingTransition, label: string, row: Booking) {
+  return begin(action, label, row)
+}
+function save() {
+  return commit((signal) =>
+    mode.value === 'form'
+      ? api.create({ ...form, unit_id: Number(form.unit_id), guests: Number(form.guests) }, signal)
+      : api.transition(item.value!.id, mode.value as BookingTransition, signal),
+  )
+}
+</script>
+
+<template>
+  <ModuleFrame
+    title="Reservasi"
+    hint="Pantau kedatangan tamu dan proses reservasi hingga selesai."
+    section="bookings"
+    :result="result"
+    :page="page"
+    :loading="loading"
+    :message="message"
+    :failed="failed"
+    :filters="filters"
+    @filter="load(1, $event)"
+    @page="load"
+    @refresh="reload"
+  >
+    <template #actions
+      ><UButton v-if="context.can('bookings.create') && context.can('units.view')" @click="edit"
+        >Tambah reservasi</UButton
+      ></template
+    >
+    <template #default="{ row }"
+      ><header>
+        <span class="avatar">{{ row.guest_name.slice(0, 1) }}</span>
+        <div>
+          <strong>{{ row.guest_name }}</strong
+          ><small>{{ row.booking_code }}</small>
+        </div>
+      </header>
+      <div>
+        <span>{{ day(row.check_in) }} <ArrowRight :size="14" /> {{ day(row.check_out) }}</span
+        ><small
+          >{{ row.guests }} tamu · Unit #{{ row.unit_id }} ·
+          {{
+            row.source === 'erp_manual'
+              ? 'Manual'
+              : row.source === 'villa_web'
+                ? 'Website villa'
+                : row.source
+          }}</small
+        >
+        <details>
+          <summary>Kontak tamu</summary>
+          {{ row.guest_email }}<small>{{ row.guest_phone }}</small>
+        </details>
+      </div>
+      <b>{{ money.format(row.total_price) }}</b><StatusBadge :status="row.status" />
+      <footer>
+        <UButton
+          v-if="row.status === 'pending' && context.can('bookings.update')"
+          @click="transition('confirm', 'Konfirmasi reservasi', row)"
+          >Konfirmasi</UButton
+        ><UButton
+          v-if="row.status === 'confirmed' && context.can('bookings.check-in')"
+          @click="transition('check-in', 'Check-in tamu', row)"
+          >Check-in</UButton
+        ><UButton
+          v-if="row.status === 'checked_in' && context.can('bookings.check-in')"
+          @click="transition('complete', 'Selesaikan reservasi', row)"
+          >Selesai</UButton
+        ><UButton
+          v-if="['pending', 'confirmed'].includes(row.status) && context.can('bookings.cancel')"
+          color="error"
+          variant="outline"
+          @click="transition('cancel', 'Batalkan reservasi', row)"
+          >Batalkan</UButton
+        >
+      </footer></template
+    >
+  </ModuleFrame>
+  <ResourceDialog
+    ref="dialog"
+    :title="title"
+    :subtitle="item?.guest_name"
+    :busy="busy"
+    :ready="ready"
+    :issue="issue"
+    wide
+    :submit-label="mode === 'form' ? 'Simpan' : 'Ya, lanjutkan'"
+    @submit="save"
+  >
+    <p v-if="mode === 'cancel'" class="warn">
+      Reservasi akan dibatalkan dan jadwal unit akan dibuka kembali.
+    </p>
+    <template v-if="mode === 'form'">
+      <label
+        >Unit<select v-model="form.unit_id" name="unit_id" required>
+          <option value="" disabled>{{ options.length ? 'Pilih unit' : 'Belum ada unit' }}</option>
+          <option v-for="option in options" :key="option.id" :value="option.id">
+            {{ option.name }} · #{{ option.id }}
+          </option>
+        </select></label
+      >
+      <label
+        >Jumlah tamu<input
+          v-model="form.guests"
+          name="guests"
+          type="number"
+          min="1"
+          :max="capacity"
+          required
+      /></label>
+      <label>Check-in<input v-model="form.check_in" type="date" name="check_in" required /></label>
+      <label
+        >Check-out<input
+          v-model="form.check_out"
+          type="date"
+          name="check_out"
+          :min="firstCheckout"
+          required
+      /></label>
+      <label
+        >Nama tamu<input v-model="form.guest_name" name="guest_name" maxlength="255" required
+      /></label>
+      <label
+        >Email tamu<input v-model="form.guest_email" name="guest_email" type="email" required
+      /></label>
+      <label
+        >Telepon tamu<input v-model="form.guest_phone" name="guest_phone" type="tel" maxlength="30"
+      /></label>
+      <p>Ketersediaan dan total harga diperiksa saat reservasi dibuat.</p>
+    </template>
+  </ResourceDialog>
+</template>

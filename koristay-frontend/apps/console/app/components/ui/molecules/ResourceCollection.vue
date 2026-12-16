@@ -1,0 +1,65 @@
+<script setup lang="ts" generic="T extends { id: string | number }">
+import { Search } from '@lucide/vue'
+import type { CollectionFilter, CollectionQuery } from '~/shared/types/api'
+import { statusLabels } from '~/shared/utils/format'
+defineProps<{
+  rows?: T[]
+  loading: boolean
+  cards?: boolean
+  section: string
+  search?: string
+  filters?: CollectionFilter[]
+}>()
+defineSlots<{ default(props: { row: T }): unknown }>()
+const emit = defineEmits<{ filter: [query: CollectionQuery] }>()
+const query = ref<Record<string, string>>({})
+function apply() {
+  emit('filter', Object.fromEntries(Object.entries(query.value).filter(([, value]) => value)))
+}
+function reset() {
+  query.value = {}
+  apply()
+}
+</script>
+
+<template>
+  <div class="resource-collection">
+    <form class="tools" @submit.prevent="apply">
+      <label v-if="search" class="search"
+        ><Search :size="17" />
+        <input
+          v-model.trim="query.search"
+          type="search"
+          maxlength="100"
+          :placeholder="search"
+          aria-label="Cari data"
+        />
+      </label>
+      <template v-for="filter in filters" :key="filter.key">
+        <select v-if="filter.kind === 'select'" v-model="query[filter.key]" :aria-label="filter.label">
+          <option :value="undefined">{{ filter.label }}</option>
+          <option v-for="option in filter.options" :key="option.value" :value="option.value">
+            {{ statusLabels[option.label] || option.label }}
+          </option>
+        </select>
+        <label v-else
+          >{{ filter.label }}
+          <input
+            v-model.trim="query[filter.key]"
+            :type="filter.kind || 'text'"
+            :aria-label="filter.label"
+            :maxlength="filter.kind === 'date' ? undefined : 100"
+            :pattern="filter.pattern"
+            :min="filter.minKey ? query[filter.minKey] : undefined"
+          />
+        </label>
+      </template>
+      <UButton type="submit" variant="soft" :disabled="loading">Terapkan</UButton>
+      <button v-if="Object.values(query).some(Boolean)" type="button" @click="reset">Reset</button>
+    </form>
+    <div v-if="rows?.length" :class="cards ? 'cards' : 'ledger'">
+      <article v-for="row in rows" :key="row.id" :class="section"><slot :row="row" /></article>
+    </div>
+  </div>
+</template>
+<style src="./collection.css" />

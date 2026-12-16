@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, ArrowUpRight, MailOpen, Users, KeyRound } from '@lucide/vue'
-import { guidePaths } from '#shared/guide'
-import { featurePath, features } from '#shared/features'
+import { guidePaths } from '~/features/guide/data/guide'
+import { featurePath, features } from '~/features/product-features/data/features'
 
 definePageMeta({ alias: '/en/how-it-works', key: (route) => route.path })
 const en = useRoute().path.startsWith('/en/')

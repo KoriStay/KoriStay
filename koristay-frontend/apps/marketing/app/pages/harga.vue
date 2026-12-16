@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import PricingPlans from '~/features/pricing/components/PricingPlans.vue'
 import { ArrowRight } from '@lucide/vue'
-import { pricingPaths, plans, paidMonths, rupiah } from '#shared/pricing'
-import { guidePaths } from '#shared/guide'
-import { featurePath } from '#shared/features'
+import { pricingPaths, plans, paidMonths, rupiah } from '~/features/pricing/data/pricing'
+import { guidePaths } from '~/features/guide/data/guide'
+import { featurePath } from '~/features/product-features/data/features'
 
 definePageMeta({ alias: '/en/pricing', key: (route) => route.path })
 const en = useRoute().path.startsWith('/en/')

@@ -2,7 +2,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-01-01',
   extends: ['../../layers/shared'],
   css: ['~/assets/main.css'],
-  modules: ['@nuxt/eslint', '@nuxt/ui'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', '@pinia/nuxt'],
   ssr: false,
   ui: { fonts: false, colorMode: false },
   runtimeConfig: {
