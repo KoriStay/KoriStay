@@ -10,5 +10,5 @@ export interface WorkspaceProfile extends SettingsInput {
   currency_code: string
   timezone: string
   locale: string
-  country_code: string
+  country_code: string | null
 }
