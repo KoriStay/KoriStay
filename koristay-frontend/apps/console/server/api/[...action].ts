@@ -88,7 +88,10 @@ export default defineEventHandler(async (event) => {
     deleteCookie(event, key, { path: '/', secure })
     throw createError({ statusCode: 401 })
   }
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Forwarded-For': visitorAddress(event),
+  }
   if (!publicAuth && session) headers.Authorization = 'Bearer ' + session.token
   if (route.startsWith('erp/')) {
     const slug = getHeader(event, 'x-tenant') || ''

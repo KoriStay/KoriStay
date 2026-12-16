@@ -247,7 +247,14 @@ Hanya booking dari website villa yang mengirim email. Booking yang dicatat staf 
 
 Email tamu memakai bahasa booking. Kirim `locale` bernilai `id` atau `en` saat membuat booking publik maupun ERP. Tanpa nilai, booking memakai `id`. Website villa mengirim bahasa halaman, staf memilihnya di formulir ERP. Balasan tamu menuju email properti, atau email tenant bila properti tidak memilikinya. Pengiriman memerlukan queue worker dan pembatalan otomatis memerlukan scheduler. Isi `FRONTEND_URL` agar email owner memiliki tombol ke console.
 
-Setiap alamat email tamu dapat dipakai untuk 5 booking publik per jam. Permintaan yang ditolak tidak dihitung. Selebihnya menghasilkan `429`.
+Batas untuk booking publik
+
+- 5 booking per kotak masuk tamu per jam, lalu `429`. Permintaan yang ditolak tidak dihitung. Alias `nama+x@` dan titik pada alamat Gmail dihitung sebagai kotak yang sama.
+- 5 booking per IP pengunjung per jam di satu workspace, lalu `429`. Satu jaringan IPv6 `/64` dihitung sebagai satu pengunjung.
+- Maksimal 90 malam dan check-in paling jauh 2 tahun ke depan. Selebihnya `422` pada `check_out` atau `check_in`. Booking ERP tidak dibatasi.
+- Owner menerima maksimal 10 email booking baru per jam per workspace. Semua booking tetap tampil di ERP.
+
+`guest_name` booking publik serta nama tenant, properti dan unit menolak alamat web dengan `422`. Teks tersebut juga dipisah saat ditampilkan di email supaya tidak menjadi tautan.
 
 ### Filter booking
 
@@ -277,7 +284,7 @@ Gunakan Eloquent API Resource dengan field eksplisit dan pembungkus `data`. Untu
 | 422 | Input gagal validasi |
 | 429 | Batas request tercapai |
 
-Pertahankan batas awal 60 request API per menit per pengguna atau IP, dan 5 percobaan login per menit per kombinasi email dan IP. Hindari pesan yang mengungkap keberadaan data tenant lain.
+Nuxt meneruskan IP pengunjung, jadi batas per IP berlaku untuk tiap pengunjung. Pertahankan batas awal 60 request API per menit per pengguna atau IP, dan 5 percobaan login per menit per kombinasi email dan IP. Hindari pesan yang mengungkap keberadaan data tenant lain.
 
 ## Administrasi tenant
 

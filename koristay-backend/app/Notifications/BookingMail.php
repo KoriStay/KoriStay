@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Scopes\TenantScope;
+use App\Support\EmailText;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 
@@ -48,10 +49,10 @@ trait BookingMail
         $property = $booking->unit->property;
         $this->code = $booking->booking_code;
         $this->status = $booking->status;
-        $this->villa = $booking->tenant->name;
-        $this->place = $booking->unit->name.($property ? ', '.$property->name : '');
+        $this->villa = EmailText::plain($booking->tenant->name);
+        $this->place = EmailText::plain($booking->unit->name.($property ? ', '.$property->name : ''));
         $this->contact = $property?->email ?? $booking->tenant->email;
-        $this->guest = $booking->guest_name;
+        $this->guest = EmailText::plain($booking->guest_name);
         $this->guests = $booking->guests;
         $this->checkIn = $booking->check_in->toImmutable();
         $this->checkOut = $booking->check_out->toImmutable();

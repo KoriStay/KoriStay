@@ -29,6 +29,14 @@ class Booking extends Model
     public const LOCAL_TIMEZONE = 'Asia/Makassar';
 
     /**
+     * Limits for guests booking on a website, because every request holds the unit for an hour.
+     * Staff are not limited.
+     */
+    public const MAX_GUEST_NIGHTS = 90;
+
+    public const MAX_GUEST_YEARS_AHEAD = 2;
+
+    /**
      * Characters of booking_code, without the look-alikes 0, O, 1 and I.
      */
     public const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

@@ -7,6 +7,7 @@ const profile = {
     { slug: 'canggu', name: 'Demo Canggu' },
   ],
 }
+const visitors = []
 createServer(async (req, res) => {
   const tenant = req.headers['x-tenant']
   const path = req.url.split('?')[0]
@@ -14,6 +15,8 @@ createServer(async (req, res) => {
   function respond(data) {
     res.end(JSON.stringify(data))
   }
+  if (path === '/visitors') return respond(visitors.splice(0))
+  if (path.startsWith('/api/')) visitors.push(req.headers['x-forwarded-for'])
   if (path === '/api/public/units' && tenant === 'villa-live')
     return respond({
       data: [

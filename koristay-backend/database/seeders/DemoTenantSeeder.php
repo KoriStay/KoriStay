@@ -15,8 +15,8 @@ class DemoTenantSeeder extends Seeder
 {
     public function run(): void
     {
-        // Demo accounts share a known password, so they never reach production.
-        if (app()->isProduction()) {
+        // Demo accounts share a known password, so they never reach a server.
+        if (! app()->environment('local', 'testing')) {
             return;
         }
 

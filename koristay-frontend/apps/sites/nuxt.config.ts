@@ -15,6 +15,6 @@ export default defineNuxtConfig({
     strategy: 'prefix_except_default',
     detectBrowserLanguage: false,
   },
-  runtimeConfig: { apiBase: 'http://127.0.0.1:8000/api', siteHosts: '', demo: false },
+  runtimeConfig: { apiBase: 'http://127.0.0.1:8000/api', siteHosts: '', demo: false, proxyHops: '' },
   routeRules: { '/**': { headers: { 'cache-control': 'private, no-store' } } },
 })

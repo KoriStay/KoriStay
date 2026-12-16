@@ -2,7 +2,6 @@
 
 use App\Models\Tenant;
 use App\Models\User;
-use Database\Seeders\DemoTenantSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
@@ -46,9 +45,9 @@ it('seeds a super admin who can open the platform administration', function () {
     $this->getJson('/api/admin/tenants')->assertOk()->assertJsonPath('meta.total', 2);
 });
 
-it('keeps demo accounts out of production', function () {
-    $this->app->detectEnvironment(fn () => 'production');
-    app(DemoTenantSeeder::class)->run();
+it('keeps accounts with a known password off every server', function (string $environment) {
+    $this->app->detectEnvironment(fn () => $environment);
+    $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
 
-    expect(User::count())->toBe(0);
-});
+    expect(User::count())->toBe(0)->and(Tenant::count())->toBe(0)->and(Permission::count())->toBe(28);
+})->with(['production', 'staging', 'demo']);

@@ -10,12 +10,19 @@ use App\Models\Scopes\TenantScope;
 use App\Notifications\GuestBookingUpdate;
 use App\Notifications\OwnerBookingRequest;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class NotifyBookings
 {
     use AsAction;
+
+    /**
+     * Anyone can book, so a flood of requests must not fill the owner's inbox. Every booking still shows in the console.
+     */
+    public const OWNER_EMAILS_PER_HOUR = 10;
 
     /**
      * Emails guests about the status of a booking made on a villa website, and the owner while it awaits confirmation.
@@ -35,9 +42,22 @@ class NotifyBookings
             Notification::route('mail', $booking->guest_email)->notify((new GuestBookingUpdate($booking))->locale($booking->locale));
 
             if ($booking->status === BookingStatus::PENDING) {
-                $booking->tenant->users()->wherePivot('is_owner', true)->where('users.status', UserStatus::Active)
-                    ->first()?->notify(new OwnerBookingRequest($booking));
+                DB::afterCommit(fn () => $this->notifyOwner($booking));
             }
         }
+    }
+
+    private function notifyOwner(Booking $booking): void
+    {
+        $owner = $booking->tenant->users()->wherePivot('is_owner', true)->where('users.status', UserStatus::Active)->first();
+        $key = 'owner-booking-mail:'.$booking->tenant_id;
+        if (! $owner || RateLimiter::tooManyAttempts($key, self::OWNER_EMAILS_PER_HOUR)) {
+            return;
+        }
+
+        RateLimiter::hit($key, 3600);
+        $notification = new OwnerBookingRequest($booking);
+        $notification->lastThisHour = RateLimiter::tooManyAttempts($key, self::OWNER_EMAILS_PER_HOUR);
+        $owner->notify($notification);
     }
 }

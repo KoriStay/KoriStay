@@ -33,12 +33,18 @@ beforeEach(function () {
     Notification::fake();
 });
 
+/**
+ * Every call comes from another visitor, so only the limit under test applies.
+ */
 function bookFromWebsite(array $overrides = []): TestResponse
 {
+    static $visitor = 0;
+    $visitor++;
+
     return test()->postJson('/api/public/bookings', [
         'unit_id' => test()->unit->id, 'check_in' => '2026-12-10', 'check_out' => '2026-12-13', 'guests' => 2,
         'guest_name' => 'Ayu Lestari', 'guest_email' => 'ayu@example.com', ...$overrides,
-    ], ['X-Tenant' => 'villa-pagi']);
+    ], ['X-Tenant' => 'villa-pagi', 'X-Forwarded-For' => '10.0.'.intdiv($visitor, 250).'.'.($visitor % 250 + 1)]);
 }
 
 function latestGuestMail(): GuestBookingUpdate
@@ -131,12 +137,12 @@ it('skips a suspended owner and still answers the guest', function () {
 });
 
 it('keeps the guest name out of the guest email and harmless in the owner email', function () {
-    bookFromWebsite(['guest_name' => '[Klik](https://evil.example) <b>hadiah</b>'])->assertCreated();
+    bookFromWebsite(['guest_name' => '[Klik](evil.example/login) <b>hadiah</b> Moh.Rizki'])->assertCreated();
 
     $owner = (string) Notification::sent($this->owner, OwnerBookingRequest::class)->sole()->toMail($this->owner)->render();
     $guest = (string) latestGuestMail()->toMail(new AnonymousNotifiable)->render();
 
-    expect($owner)->toContain('Klik')->not->toContain('href="https://evil.example"', '<b>hadiah</b>')
+    expect($owner)->toContain('Klik', 'Moh. Rizki')->not->toContain('evil.example', '<b>hadiah</b>')
         ->and($guest)->toContain('Villa Pagi')->not->toContain('evil.example', 'hadiah');
 });
 
@@ -178,4 +184,29 @@ it('limits how often one address can be booked for without counting rejected tri
 
     bookFromWebsite(['check_in' => '2027-02-01', 'check_out' => '2027-02-02'])->assertTooManyRequests();
     bookFromWebsite(['check_in' => '2027-02-01', 'check_out' => '2027-02-02', 'guest_email' => 'lain@example.com'])->assertCreated();
+});
+
+it('counts aliases of one inbox together', function () {
+    foreach (['korban@gmail.com', 'korban+1@gmail.com', 'kor.ban@gmail.com', 'KORBAN+promo@Gmail.com', 'k.o.r.b.a.n+2@gmail.com'] as $index => $email) {
+        bookFromWebsite(['check_in' => '2027-01-0'.($index + 1), 'check_out' => '2027-01-0'.($index + 2), 'guest_email' => $email])->assertCreated();
+    }
+
+    bookFromWebsite(['check_in' => '2027-02-01', 'check_out' => '2027-02-02', 'guest_email' => 'korban+3@gmail.com'])->assertTooManyRequests();
+    bookFromWebsite(['check_in' => '2027-02-01', 'check_out' => '2027-02-02', 'guest_email' => 'kor.ban@example.com'])->assertCreated();
+});
+
+it('stops emailing the owner during a flood and says so in the last email', function () {
+    foreach (range(1, 14) as $day) {
+        bookFromWebsite(['check_in' => now()->addDays(30 + $day)->toDateString(), 'check_out' => now()->addDays(31 + $day)->toDateString(), 'guest_email' => "tamu{$day}@example.com"])->assertCreated();
+    }
+
+    $mails = Notification::sent($this->owner, OwnerBookingRequest::class);
+    $lines = $mails->map(fn ($mail) => implode("\n", $mail->toMail($this->owner)->introLines));
+    expect($mails)->toHaveCount(10)
+        ->and($lines->last())->toContain('Booking berikutnya tidak dikirim lewat email')
+        ->and($lines->first())->not->toContain('Booking berikutnya');
+
+    $this->travel(61)->minutes();
+    bookFromWebsite(['guest_email' => 'besok@example.com'])->assertCreated();
+    Notification::assertSentToTimes($this->owner, OwnerBookingRequest::class, 11);
 });

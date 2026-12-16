@@ -7,6 +7,8 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
   expect(html).toContain('Ocean Pool Villa')
   expect(html).not.toContain('Valley Bamboo Suite')
   const inventory = await (await request.get(site + '/api/site', { headers })).json()
+  // Guests can book at most two years ahead.
+  const nextYear = new Date().getFullYear() + 1
   const booking = await request.post(site + '/api/bookings', {
     headers,
     data: {
@@ -15,8 +17,8 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
       guest_email: 'tamu@example.org',
       guests: 2,
       locale: 'en',
-      check_in: '2035-02-01',
-      check_out: '2035-02-03',
+      check_in: nextYear + '-02-01',
+      check_out: nextYear + '-02-03',
     },
   })
   expect(booking.status()).toBe(200)

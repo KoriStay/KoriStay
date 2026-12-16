@@ -7,6 +7,7 @@ use App\Enums\PropertyStatus;
 use App\Enums\PropertyType;
 use App\Http\Resources\PropertyResource;
 use App\Models\Property;
+use App\Support\EmailText;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
@@ -71,7 +72,7 @@ class ManageProperty
 
         return [
             'code' => [...$required, 'string', 'max:30', 'regex:/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/D', $unique('code')],
-            'name' => [...$required, 'string', 'max:255'],
+            'name' => [...$required, 'string', 'max:255', EmailText::NO_WEB_ADDRESS],
             'slug' => [...$required, 'string', 'max:150', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/D', $unique('slug')],
             'type' => [...$required, Rule::enum(PropertyType::class)],
             'status' => ['sometimes', 'required', Rule::enum(PropertyStatus::class)],

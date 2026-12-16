@@ -12,7 +12,11 @@ export default defineEventHandler(async (event) => {
     baseURL: useRuntimeConfig(event).apiBase,
     method: 'POST',
     retry: 0,
-    headers: { 'X-Tenant': site.tenant, Accept: 'application/json' },
+    headers: {
+      'X-Tenant': site.tenant,
+      'X-Forwarded-For': visitorAddress(event),
+      Accept: 'application/json',
+    },
     body: { unit_id, check_in, check_out, guest_name, guest_email, guests, locale },
   })
     .then(({ data }) => ({ code: data.booking_code, total: data.total_price }))

@@ -9,6 +9,7 @@ use App\Http\Resources\PublicBookingResource;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\Unit;
+use App\Support\EmailText;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -42,7 +43,7 @@ class CreateBooking
             'check_in' => ['required', 'date_format:Y-m-d'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
             'guests' => ['required', 'integer', 'min:1'],
-            'guest_name' => ['required', 'string', 'max:255'],
+            'guest_name' => ['required', 'string', 'max:255', EmailText::NO_WEB_ADDRESS],
             'guest_email' => ['required', 'email', 'max:255'],
             'guest_phone' => ['nullable', 'string', 'max:30'],
             'locale' => ['sometimes', 'required', Rule::in(Booking::LOCALES)],
@@ -92,9 +93,15 @@ class CreateBooking
         $validated = $request->validated();
 
         $unit = Unit::with('property:id,timezone')->where('is_published', true)->findOrFail($validated['unit_id']);
-        $today = now($unit->property?->timezone ?? Booking::LOCAL_TIMEZONE)->toDateString();
-        if ($validated['check_in'] < $today) {
+        $today = now($unit->property?->timezone ?? Booking::LOCAL_TIMEZONE);
+        if ($validated['check_in'] < $today->toDateString()) {
             throw ValidationException::withMessages(['check_in' => ['Check-in cannot be before today at the property.']]);
+        }
+        if ($validated['check_in'] > $today->addYears(Booking::MAX_GUEST_YEARS_AHEAD)->toDateString()) {
+            throw ValidationException::withMessages(['check_in' => ['Check-in can be at most '.Booking::MAX_GUEST_YEARS_AHEAD.' years ahead.']]);
+        }
+        if ($validated['check_out'] > CarbonImmutable::parse($validated['check_in'])->addDays(Booking::MAX_GUEST_NIGHTS)->toDateString()) {
+            throw ValidationException::withMessages(['check_out' => ['A stay can be at most '.Booking::MAX_GUEST_NIGHTS.' nights.']]);
         }
 
         $booking = $this->handle(

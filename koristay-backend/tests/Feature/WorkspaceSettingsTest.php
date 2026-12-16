@@ -64,6 +64,7 @@ it('rejects an empty change and invalid values', function () {
     $this->patchJson($this->path, [])->assertUnprocessable();
     $this->patchJson($this->path, ['name' => '', 'email' => 'bukan-email', 'phone' => str_repeat('1', 31)])
         ->assertUnprocessable()->assertJsonValidationErrors(['name', 'email', 'phone']);
+    $this->patchJson($this->path, ['name' => 'Verifikasi di https://evil.example'])->assertUnprocessable()->assertJsonValidationErrors('name');
 });
 
 it('records which fields changed without the contact details', function () {

@@ -31,6 +31,9 @@ Route dikelompokkan di `routes/api.php`: `auth/*`, `admin/*` untuk super admin, 
 - `selected` tanpa penugasan berarti tidak ada akses properti. Staf baru mulai dari kondisi ini.
 - Job di antrean membawa ID tenant dan membangun ulang konteks sebelum membaca data.
 - Kunci cache menyertakan identitas tenant. Hasil yang bergantung pada izin pengguna tidak dibagi.
+- IP pengunjung hanya dipercaya dari server di `TRUSTED_PROXIES`. Jangan memakai `*`. Di Nitro ambil alamat lewat `visitorAddress(event)`, bukan langsung dari `X-Forwarded-For`.
+- Akun demo dan kata sandi umum hanya dibuat di environment `local` dan `testing`.
+- Teks bebas dari tamu atau tenant yang masuk email melewati `EmailText`. Jangan menaruh teks tamu di email untuk alamat yang belum terverifikasi.
 - Token undangan disimpan sebagai hash, sekali pakai, berlaku 72 jam. Email dikirim setelah transaksi berhasil.
 - Tindakan sensitif dicatat ke `activity_logs` dalam transaksi yang sama. Password, token, hash, kontak, data tamu dan isi `settings` tidak boleh masuk log.
 - Endpoint autentikasi dan undangan memakai throttle. Pertahankan saat mengubah route.

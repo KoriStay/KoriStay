@@ -85,13 +85,27 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
-        // Each booking emails an unverified address. Guests share the villa site's IP, so count bookings per address.
+        // Each booking emails an unverified address and holds a unit, so count bookings per inbox and per visitor.
         // Rejected dates do not count, because guests may need several tries.
         RateLimiter::for('guest-booking', function (Request $request) {
             $email = $request->input('guest_email');
+            // "name+1@" reaches the same inbox as "name@", and Gmail also ignores dots.
+            $inbox = is_string($email) ? preg_replace('/\+.*(?=@)/', '', Str::lower(trim($email))) : '';
+            if (str_ends_with($inbox, '@gmail.com')) {
+                $inbox = str_replace('.', '', Str::before($inbox, '@')).'@gmail.com';
+            }
 
-            return Limit::perHour(5)->by(is_string($email) ? Str::lower(trim($email)) : '')
-                ->after(fn (Response $response) => $response->isSuccessful());
+            // One IPv6 connection owns a whole /64 network.
+            $visitor = Str::after((string) $request->ip(), '::ffff:');
+            if (str_contains($visitor, ':')) {
+                $visitor = bin2hex(substr((string) inet_pton($visitor), 0, 8));
+            }
+            $booked = fn (Response $response) => $response->isSuccessful();
+
+            return [
+                Limit::perHour(5)->by('inbox|'.$inbox)->after($booked),
+                Limit::perHour(5)->by('visitor|'.$request->header('X-Tenant').'|'.$visitor)->after($booked),
+            ];
         });
 
         RateLimiter::for('login', function (Request $request) {
