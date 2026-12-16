@@ -25,8 +25,9 @@ function closeMenu() {
   trigger.value?.focus()
 }
 const scrolled = ref(false)
-const activeSection = ref('')
+const activeSection = ref('beranda')
 function updateNavigation() {
+  if (menu.value && window.innerWidth > 860) menu.value = false
   if (!props.home) return
   scrolled.value = window.scrollY > 8
   const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
@@ -85,7 +86,7 @@ onUnmounted(() => {
             ? activeSection === link.id
               ? 'location'
               : undefined
-            : route.path === link.href || route.path.startsWith(link.href + '/')
+            : route.path === link.href || (link.id !== 'beranda' && route.path.startsWith(link.href + '/'))
               ? 'page'
               : undefined
         "
@@ -101,7 +102,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-header,
 nav,
 a,
 button {
@@ -109,10 +109,10 @@ button {
   align-items: center;
 }
 header {
-  justify-content: space-between;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
   gap: 20px;
-}
-header {
   height: var(--nav-height);
   position: fixed;
   inset: 0 0 auto;
@@ -145,17 +145,18 @@ header.scrolled {
   transition: color 180ms ease;
 }
 .scrolled .mark,
-nav a[aria-current] {
+.scrolled nav a[aria-current],
+nav.open a[aria-current] {
   color: var(--green);
 }
 @media (prefers-reduced-motion: reduce) {
-  header::before {
+  header::before,
+  nav a::after {
     transition: none;
   }
 }
 nav {
-  gap: clamp(18px, 3vw, 44px);
-  margin-inline: auto;
+  gap: clamp(20px, 2.4vw, 40px);
 }
 a,
 button {
@@ -165,16 +166,32 @@ button {
 }
 nav a {
   white-space: nowrap;
+  position: relative;
+  min-height: 44px;
 }
-nav a:hover {
-  text-decoration: underline;
-  text-underline-offset: 5px;
+nav a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 5px;
+  height: 2px;
+  border-radius: var(--ks-pill);
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 180ms ease;
+}
+nav a:is(:hover, [aria-current])::after {
+  transform: scaleX(1);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 16px;
 }
 .login {
-  border-radius: 40px;
-  padding: 13px 23px;
-}
-.login {
+  white-space: nowrap;
+  border-radius: var(--ks-pill);
+  padding: 11px 21px;
   background: white;
   color: #172d22;
   gap: 17px;
@@ -198,22 +215,30 @@ nav a:hover {
 .menu {
   display: none;
 }
-@media (min-width: 761px) and (max-width: 900px) {
+@media (max-width: 1099px) {
+  header {
+    padding-inline: 4%;
+    grid-template-columns: auto 1fr auto;
+  }
   nav {
-    gap: calc(2 * var(--ks-space));
+    justify-content: center;
+    gap: 2vw;
   }
   .login {
-    padding-inline: calc(2 * var(--ks-space));
-    gap: calc(1.5 * var(--ks-space));
+    padding: 10px 16px;
+    gap: 8px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   header {
-    gap: 12px;
+    gap: 10px;
   }
   .mark {
     width: 30px;
     height: 33px;
+  }
+  .header-actions {
+    gap: 10px;
   }
   .menu {
     order: 1;
@@ -223,101 +248,52 @@ nav a:hover {
     display: flex;
   }
   .login {
-    margin-left: auto;
     font-size: 13px;
     padding: 10px 15px;
-    gap: 7px;
   }
   nav {
     display: none;
     position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+    inset: calc(100% - 4px) 4% auto;
+    max-height: calc(100dvh - var(--nav-height) - 12px);
+    overflow-y: auto;
+    background: white;
+    color: var(--ks-ink);
+    padding: 10px;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px #10261a26;
   }
   nav.open {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    top: 70px;
-    max-height: calc(100dvh - 80px);
-    overflow-y: auto;
-    background: #fafbf7;
-    color: black;
-    width: 92%;
-    padding: 12px 22px;
-    border-radius: 14px;
-    justify-content: space-around;
-    gap: 10px;
-    box-shadow: 0 8px 18px #0001;
+    display: grid;
+    gap: 2px;
+    justify-content: stretch;
   }
-  nav.open a {
-    min-height: 40px;
+  nav a {
+    padding-inline: 16px;
+    border-radius: 10px;
+  }
+  nav a::after {
+    display: none;
+  }
+  nav a:is(:hover, [aria-current]) {
+    background: var(--ks-sage);
   }
 }
 @media (max-width: 380px) {
-  nav a {
-    font-size: 12px;
-  }
-  nav.open {
+  header,
+  .header-actions {
     gap: 6px;
   }
   .login svg {
     display: none;
   }
   .login {
-    padding: 9px 11px;
+    padding: 10px 12px;
   }
 }
 @media (scripting: none) {
   header {
     position: absolute;
-  }
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-left: auto;
-  flex-shrink: 0;
-}
-.login {
-  white-space: nowrap;
-}
-@media (max-width: 1050px) and (min-width: 761px) {
-  header {
-    padding-inline: 4%;
-    gap: 16px;
-  }
-  nav {
-    gap: 16px;
-  }
-  .login {
-    padding: 11px 16px;
-  }
-}
-@media (max-width: 760px) {
-  .header-actions {
-    gap: 10px;
-  }
-  .login {
-    margin-left: 0;
-  }
-}
-@media (max-width: 380px) {
-  header {
-    gap: 8px;
-  }
-  .header-actions {
-    gap: 6px;
-  }
-  .login {
-    font-size: 12px;
-    padding: 9px;
-  }
-  .header-actions :deep(.language-toggle a) {
-    min-width: 29px;
-    padding-inline: 5px;
   }
 }
 </style>
