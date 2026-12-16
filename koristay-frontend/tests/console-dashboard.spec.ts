@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 const host = 'http://127.0.0.1:4102'
 const workspaces = [
   { name: 'Villa Utara', slug: 'utara' },
@@ -6,9 +6,13 @@ const workspaces = [
 ]
 const profile = { user: { name: 'Maya Sari', email_verified: true, is_super_admin: false }, workspaces }
 const list = (name: string, total = 1) => ({
-  data: [{ id: 'item', name, status: 'active' }],
+  data: [{ id: 'item', name, status: 'active', type: 'villa', timezone: 'Asia/Makassar' }],
   meta: { total, last_page: 1 },
 })
+async function openWorkspace(page: Page, name: string) {
+  await page.getByLabel('Workspace', { exact: true }).click()
+  await page.getByRole('option', { name }).click()
+}
 
 test('workspace changes discard delayed results and respect restricted permissions', async ({
   page,
@@ -40,15 +44,15 @@ test('workspace changes discard delayed results and respect restricted permissio
   })
   await page.goto(host)
   await expect.poll(() => first).toBe(false)
-  const selector = page.getByLabel('Workspace', { exact: true })
-  await selector.selectOption('selatan')
+  // Leaving a workspace cancels its pending requests, so the late answer is never delivered.
+  const cancelled = page.waitForEvent('requestfailed', (r) => r.url().includes('/erp/properties'))
+  await openWorkspace(page, 'Villa Selatan')
+  await cancelled
   await expect(page.getByText('Properti selatan')).toBeVisible()
   await expect(page.getByText('37')).toBeVisible()
-  await selector.selectOption('utara')
+  await openWorkspace(page, 'Villa Utara')
   await expect(page.getByText('Properti utara')).toBeVisible()
-  const delivered = page.waitForResponse((r) => r.url().includes('/properties'))
   release()
-  await delivered
   await expect(page.getByText('Hasil lama')).toHaveCount(0)
   await expect(page.getByText('Properti selatan')).toHaveCount(0)
   await expect(page.getByText('Properti utara')).toBeVisible()
@@ -82,7 +86,7 @@ test('mobile navigation, retry on access denial and session expiry', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   status = 401
   await menu.click()
-  await page.getByLabel('Workspace', { exact: true }).selectOption('selatan')
+  await openWorkspace(page, 'Villa Selatan')
   await expect(page.getByText(/Sesi berakhir/)).toBeVisible()
   await expect(page.getByText('Villa Mawar')).toHaveCount(0)
 })
@@ -109,7 +113,7 @@ test('platform admin opens tenant and returns to platform without retaining work
   await page.getByRole('button', { name: 'Tenant', exact: true }).click()
   await page.getByRole('button', { name: 'Buka', exact: true }).click()
   await expect(page.getByText('Villa Merah')).toBeVisible()
-  await page.getByLabel('Workspace', { exact: true }).selectOption('')
+  await openWorkspace(page, 'Administrasi platform')
   await expect(page.getByText('North', { exact: true })).toBeVisible()
   await expect(page.getByText('Villa Merah')).toHaveCount(0)
 })
@@ -144,14 +148,28 @@ test('summary respects nullable sections and resets across workspaces', async ({
         },
       })
     if (path === '/api/erp/bookings')
-      return route.fulfill({ json: list(north ? 'Tamu utara' : 'Tamu selatan') })
+      return route.fulfill({
+        json: {
+          data: [
+            {
+              id: 1,
+              guest_name: north ? 'Tamu utara' : 'Tamu selatan',
+              booking_code: 'KS-TAMAN2',
+              status: 'confirmed',
+              check_in: '2026-12-20',
+              check_out: '2026-12-22',
+            },
+          ],
+          meta: { total: 1, last_page: 1 },
+        },
+      })
     return route.fulfill({ status: 403, json: {} })
   })
   await page.goto(host)
   await expect(page.getByText('62,5%')).toBeVisible()
   await expect(page.getByText('1 belum check-in')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Unit', exact: true })).toHaveCount(0)
-  await page.getByLabel('Workspace', { exact: true }).selectOption('selatan')
+  await openWorkspace(page, 'Villa Selatan')
   await expect(page.getByText('Tamu selatan')).toBeVisible()
   await expect(page.getByText('Okupansi malam ini')).toHaveCount(0)
 })

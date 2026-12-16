@@ -119,7 +119,7 @@ for (const width of [390, 803, 1440]) {
     await expect(page.locator('h1')).toContainText('Atur akses')
     await expect(page.locator('main .steps h2')).toHaveCount(3)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-    await page.locator('main .language').click()
+    await page.getByRole('link', { name: 'English', exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.locator('header nav a[aria-current=page]')).toHaveText('Features')
     await page.locator('main .cta').click()
@@ -127,10 +127,10 @@ for (const width of [390, 803, 1440]) {
       'aria-pressed',
       'true',
     )
-    if (width === 390) await page.getByRole('button', { name: 'Menu' }).click()
+    if (width <= 860) await page.getByRole('button', { name: 'Menu' }).click()
     await page.locator('header a[href="/fitur"]').click()
     await expect(page.locator('h1')).toHaveText('Fitur KoriStay.')
-    if (width === 390) await page.getByRole('button', { name: 'Menu' }).click()
+    if (width <= 860) await page.getByRole('button', { name: 'Menu' }).click()
     await page.locator('header nav a[href="/harga"]').click()
     await expect(page.locator('h1')).toHaveText('Paket dan harga KoriStay')
   })
@@ -150,7 +150,7 @@ for (const width of [320, 390, 803, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await page.locator('main a[href="#tim"]').click()
     await expect(page.locator('#tim h2')).toBeInViewport()
-    await page.locator('main .language').click()
+    await page.getByRole('link', { name: 'English', exact: true }).click()
     await expect(page.locator('header nav [aria-current=page]')).toHaveText('How it works')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await page.locator('main #team a').click()
@@ -182,7 +182,7 @@ for (const width of [320, 390, 803, 1440]) {
           .locator('table :is(td,th)')
           .evaluateAll((cells) => cells.every((el) => el.scrollWidth <= el.clientWidth + 1)),
       ).toBe(true)
-      if (!en) await page.locator('main .language').click()
+      if (!en) await page.getByRole('link', { name: 'English', exact: true }).click()
     }
     await page.locator('main a[href="/en/how-it-works"]').click()
     await expect(page.locator('footer a[href="/en/pricing"]')).toHaveCount(1)
@@ -219,7 +219,7 @@ for (const width of [320, 390, 803, 1440]) {
         )
         await expect(link).toHaveAttribute('target', '_blank')
       }
-      if (!en) await page.locator('main .language').click()
+      if (!en) await page.getByRole('link', { name: 'English', exact: true }).click()
     }
     await page.locator('main .end a').click()
     await expect(page.locator('h1')).toHaveText('KoriStay plans and pricing')
@@ -254,7 +254,7 @@ for (const width of [320, 390, 803, 1440]) {
       await page.locator('main nav a[href="#website"]').click()
       await expect(page.locator('#website h2')).toBeInViewport()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-      if (!en) await page.locator('main .language').click()
+      if (!en) await page.getByRole('link', { name: 'English', exact: true }).click()
     }
     await page.locator('#pricing .more').click()
     await expect(page).toHaveURL(/\/en\/pricing\/?$/)

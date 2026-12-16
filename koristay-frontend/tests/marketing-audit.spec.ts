@@ -72,9 +72,11 @@ test('mobile keyboard users can skip navigation, open links and leave the menu',
   await expect(menu).toBeFocused()
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
   await menu.press('Space')
-  for (let i = 0; i < 6; i++) await page.keyboard.press('Tab')
-  await expect(page.locator('header .login')).toBeFocused()
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Bahasa Indonesia' })).toBeFocused()
   await expect(page.locator('header nav')).toBeHidden()
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Tab')
+  await expect(page.locator('header .login')).toBeFocused()
 })
 test('mobile navigation remains usable without scripts', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
@@ -87,21 +89,27 @@ test('mobile navigation remains usable without scripts', async ({ browser }) => 
   await page.close()
 })
 
-test('tablet navigation stays on one line in both languages', async ({ page }) => {
-  await page.setViewportSize({ width: 761, height: 768 })
+test('narrowest full navigation stays on one line in both languages', async ({ page }) => {
+  await page.setViewportSize({ width: 861, height: 768 })
   for (const path of ['/', '/en/features/']) {
     await page.goto(host + path, { waitUntil: 'networkidle' })
     const nav = page.locator('header nav')
     await expect(nav).toBeVisible()
+    // Links are 44px touch targets and the nav fills its column, so measure the text itself.
     expect(
-      await nav
-        .locator('a')
-        .evaluateAll((links) =>
-          links.every((a) => a.clientHeight <= parseFloat(getComputedStyle(a).lineHeight) + 1),
-        ),
+      await nav.locator('a').evaluateAll((links) =>
+        links.every((a) => {
+          const text = document.createRange()
+          text.selectNodeContents(a)
+          return text.getBoundingClientRect().height <= parseFloat(getComputedStyle(a).lineHeight) + 1
+        }),
+      ),
     ).toBe(true)
-    const menu = await nav.boundingBox()
-    const login = await page.locator('header .login').boundingBox()
-    expect(menu!.x + menu!.width).toBeLessThan(login!.x - 12)
+    const mark = await page.locator('header .mark').boundingBox()
+    const first = await nav.locator('a').first().boundingBox()
+    const last = await nav.locator('a').last().boundingBox()
+    const actions = await page.locator('header .header-actions').boundingBox()
+    expect(first!.x).toBeGreaterThan(mark!.x + mark!.width + 12)
+    expect(last!.x + last!.width).toBeLessThan(actions!.x - 12)
   }
 })

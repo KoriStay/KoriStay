@@ -164,7 +164,7 @@ for (const width of [320, 803, 1440]) {
 test('marketing footer links, contacts and payment methods', async ({ page }) => {
   await page.goto(marketing, { waitUntil: 'networkidle' })
   const footer = page.getByRole('contentinfo')
-  await expect(footer.getByRole('navigation', { name: 'Quick Links' }).getByRole('link')).toHaveCount(6)
+  await expect(footer.getByRole('navigation', { name: 'Quick Links' }).getByRole('link')).toHaveCount(7)
   for (const name of ['WhatsApp', 'Instagram', 'TikTok', 'Threads', 'Email']) {
     await expect(footer.getByAltText(name)).toBeVisible()
   }
@@ -223,7 +223,7 @@ for (const width of [803, 390]) {
     }
     await mark.click()
     await expect(mark).toHaveCSS('color', 'rgb(255, 255, 255)')
-    await expect(header.locator('[aria-current]')).toHaveCount(0)
+    await expect(header.locator('nav [aria-current]')).toHaveText('Beranda')
   })
 }
 
@@ -298,7 +298,8 @@ test('login, opaque session, workspace switching and logout', async ({ page, req
   expect(await auth.text()).not.toContain('TEST-ONLY-SERVER-TOKEN')
   expect((await page.context().cookies()).some((c) => c.httpOnly && c.name === 'ks-local')).toBeTruthy()
   await expect(page.getByText('Villa ubud')).toBeVisible()
-  await page.locator('select').selectOption('canggu')
+  await page.getByLabel('Workspace', { exact: true }).click()
+  await page.getByRole('option', { name: 'Demo Canggu' }).click()
   await expect(page.getByText('Villa canggu')).toBeVisible()
   await expect(page.getByText('Villa ubud')).toHaveCount(0)
   await page.getByRole('button', { name: 'Keluar' }).click()
