@@ -69,7 +69,7 @@ const capacity = computed(
 const firstCheckout = computed(() =>
   form.check_in ? new Date(Date.parse(form.check_in) + 86400000).toISOString().slice(0, 10) : undefined,
 )
-function edit(date = '') {
+function edit(date = '', unitId?: number) {
   Object.assign(form, {
     unit_id: '',
     guests: 1,
@@ -83,6 +83,7 @@ function edit(date = '') {
   options.value = []
   return begin('form', 'Tambah reservasi', undefined, async (signal) => {
     options.value = await collectPages((query) => unitsApi(context.api).list(query, signal))
+    if (unitId && options.value.some(unit => unit.id === unitId)) form.unit_id = unitId
   })
 }
 function transition(action: BookingTransition, label: string, row: Booking) {

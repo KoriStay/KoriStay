@@ -43,7 +43,7 @@ const ready = ref(false)
 const message = ref('')
 const content = ref<{
   refresh: () => Promise<void>
-  create?: (date?: string) => void
+  create?: (date?: string, unitId?: number) => void
   loading?: boolean
 }>()
 const full = () => !!(workspace ? access.value?.is_owner || access.value?.is_super_admin : props.admin)
@@ -87,7 +87,10 @@ const modules: Record<string, Component> = {
 const current = computed(() => (active.value === 'overview' ? WorkspaceOverview : modules[active.value]))
 const listeners = computed(() =>
   active.value === 'calendar'
-    ? { create: (date: string) => create('bookings', date), list: () => show('bookings') }
+    ? {
+        create: (date: string, unitId?: number) => create('bookings', date, unitId),
+        list: () => show('bookings'),
+      }
     : active.value === 'tenants'
       ? { switch: (slug: string) => emit('switch', slug) }
       : {},
@@ -144,10 +147,10 @@ function show(key: string) {
   if (active.value === key) void content.value?.refresh()
   else active.value = key
 }
-async function create(key: string, date?: string) {
+async function create(key: string, date?: string, unitId?: number) {
   show(key)
   await nextTick()
-  content.value?.create?.(date)
+  content.value?.create?.(date, unitId)
 }
 function refresh() {
   if (!ready.value) void open()

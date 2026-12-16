@@ -159,6 +159,7 @@ onUnmounted(() => clearInterval(clock))
             :id="workspaceId"
             :model-value="workspace"
             :options="workspaceOptions"
+            :title="workspaceOptions.find((option) => option.value === workspace)?.label"
             aria-label="Workspace"
             @update:model-value="emit('switch', $event)"
           />
@@ -299,7 +300,8 @@ aside {
   font-size: 13px;
 }
 .switch {
-  padding: 11px;
+  padding: var(--ks-space);
+  gap: var(--ks-space);
   border-radius: 13px;
   border: 1px solid var(--line);
   margin-bottom: 25px;
@@ -338,6 +340,11 @@ small {
   color: var(--accent);
   background: var(--soft);
 }
+.building {
+  width: calc(4 * var(--ks-space));
+  height: calc(4 * var(--ks-space));
+  flex-shrink: 0;
+}
 .avatar {
   border-radius: 50%;
   background: #e1eddf;
@@ -345,6 +352,7 @@ small {
 nav button,
 .join {
   font-size: 14px;
+  text-align: left;
   gap: 13px;
   color: #506058;
   padding: 12px 14px;
@@ -500,6 +508,13 @@ main :deep(:focus-visible) {
   border-radius: 5px;
   background: transparent;
   font-size: 13px;
+}
+.workspace :deep(.ks-select > [data-slot='trailing']) {
+  padding-inline-end: 0;
+}
+.workspace :deep(.ks-select-chevron) {
+  width: 16px;
+  height: 16px;
 }
 .workspace :deep(.ks-select:focus-visible),
 .workspace :deep(.ks-select[data-state='open']) {

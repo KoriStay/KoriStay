@@ -124,6 +124,21 @@ export default defineEventHandler(async (event) => {
   if (month !== undefined) {
     if (typeof month !== 'string' || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month))
       throw createError({ statusCode: 400 })
+    const { property_id: propertyId, unit_id: unitId } = params
+    if (propertyId !== undefined) {
+      if (typeof propertyId !== 'string' || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(propertyId))
+        throw createError({ statusCode: 400 })
+      query['filter[property_id]'] = propertyId
+    }
+    if (unitId !== undefined) {
+      if (
+        typeof unitId !== 'string' ||
+        !/^[1-9]\d*$/.test(unitId) ||
+        !Number.isSafeInteger(Number(unitId))
+      )
+        throw createError({ statusCode: 400 })
+      query['filter[unit_id]'] = unitId
+    }
     const end = new Date(month + '-01')
     end.setUTCMonth(end.getUTCMonth() + 1, 0)
     query['filter[stay_from]'] = month + '-01'

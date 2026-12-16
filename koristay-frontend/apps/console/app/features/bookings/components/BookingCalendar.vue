@@ -1,18 +1,37 @@
 <script setup lang="ts">
 import { CalendarDays, ChevronLeft, ChevronRight, List, Plus } from '@lucide/vue'
+import SelectField from '~/components/ui/atoms/SelectField.vue'
+import UnitSchedule from './UnitSchedule.vue'
+import { useCalendarFilters } from '../composables/useCalendarFilters'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { day, formatDate } from '~/shared/utils/format'
 import { useBookingCalendar } from '../composables/useBookingCalendar'
 import { monthStart } from '../utils/calendar'
 
-defineEmits<{ create: [date: string]; list: [] }>()
+defineEmits<{ create: [date: string, unitId?: number]; list: [] }>()
 const { can } = useWorkspaceContext()
+const { propertyId, unitId, properties, choices, visibleUnits, pending, error, reload } =
+  useCalendarFilters()
 const { timezone, today, selected, days, agenda, loading, failed, more, refresh, goToday } =
-  useBookingCalendar()
+  useBookingCalendar(propertyId, unitId)
+const occupied = computed(
+  () => !!unitId.value && agenda.value.some((row) => row.check_out > selected.value),
+)
+const unitOptions = computed(() => choices.value.map((unit) => ({ value: unit.id, label: unit.name })))
+function selectNight(date: string, id: number) {
+  selected.value = date
+  unitId.value = id
+  document.getElementById('daily-agenda')?.focus()
+}
 const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const weekday = new Intl.DateTimeFormat('id-ID', { weekday: 'long', timeZone: 'UTC' })
-defineExpose({ refresh, loading })
+defineExpose({
+  refresh: async () => {
+    await Promise.all([refresh(), reload()])
+  },
+  loading: computed(() => loading.value || pending.value),
+})
 </script>
 
 <template>
@@ -24,6 +43,30 @@ defineExpose({ refresh, loading })
       </div>
       <button class="outline" @click="$emit('list')"><List :size="17" /> Daftar reservasi</button>
     </header>
+    <div v-if="can('properties.view') || can('units.view')" class="filters">
+      <SelectField
+        v-if="can('properties.view')"
+        v-model="propertyId"
+        :options="properties"
+        aria-label="Filter properti"
+        placeholder="Semua properti"
+        :disabled="pending"
+        clearable
+      />
+      <SelectField
+        v-if="can('units.view')"
+        v-model="unitId"
+        :options="unitOptions"
+        aria-label="Filter unit"
+        placeholder="Semua unit"
+        :disabled="pending"
+        clearable
+      />
+      <button v-if="propertyId || unitId" @click="propertyId = unitId = undefined">Reset filter</button>
+    </div>
+    <div v-if="error" role="alert" class="notice">
+      Filter gagal dimuat. <button @click="reload">Coba lagi</button>
+    </div>
     <div class="layout">
       <section aria-label="Kalender bulanan">
         <header>
@@ -74,7 +117,7 @@ defineExpose({ refresh, loading })
           >
         </div>
       </section>
-      <section class="agenda" aria-label="Agenda harian">
+      <section id="daily-agenda" tabindex="-1" class="agenda" aria-label="Agenda harian">
         <header>
           <div aria-live="polite">
             <p>{{ weekday.format(new Date(selected)) }}</p>
@@ -106,15 +149,26 @@ defineExpose({ refresh, loading })
             }}
           </p>
         </div>
+        <p v-if="occupied" class="busy-night">
+          Unit ini sudah memiliki reservasi untuk malam yang dipilih.
+        </p>
         <button
-          v-if="selected >= today && can('bookings.create') && can('units.view')"
+          v-else-if="selected >= today && can('bookings.create') && can('units.view')"
+          :disabled="loading || pending || failed || more"
           class="create"
-          @click="$emit('create', selected)"
+          @click="$emit('create', selected, unitId)"
         >
           <Plus :size="17" /> Tambah reservasi
         </button>
       </section>
     </div>
+    <UnitSchedule
+      v-if="can('units.view') && !pending && !loading && !failed && !more && !error"
+      :units="visibleUnits"
+      :days="days"
+      :selected="selected"
+      @select="selectNight"
+    />
   </div>
 </template>
 
@@ -179,6 +233,22 @@ button:hover {
 .controls button:hover,
 .outline:hover {
   border-color: var(--accent);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ks-space);
+  margin-top: var(--gap);
+}
+.filters :deep(.ks-select-field) {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+.filters button {
+  padding-inline: var(--ks-space);
+}
+.agenda {
+  scroll-margin-top: 90px;
 }
 .layout {
   margin-top: calc(3 * var(--ks-space));
@@ -284,7 +354,17 @@ article + article {
   width: 100%;
   min-height: 44px;
 }
-.create:hover {
+.busy-night {
+  padding: var(--gap);
+  border-radius: var(--ks-space);
+  background: var(--soft);
+  color: var(--accent);
+}
+.create:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.create:hover:not(:disabled) {
   background: var(--ink);
 }
 @container (max-width: 800px) {

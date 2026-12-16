@@ -87,6 +87,19 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
     expect.objectContaining({ guest_name: 'Ayu Lestari', unit_name: 'Ocean Pool Villa' }),
   ])
   expect(calendar.data[0]).not.toHaveProperty('guest_email')
+  const filtered = await page.evaluate(async (unitId: number) => {
+    const headers = { 'X-Tenant': 'kori-canggu' }
+    const url = '/api/erp/bookings?month=2035-03&'
+    const bookings = async (query: string) =>
+      (await (await fetch(url + query, { headers })).json()).meta.total
+    return {
+      same: await bookings('unit_id=' + unitId),
+      other: await bookings('unit_id=' + (unitId + 1)),
+      otherProperty: await bookings('property_id=01J00000000000000000000009'),
+      invalid: (await fetch(url + 'unit_id=1,2', { headers })).status,
+    }
+  }, calendar.data[0].unit_id)
+  expect(filtered).toEqual({ same: 1, other: 0, otherProperty: 0, invalid: 400 })
   const languages = await page.evaluate(async () => {
     const response = await fetch('/api/erp/bookings', { headers: { 'X-Tenant': 'kori-canggu' } })
     const { data } = (await response.json()) as { data: { guest_name: string; locale: string }[] }
@@ -199,6 +212,15 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
   await page.getByRole('button', { name: 'Aktivitas', exact: true }).click()
   await expect(page.getByText('Staf dikeluarkan dari workspace')).toBeVisible()
   await page.getByRole('button', { name: 'Pengaturan', exact: true }).click()
+  const workspacePicker = page.getByLabel('Workspace', { exact: true })
+  await expect(workspacePicker).toHaveAttribute('title', 'Villa Kori Canggu')
+  await expect(page.getByRole('heading', { name: 'Pengaturan workspace' })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1024, 1366]) {
+    await page.setViewportSize({ width, height: 820 })
+    const label = workspacePicker.getByText('Villa Kori Canggu', { exact: true })
+    await expect.poll(() => label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
   const workspaceName = page.getByLabel('Nama workspace')
   await expect(workspaceName).toHaveValue('Villa Kori Canggu')
   await workspaceName.fill('https://example.org')
