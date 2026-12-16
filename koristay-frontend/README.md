@@ -2,6 +2,12 @@
 
 Tiga aplikasi Nuxt menggunakan npm workspaces dan `layers/shared`. Lihat [arsitektur](../docs/frontend-stack.md) dan [sumber aset](CREDITS.md).
 
+## Struktur fitur
+
+Kode bisnis berada di `apps/<aplikasi>/app/features/<fitur>`. Setiap fitur memiliki komponen, composable, API dan interface yang diperlukan. `pages` menyusun fitur dengan import eksplisit. UI reusable console memakai `components/ui/atoms` dan `molecules`; navigasi berada di `components/shell`. Gunakan Nuxt UI yang tersedia tanpa membungkus setiap komponen.
+
+Pinia pada console menyimpan akun dan konteks workspace. Data daftar, filter dan draft tetap lokal. Pergantian workspace membuang view lama dan membatalkan request-nya; token Laravel tetap di Nitro. Situs villa berbagi kontrak publik di `apps/sites/shared/types` dan tetap menentukan tenant melalui host di server.
+
 ## Pengembangan di WSL
 
 Gunakan Node 26. Jalankan `nvm use` lalu `npm ci` dari direktori ini. Jalankan masing-masing perintah di terminal terpisah.
@@ -44,7 +50,7 @@ Bagian `/#template` di marketing menampilkan contoh desktop dan ponsel. Pengunju
 
 Untuk situs aktif, isi `template` pada profil di `NUXT_SITE_HOSTS`. Server memakai `rimba` jika nilai kosong atau tidak dikenali. Daftar template dan profil contoh ada di `layers/shared/templates.ts`.
 
-Galeri memakai `NUXT_PUBLIC_VILLA_URL` sebagai alamat dasar demo Rimba. Gunakan nama host, misalnya `http://localhost:3101`. Galeri menambahkan awalan `jogja.` dan `rajaampat.` untuk dua contoh lainnya. Sebelum rilis, arahkan ketiga host demo ke aplikasi sites dengan DNS dan TLS yang sesuai. Untuk host kustom, sesuaikan daftar domain demo di `apps/sites/server/utils/site.ts`. Aktifkan `NUXT_DEMO=true` pada server demo saja.
+Galeri memakai `NUXT_PUBLIC_VILLA_URL` sebagai alamat dasar demo Rimba. Gunakan nama host, misalnya `http://localhost:3101`. Galeri menambahkan awalan `jogja.` dan `rajaampat.` untuk dua contoh lainnya. Sebelum rilis, arahkan ketiga host demo ke aplikasi sites dengan DNS dan TLS yang sesuai. Untuk host kustom, sesuaikan daftar domain demo di `apps/sites/server/features/site/site.ts`. Aktifkan `NUXT_DEMO=true` pada server demo saja.
 
 ## Design system
 

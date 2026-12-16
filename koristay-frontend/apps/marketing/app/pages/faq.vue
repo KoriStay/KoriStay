@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import FaqList from '~/features/faq/components/FaqList.vue'
 import { ArrowRight, BookOpen, Users, Globe2, Wallet, Search, X } from '@lucide/vue'
-import { faqPaths } from '#shared/faqPaths'
-import { faqGroups } from '~/data/faq'
+import { faqPaths } from '~/features/faq/data/faqPaths'
+import { faqGroups } from '~/features/faq/data/faq'
 definePageMeta({ alias: '/en/faq', key: (route) => route.path })
 const en = useRoute().path.startsWith('/en/')
 const lang = en ? 'en' : 'id'

@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import TemplatePreview from '~/features/templates/components/TemplatePreview.vue'
 import { ArrowDown, ArrowRight, ArrowUpRight, MapPin } from '@lucide/vue'
 import { villaTemplates, demoProfiles, type VillaTemplate } from '../../../../layers/shared/templates'
-import { templatePaths, templateDemo } from '#shared/templateCatalog'
-import { pricingPaths } from '#shared/pricing'
+import { templatePaths, templateDemo } from '~/features/templates/data/templateCatalog'
+import { pricingPaths } from '~/features/pricing/data/pricing'
 
 definePageMeta({ alias: '/en/templates', key: (route) => route.path })
 const en = useRoute().path.startsWith('/en/')

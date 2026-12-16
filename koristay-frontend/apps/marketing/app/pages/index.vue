@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import PricingPlans from '~/features/pricing/components/PricingPlans.vue'
+import MarketingFaq from '~/features/faq/components/MarketingFaq.vue'
+import TemplateGallery from '~/features/templates/components/TemplateGallery.vue'
+import FeatureShowcase from '~/features/product-features/components/FeatureShowcase.vue'
+import HowItWorks from '~/features/guide/components/HowItWorks.vue'
 import { ArrowUpRight, ArrowRight, ArrowLeft } from '@lucide/vue'
 
 const { villaUrl } = useRuntimeConfig().public

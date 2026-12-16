@@ -1,0 +1,38 @@
+import type { VillaTemplate } from '../../../../layers/shared/templates'
+export interface SiteProfile {
+  tenant: string
+  name: string
+  location: string
+  photo: string
+  primary?: string
+  template?: VillaTemplate
+}
+export interface PublicUnit {
+  id: number
+  slug: string
+  name: string
+  description: string | null
+  base_price: number
+  max_guests: number
+  amenities: string[] | null
+}
+export interface SiteUnit {
+  id: number
+  slug: string
+  name: string
+  en: string
+  description: string | null
+  amenities: string[]
+  capacity: number
+  price: number
+  image: string
+}
+export interface PublishedSite {
+  name: string
+  location: string
+  photo: string
+  origin: string
+  demo: boolean
+  template: VillaTemplate
+  units: SiteUnit[]
+}

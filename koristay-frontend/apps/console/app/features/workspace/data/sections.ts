@@ -1,0 +1,14 @@
+import type { WorkspaceSection } from '../types/workspace'
+export const workspaceSections: WorkspaceSection[] = [
+  { name: 'Properti', key: 'properties', permission: 'properties.view' },
+  { name: 'Unit', key: 'units', permission: 'units.view' },
+  { name: 'Reservasi', key: 'bookings', permission: 'bookings.view' },
+  { name: 'Staf', key: 'staff', permission: 'staff.view' },
+  { name: 'Undangan', key: 'staff/invitations', permission: 'staff.view' },
+  { name: 'Role', key: 'roles', permission: 'roles.view' },
+  { name: 'Aktivitas', key: 'activity-logs', permission: 'activity-logs.view' },
+]
+export const platformSections: WorkspaceSection[] = [
+  { name: 'Tenant', key: 'tenants', permission: '' },
+  { name: 'Aktivitas', key: 'activity-logs', permission: '' },
+]

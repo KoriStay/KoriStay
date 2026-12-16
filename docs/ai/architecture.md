@@ -1,6 +1,6 @@
 # Arsitektur dan status
 
-[Panduan utama](../../AGENTS.md) · Diperbarui 15 Desember 2026
+[Panduan utama](../../AGENTS.md) · Diperbarui 16 Desember 2026
 
 KoriStay adalah SaaS multi-tenant untuk bisnis villa di seluruh Indonesia. Satu **tenant** adalah satu bisnis, di antarmuka disebut **workspace**. Satu akun dapat menjadi owner di satu workspace dan staf di workspace lain. Satu tenant mengelola satu atau banyak properti.
 
@@ -21,6 +21,8 @@ Backend dan frontend berdiri sendiri tanpa alat monorepo. Backend adalah modular
 | `apps/marketing` | Prerender | 3100 | Landing page KoriStay |
 | `apps/sites` | SSR per host | 3101 | Website tiap villa |
 | `apps/console` | CSR, noindex | 3102 | ERP dan administrasi platform |
+
+Frontend memakai feature-based architecture. Console memisahkan autentikasi, workspace, dashboard, properti, unit, reservasi, tim, platform dan aktivitas. Atomic Design dipakai pada UI reusable; komponen bisnis tetap dimiliki fitur. Pinia hanya menyimpan akun dan konteks workspace. API dan input memakai interface per domain; data daftar dan formulir tetap lokal. Marketing mengelompokkan fitur produk, panduan, harga, template dan FAQ. Sites memisahkan rendering situs, metadata dan booking; kontrak publik dipakai bersama Nitro dan frontend.
 
 ## Dokumen acuan
 
@@ -59,7 +61,7 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 
 ### Halaman marketing
 
-Beranda, katalog fitur, panduan Cara Kerja, Harga, Template dan FAQ memakai layout, navbar, dan footer bersama. Katalog `/fitur` dan `/en/features` masing-masing memiliki halaman detail reservasi, website villa, dan akses tim. Nuxt melakukan prerender berdasarkan daftar di `koristay-frontend/apps/marketing/shared/features.ts`. Panduan pemilik di `/cara-kerja` dan `/en/how-it-works` juga melalui prerender. Halaman Harga di `/harga` dan `/en/pricing` memakai data paket yang sama dengan kartu harga di beranda dari `koristay-frontend/apps/marketing/shared/pricing.ts`. Katalog `/template` dan `/en/templates` menampilkan pratinjau desktop dan ponsel dari `layers/shared/templates.ts` dengan tautan ke demo sesuai bahasa. FAQ di `/faq` dan `/en/faq` menggunakan data yang sama dengan ringkasan beranda dari `koristay-frontend/apps/marketing/app/data/faq.ts`. Semua jawaban dan skema FAQPage tersedia dalam HTML awal. Pencarian berjalan di browser. Kelima bagian memakai `MarketingPageTools` untuk metadata, hreflang dan breadcrumb. Nuxt SEO menghasilkan canonical.
+Beranda, katalog fitur, panduan Cara Kerja, Harga, Template dan FAQ memakai layout, navbar, dan footer bersama. Katalog `/fitur` dan `/en/features` masing-masing memiliki halaman detail reservasi, website villa, dan akses tim. Nuxt melakukan prerender berdasarkan daftar di `koristay-frontend/apps/marketing/app/features/product-features/data/features.ts`. Panduan pemilik di `/cara-kerja` dan `/en/how-it-works` juga melalui prerender. Halaman Harga di `/harga` dan `/en/pricing` memakai data paket yang sama dengan kartu harga di beranda dari `koristay-frontend/apps/marketing/app/features/pricing/data/pricing.ts`. Katalog `/template` dan `/en/templates` menampilkan pratinjau desktop dan ponsel dari `layers/shared/templates.ts` dengan tautan ke demo sesuai bahasa. FAQ di `/faq` dan `/en/faq` menggunakan data yang sama dengan ringkasan beranda dari `koristay-frontend/apps/marketing/app/features/faq/data/faq.ts`. Semua jawaban dan skema FAQPage tersedia dalam HTML awal. Pencarian berjalan di browser. Kelima bagian memakai `MarketingPageTools` untuk metadata, hreflang dan breadcrumb. Nuxt SEO menghasilkan canonical.
 
 Lihat [audit marketing](../marketing-audit.md) untuk hasil pengujian dan hal yang perlu diverifikasi sebelum rilis.
 
