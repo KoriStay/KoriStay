@@ -70,7 +70,7 @@ defineExpose({ refresh, loading })
             >Jadwal gagal dimuat. <button @click="refresh()">Coba lagi</button></template
           >
           <template v-else
-            >Riwayat belum lengkap. <button @click="refresh(true)">Muat lebih banyak</button></template
+            >Jadwal belum lengkap. <button @click="refresh(true)">Muat lebih banyak</button></template
           >
         </div>
       </section>
@@ -91,7 +91,7 @@ defineExpose({ refresh, loading })
             <span v-else>Sudah check-in</span>
           </div>
           <strong>{{ row.guest_name }}</strong>
-          <p>{{ row.booking_code }} · Unit #{{ row.unit_id }} · {{ row.guests }} tamu</p>
+          <p>{{ row.booking_code }} · {{ row.unit_name }} · {{ row.guests }} tamu</p>
           <p>{{ formatDate(row.check_in) }} – {{ formatDate(row.check_out) }}</p>
         </article>
         <div v-if="!agenda.length" class="empty">

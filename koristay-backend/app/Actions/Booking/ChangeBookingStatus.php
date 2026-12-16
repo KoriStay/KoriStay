@@ -23,7 +23,7 @@ class ChangeBookingStatus
     public function handle(int $bookingId, BookingStatus $to): Booking
     {
         return DB::transaction(function () use ($bookingId, $to): Booking {
-            $booking = PropertyVisibility::current()->bookings()->with(['unit:id,property_id', 'unit.property:id,ulid'])->lockForUpdate()->findOrFail($bookingId);
+            $booking = PropertyVisibility::current()->bookings()->with(['unit:id,name,property_id', 'unit.property:id,ulid'])->lockForUpdate()->findOrFail($bookingId);
 
             if (! in_array($to, self::allowedFrom($booking->status), true)) {
                 throw new InvalidBookingTransitionException($booking->status, $to);

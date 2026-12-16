@@ -30,22 +30,27 @@ class ListBookings
             'filter.property_id' => ['sometimes', 'ulid'],
             'filter.check_in_from' => ['nullable', 'date_format:Y-m-d'],
             'filter.check_in_to' => ['nullable', 'date_format:Y-m-d'],
+            'filter.stay_from' => ['nullable', 'date_format:Y-m-d'],
+            'filter.stay_to' => ['nullable', 'date_format:Y-m-d'],
         ];
     }
 
     /**
-     * Filters: status (comma separated), unit_id, property_id, check_in_from, check_in_to.
+     * Filters: status (comma separated), unit_id, property_id, check_in_from, check_in_to, stay_from, stay_to.
+     * The stay filters keep every booking present in the range, including its check out day.
      * Sorts: check_in, created_at (prefix "-" for descending). Default: latest check in first.
      */
     public function handle(int $perPage = 20): LengthAwarePaginator
     {
-        return QueryBuilder::for(PropertyVisibility::current()->bookings()->with(['unit:id,property_id', 'unit.property:id,ulid']))
+        return QueryBuilder::for(PropertyVisibility::current()->bookings()->with(['unit:id,name,property_id', 'unit.property:id,ulid']))
             ->allowedFilters(
                 AllowedFilter::exact('status'),
                 AllowedFilter::exact('unit_id'),
                 AllowedFilter::callback('property_id', fn (Builder $query, string $id) => $query->whereHas('unit.property', fn ($q) => $q->where('ulid', $id))),
                 AllowedFilter::callback('check_in_from', fn (Builder $query, string $date) => $query->whereDate('check_in', '>=', $date)),
                 AllowedFilter::callback('check_in_to', fn (Builder $query, string $date) => $query->whereDate('check_in', '<=', $date)),
+                AllowedFilter::callback('stay_from', fn (Builder $query, string $date) => $query->whereDate('check_out', '>=', $date)),
+                AllowedFilter::callback('stay_to', fn (Builder $query, string $date) => $query->whereDate('check_in', '<=', $date)),
             )
             ->allowedSorts('check_in', 'created_at')
             ->defaultSort('-check_in')

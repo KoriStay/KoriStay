@@ -173,3 +173,47 @@ test('summary respects nullable sections and resets across workspaces', async ({
   await expect(page.getByText('Tamu selatan')).toBeVisible()
   await expect(page.getByText('Okupansi malam ini')).toHaveCount(0)
 })
+
+test('calendar shows stays that began last month with their unit name', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T04:00:00Z'))
+  const months: (string | null)[] = []
+  await page.route('**/api/**', (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname === '/api/auth/me') return route.fulfill({ json: profile })
+    if (url.pathname === '/api/erp/workspace')
+      return route.fulfill({
+        json: { data: { permissions: ['bookings.view'], timezone: 'Asia/Makassar' } },
+      })
+    if (url.pathname === '/api/erp/bookings' && url.searchParams.has('month')) {
+      months.push(url.searchParams.get('month'))
+      return route.fulfill({
+        json: {
+          data: [
+            {
+              id: 7,
+              unit_id: 12,
+              unit_name: 'Kamar Taman',
+              booking_code: 'KS-TAMAN2',
+              guest_name: 'Tamu Lama',
+              guests: 2,
+              status: 'checked_in',
+              check_in: '2026-11-28',
+              check_out: '2026-12-16',
+            },
+          ],
+          meta: { total: 1, last_page: 1 },
+        },
+      })
+    }
+    return route.fulfill({ json: { data: [], meta: { total: 0, last_page: 1 } } })
+  })
+  await page.goto(host)
+  await page.getByRole('button', { name: 'Kalender', exact: true }).click()
+  const agenda = page.getByRole('region', { name: 'Agenda harian' }).locator('article')
+  await expect(agenda).toContainText(['Tamu Lama'])
+  await expect(agenda).toContainText(['Keberangkatan'])
+  await expect(agenda).toContainText(['Kamar Taman'])
+  await expect(page.getByText('Unit #12')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Bulan sebelumnya' }).click()
+  await expect.poll(() => months).toEqual(['2026-12', '2026-11'])
+})

@@ -31,7 +31,7 @@ export function useBookingCalendar() {
     failed.value = false
     more.value = false
     try {
-      // Bound requests per interaction until Laravel supports filtering by overlap.
+      // Bound requests per interaction. A busier month continues with the load more button.
       const records = new Map(rows.value.map((row) => [row.id, row]))
       for (let i = 0; i < 5; i++) {
         const result = await api.calendar(month.value, page, signal)

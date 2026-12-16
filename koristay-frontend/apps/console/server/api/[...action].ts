@@ -125,7 +125,8 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 400 })
     const end = new Date(month + '-01')
     end.setUTCMonth(end.getUTCMonth() + 1, 0)
-    query['filter[check_in_to]'] = end.toISOString().slice(0, 10)
+    query['filter[stay_from]'] = month + '-01'
+    query['filter[stay_to]'] = end.toISOString().slice(0, 10)
     query['filter[status]'] = 'pending,confirmed,checked_in,completed'
     query.per_page = 100
   }
@@ -167,13 +168,14 @@ export default defineEventHandler(async (event) => {
     deleteCookie(event, key, { path: '/', secure })
     return { ok: true }
   }
-  // Laravel filters arrivals only. Keep overlapping stays and omit guest contact details.
+  // The calendar never needs guest contact details.
   if (typeof month === 'string') {
     const rows = z
       .array(
         z.object({
           id: z.number(),
           unit_id: z.number(),
+          unit_name: z.string(),
           booking_code: z.string(),
           guest_name: z.string(),
           guests: z.number(),
@@ -183,7 +185,7 @@ export default defineEventHandler(async (event) => {
         }),
       )
       .parse(result.data)
-    return { meta: result.meta, data: rows.filter((row) => row.check_out >= month + '-01') }
+    return { meta: result.meta, data: rows }
   }
   return result
 })

@@ -125,7 +125,7 @@ function save() {
       <div>
         <span>{{ day(row.check_in) }} <ArrowRight :size="14" /> {{ day(row.check_out) }}</span
         ><small
-          >{{ row.guests }} tamu · Unit #{{ row.unit_id }} ·
+          >{{ row.guests }} tamu · {{ row.unit_name }} ·
           {{
             row.source === 'erp_manual'
               ? 'Manual'

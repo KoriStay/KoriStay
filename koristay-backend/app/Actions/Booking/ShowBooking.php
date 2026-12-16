@@ -15,6 +15,6 @@ class ShowBooking
      */
     public function asController(int $booking): BookingResource
     {
-        return BookingResource::make(PropertyVisibility::current()->bookings()->with(['unit:id,property_id', 'unit.property:id,ulid'])->findOrFail($booking));
+        return BookingResource::make(PropertyVisibility::current()->bookings()->with(['unit:id,name,property_id', 'unit.property:id,ulid'])->findOrFail($booking));
     }
 }

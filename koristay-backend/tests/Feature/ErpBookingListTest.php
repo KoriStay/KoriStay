@@ -78,7 +78,8 @@ it('lists the bookings of the own tenant, latest check in first, with the erp fi
 
     expect(collect($response->json('data'))->pluck('booking_code')->all())
         ->toBe([$this->late->booking_code, $this->middle->booking_code, $this->early->booking_code])
-        ->and($response->json('data.0'))->toHaveKeys(['id', 'source', 'booking_code', 'status', 'total_price']);
+        ->and($response->json('data.0'))->toHaveKeys(['id', 'source', 'booking_code', 'status', 'total_price'])
+        ->and(collect($response->json('data'))->pluck('unit_name')->all())->toBe(['Two', 'One', 'One']);
 });
 
 it('filters by one or more statuses', function () {
@@ -95,6 +96,33 @@ it('filters by a check in range', function () {
         ->toBe([$this->late->booking_code, $this->middle->booking_code]);
 });
 
+it('filters by the dates a guest is present, including the check out day', function (string $from, string $to, array $expected) {
+    $codes = array_map(fn (string $booking) => $this->{$booking}->booking_code, $expected);
+
+    expect(listedCodes("?filter[stay_from]={$from}&filter[stay_to]={$to}"))->toBe($codes);
+})->with([
+    'arrived before the range and leaves inside it' => ['2026-12-11', '2026-12-15', ['middle']],
+    'covers the whole range' => ['2026-12-11', '2026-12-11', ['middle']],
+    'arrives on the last day' => ['2026-12-06', '2026-12-10', ['middle']],
+    'leaves on the first day' => ['2026-12-05', '2026-12-09', ['early']],
+    'nobody present' => ['2026-12-06', '2026-12-09', []],
+    'whole month' => ['2026-12-01', '2026-12-31', ['late', 'middle', 'early']],
+]);
+
+it('combines the stay range with a status filter and counts only the matches', function () {
+    $this->getJson('/api/erp/bookings?filter[stay_from]=2026-12-01&filter[stay_to]=2026-12-31&filter[status]=pending,confirmed&per_page=1')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 2)
+        ->assertJsonPath('data.0.booking_code', $this->middle->booking_code);
+});
+
+it('names the unit in booking details and after a status change', function () {
+    $path = "/api/erp/bookings/{$this->middle->id}";
+
+    $this->getJson($path)->assertOk()->assertJsonPath('data.unit_name', 'One');
+    $this->postJson("{$path}/confirm")->assertOk()->assertJsonPath('data.unit_name', 'One');
+});
+
 it('sorts by check in or creation time when asked', function () {
     expect(listedCodes('?sort=check_in'))
         ->toBe([$this->early->booking_code, $this->middle->booking_code, $this->late->booking_code]);
@@ -104,11 +132,11 @@ it('rejects unknown filters and sorts', function (string $query) {
     $this->getJson("/api/erp/bookings{$query}")->assertStatus(400);
 })->with(['?filter[guest_email]=x', '?sort=total_price']);
 
-it('rejects a check in filter that is not a date', function () {
-    $this->getJson('/api/erp/bookings?filter[check_in_from]=yesterday')
+it('rejects a date filter that is not a date', function (string $filter) {
+    $this->getJson("/api/erp/bookings?filter[{$filter}]=yesterday")
         ->assertUnprocessable()
-        ->assertJsonValidationErrors('filter.check_in_from');
-});
+        ->assertJsonValidationErrors("filter.{$filter}");
+})->with(['check_in_from', 'stay_from', 'stay_to']);
 
 it('forbids staff without bookings.view', function () {
     $noRole = User::forceCreate([

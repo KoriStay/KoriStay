@@ -68,7 +68,21 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
   await dialog.getByLabel('Check-in').fill('2035-03-01')
   await dialog.getByLabel('Check-out').fill('2035-03-03')
   await dialog.getByRole('button', { name: 'Simpan' }).click()
-  await expect(page.locator('article').filter({ hasText: 'Ayu Lestari' })).toBeVisible()
+  await expect(page.locator('article').filter({ hasText: 'Ayu Lestari' })).toContainText(
+    'Ocean Pool Villa',
+  )
+  // The February stay is left out by Laravel, so the total covers this month only.
+  const calendar = await page.evaluate(async () => {
+    const response = await fetch('/api/erp/bookings?month=2035-03', {
+      headers: { 'X-Tenant': 'kori-canggu' },
+    })
+    return response.json()
+  })
+  expect(calendar.meta.total).toBe(1)
+  expect(calendar.data).toEqual([
+    expect.objectContaining({ guest_name: 'Ayu Lestari', unit_name: 'Ocean Pool Villa' }),
+  ])
+  expect(calendar.data[0]).not.toHaveProperty('guest_email')
   if (process.env.KS_CAPTURE) {
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 840 })

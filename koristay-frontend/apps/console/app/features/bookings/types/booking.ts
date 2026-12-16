@@ -3,6 +3,7 @@ export type BookingTransition = 'confirm' | 'check-in' | 'complete' | 'cancel'
 export interface Booking {
   id: number
   unit_id: number
+  unit_name: string
   property_id: string | null
   booking_code: string
   status: BookingStatus
@@ -17,7 +18,15 @@ export interface Booking {
 }
 export type CalendarBooking = Pick<
   Booking,
-  'id' | 'unit_id' | 'booking_code' | 'guest_name' | 'guests' | 'status' | 'check_in' | 'check_out'
+  | 'id'
+  | 'unit_id'
+  | 'unit_name'
+  | 'booking_code'
+  | 'guest_name'
+  | 'guests'
+  | 'status'
+  | 'check_in'
+  | 'check_out'
 >
 
 export interface BookingInput {

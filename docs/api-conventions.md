@@ -226,6 +226,19 @@ Kirim `{"property_id":"01JQ8K9Z7V4M2T6W3N5X8Y1ABC"}` ke `PUT /api/erp/units/{uni
 
 Resource ERP unit dan booking memuat `property_id` berupa ULID atau null. Kedua daftar menerima `filter[property_id]`. Staf `selected` tidak melihat unit tanpa lokasi atau booking unit tersebut. Detail dan perubahan status di luar cakupan menghasilkan `404`. Pembuatan booking untuk unit yang tidak tersedia menghasilkan `422` pada `unit_id`. Booking publik memvalidasi tanggal check-in menurut zona waktu properti, dengan `Asia/Makassar` sebagai nilai cadangan bagi unit tanpa lokasi.
 
+### Filter booking
+
+Booking ERP juga memuat `unit_name`. `GET /api/erp/bookings` menerima filter berikut, yang dapat digabung.
+
+| Filter | Hasil |
+|---|---|
+| `filter[status]` | Satu atau beberapa status dipisah koma |
+| `filter[unit_id]` | Booking pada unit tersebut |
+| `filter[check_in_from]` dan `filter[check_in_to]` | Tanggal check-in dalam rentang |
+| `filter[stay_from]` dan `filter[stay_to]` | Tamu berada di unit pada rentang tersebut, termasuk yang datang sebelumnya. Hari check-in dan check-out ikut dihitung |
+
+Tanggal memakai `YYYY-MM-DD` dan kedua batas termasuk. Untuk kalender, kirim tanggal pertama dan terakhir bulan sebagai `stay_from` dan `stay_to` beserta status yang ditampilkan. Tanpa filter status, booking yang dibatalkan ikut muncul.
+
 Daftar unit, staf, undangan dan role menerima `search` (1–100 karakter, tidak membedakan huruf besar dan kecil) yang dicocokkan di server sebelum pagination. Unit mencari pada nama dan slug, staf pada nama dan email akun, undangan pada email, role pada nama dan deskripsi. Daftar unit juga menerima `filter[is_published]` bernilai `1` atau `0`. Hasil dan `meta.total` tetap mengikuti cakupan properti pengguna.
 
 Gunakan Eloquent API Resource dengan field eksplisit dan pembungkus `data`. Untuk daftar, terapkan scope sebelum pagination. Sertakan `links` dan `meta`. Default 20 hasil per halaman, `per_page` 1–100, urutan stabil berdasarkan ID internal.
