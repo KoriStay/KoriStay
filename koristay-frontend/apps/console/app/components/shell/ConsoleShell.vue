@@ -7,6 +7,7 @@ import {
   ChevronRight,
   DoorOpen,
   History,
+  Settings,
   House,
   LayoutGrid,
   LogOut,
@@ -49,6 +50,7 @@ const icons: Record<string, typeof House> = {
   'staff/invitations': Mail,
   roles: ShieldCheck,
   'activity-logs': History,
+  settings: Settings,
   tenants: Building2,
 }
 const groups = computed(() => [
@@ -61,7 +63,7 @@ const groups = computed(() => [
   {
     label: 'Pengelolaan',
     items: props.choices.filter((i) =>
-      ['staff', 'staff/invitations', 'roles', 'activity-logs'].includes(i.key),
+      ['staff', 'staff/invitations', 'roles', 'activity-logs', 'settings'].includes(i.key),
     ),
   },
 ])

@@ -5,6 +5,7 @@ const readRoutes = [
   'erp/permissions',
   'erp/staff/invitations',
   'erp/workspace',
+  'erp/settings',
   'erp/dashboard',
   'erp/properties',
   'erp/staff',
@@ -56,7 +57,7 @@ export default defineEventHandler(async (event) => {
           route,
         ) ||
         /^erp\/bookings\/\d+\/(confirm|check-in|complete|cancel)$/.test(route))) ||
-    (method === 'PATCH' && (resource.test(route) || tenant.test(route))) ||
+    (method === 'PATCH' && (route === 'erp/settings' || resource.test(route) || tenant.test(route))) ||
     (method === 'DELETE' && (resource.test(route) || tenant.test(route) || invitation.test(route))) ||
     (method === 'PUT' && (memberPath.test(route) || /^erp\/units\/\d+\/property$/.test(route)))
   if (!allowed) {
@@ -135,7 +136,7 @@ export default defineEventHandler(async (event) => {
     method,
     headers,
     body: write && !removeStaff ? await readBody(event) : undefined,
-    query: write || route === 'erp/dashboard' ? undefined : query,
+    query: write || route === 'erp/dashboard' || route === 'erp/settings' ? undefined : query,
     retry: 0,
     timeout: 10000,
     redirect: 'error',
@@ -144,6 +145,11 @@ export default defineEventHandler(async (event) => {
     if ((statusCode === 401 || route === 'auth/logout') && id && session) {
       await dropSession(id)
       deleteCookie(event, key, { path: '/', secure })
+    }
+    if (route === 'erp/settings' && statusCode === 422) {
+      const field = z.array(z.string()).optional()
+      const errors = z.object({ name: field, email: field, phone: field }).safeParse(err.data?.errors)
+      if (errors.success) throw createError({ statusCode, data: { errors: errors.data } })
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
   })

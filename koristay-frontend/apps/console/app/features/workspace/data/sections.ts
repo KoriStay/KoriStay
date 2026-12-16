@@ -7,6 +7,7 @@ export const workspaceSections: WorkspaceSection[] = [
   { name: 'Staf', key: 'staff', permission: 'staff.view' },
   { name: 'Undangan', key: 'staff/invitations', permission: 'staff.view' },
   { name: 'Role', key: 'roles', permission: 'roles.view' },
+  { name: 'Pengaturan workspace', key: 'settings', permission: 'settings.view' },
   { name: 'Aktivitas', key: 'activity-logs', permission: 'activity-logs.view' },
 ]
 export const platformSections: WorkspaceSection[] = [

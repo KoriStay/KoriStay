@@ -11,6 +11,9 @@ import StaffModule from '~/features/team/components/StaffModule.vue'
 import InvitationsModule from '~/features/team/components/InvitationsModule.vue'
 import RolesModule from '~/features/team/components/RolesModule.vue'
 import TenantsModule from '~/features/platform/components/TenantsModule.vue'
+import WorkspaceSettings from '~/features/settings/components/WorkspaceSettings.vue'
+import { authApi } from '~/features/auth/api/auth.api'
+import { useAuthStore } from '~/features/auth/stores/auth.store'
 import ActivityModule from '~/features/activity/components/ActivityModule.vue'
 import { workspaceContextKey } from '../context'
 import { useWorkspaceStore } from '../stores/workspace.store'
@@ -29,6 +32,7 @@ interface WorkspaceViewProps {
 const props = defineProps<WorkspaceViewProps>()
 const emit = defineEmits<{ switch: [slug: string]; invite: []; logout: []; expired: [] }>()
 const store = useWorkspaceStore()
+const auth = useAuthStore()
 const { access } = storeToRefs(store)
 const workspace = props.workspace
 const version = store.revision
@@ -64,6 +68,11 @@ provide(workspaceContextKey, {
   can,
   expired: () => emit('expired'),
 })
+const visibleSpaces = computed(() => {
+  const current = access.value
+  if (!current || props.spaces.some((space) => space.slug === workspace)) return props.spaces
+  return [...props.spaces, { slug: workspace, name: current.name || workspace }]
+})
 const modules: Record<string, Component> = {
   properties: PropertiesModule,
   units: UnitsModule,
@@ -85,6 +94,26 @@ const listeners = computed(() =>
 )
 let disposed = false
 let controller: AbortController | undefined
+async function reloadIdentity() {
+  controller?.abort()
+  const request = new AbortController()
+  controller = request
+  try {
+    const [{ data }, account] = await Promise.all([
+      workspaceApi(api).access(request.signal),
+      authApi.me(request.signal),
+    ])
+    if (request.signal.aborted || version !== store.revision || account.user.id !== props.userId) return
+    store.setAccess(workspace, version, data)
+    // setAccount selects the default workspace. Keep the current workspace and screen here.
+    auth.account = account
+    if (!choices.value.some((section) => section.key === active.value)) active.value = 'overview'
+  } catch (error) {
+    if (request.signal.aborted) return
+    if (statusCode(error) === 401) emit('expired')
+    throw error
+  }
+}
 async function open() {
   controller?.abort()
   controller = new AbortController()
@@ -132,7 +161,7 @@ onBeforeUnmount(() => {
 
 <template>
   <ConsoleShell
-    :spaces="spaces"
+    :spaces="visibleSpaces"
     :admin="admin"
     :username="username"
     :workspace="workspace"
@@ -150,10 +179,15 @@ onBeforeUnmount(() => {
       v-if="ready && active === 'overview'"
       ref="content"
       :username="username"
-      :workspace-name="spaces.find((space) => space.slug === workspace)?.name || workspace"
+      :workspace-name="visibleSpaces.find((space) => space.slug === workspace)?.name || workspace"
       :choices="choices"
       @go="show"
       @create="create"
+    />
+    <WorkspaceSettings
+      v-else-if="ready && active === 'settings'"
+      ref="content"
+      :reload-identity="reloadIdentity"
     />
     <component :is="current" v-else-if="ready && current" :key="active" ref="content" v-on="listeners" />
     <div v-if="message" class="notice" role="status">
