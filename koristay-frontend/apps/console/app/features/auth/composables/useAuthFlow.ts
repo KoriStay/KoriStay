@@ -30,7 +30,14 @@ export function useAuthFlow() {
         'reset-password': 'Simpan kata sandi',
       })[mode.value],
   )
-  const form = reactive({ email: '', name: '', password: '', password_confirmation: '', token: '' })
+  const form = reactive({
+    email: '',
+    name: '',
+    password: '',
+    password_confirmation: '',
+    token: '',
+    remember: false,
+  })
   const invitation = ref('')
   const note = ref('')
   const warning = ref('')
@@ -45,6 +52,7 @@ export function useAuthFlow() {
     form.password = ''
     form.password_confirmation = ''
     form.token = ''
+    form.remember = false
   }
   watch(account, (current) => {
     if (current?.user.email_verified && invitation.value) nextTick(() => inviteDialog.value?.showModal())
@@ -112,9 +120,9 @@ export function useAuthFlow() {
     }
   }
   function submit() {
-    const { name, email, password, password_confirmation, token } = form
+    const { name, email, password, password_confirmation, token, remember } = form
     const payload = {
-      login: { email, password, device_name: 'KoriStay Web' },
+      login: { email, password, device_name: 'KoriStay Web', remember },
       register: { name, email, password, password_confirmation, token: invitation.value },
       'forgot-password': { email },
       'reset-password': { email, password, password_confirmation, token },

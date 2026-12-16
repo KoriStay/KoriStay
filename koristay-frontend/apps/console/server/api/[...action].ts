@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 
 const readRoutes = [
@@ -30,7 +29,6 @@ const writeRoutes = [
   'auth/email/verification-notification',
   'auth/invitations/accept',
 ]
-type Session = { token: string; expires: number }
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
@@ -75,8 +73,7 @@ export default defineEventHandler(async (event) => {
   const secure = config.consoleOrigin.startsWith('https://')
   const key = secure ? '__Host-ks' : 'ks-local'
   const id = getCookie(event, key)
-  const store = useStorage<Session>('sessions')
-  const session = id && /^[a-f0-9]{64}$/.test(id) ? await store.getItem(id) : null
+  const session = await readSession(id)
   const publicAuth = [
     'auth/login',
     'auth/register',
@@ -84,7 +81,7 @@ export default defineEventHandler(async (event) => {
     'auth/reset-password',
   ].includes(route)
   if (!publicAuth && (!session || session.expires <= Date.now())) {
-    if (id && session) await store.removeItem(id)
+    if (id && session) await dropSession(id)
     deleteCookie(event, key, { path: '/', secure })
     throw createError({ statusCode: 401 })
   }
@@ -145,7 +142,7 @@ export default defineEventHandler(async (event) => {
   }).catch(async (err) => {
     const statusCode = [401, 403, 404, 409, 422, 429].includes(err.statusCode) ? err.statusCode : 502
     if ((statusCode === 401 || route === 'auth/logout') && id && session) {
-      await store.removeItem(id)
+      await dropSession(id)
       deleteCookie(event, key, { path: '/', secure })
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
@@ -153,21 +150,23 @@ export default defineEventHandler(async (event) => {
   if (removeStaff) return sendNoContent(event)
   if (route === 'auth/login') {
     const auth = z
-      .object({ token: z.string().min(1), user: z.unknown(), workspaces: z.array(z.unknown()) })
+      .object({
+        token: z.string().min(1),
+        expires_at: z.coerce.date(),
+        user: z.unknown(),
+        workspaces: z.array(z.unknown()),
+      })
       .parse(result)
-    const fresh = randomBytes(32).toString('hex')
-    if (session && id) await store.removeItem(id)
-    const maxAge = 8 * 60 * 60
-    await store.setItem(
-      fresh,
-      { token: auth.token, expires: Date.now() + maxAge * 1000 },
-      { ttl: maxAge },
-    )
+    if (session && id) await dropSession(id)
+    // Laravel decides how long the sign-in lasts. The cookie ends together with the token.
+    const expires = auth.expires_at.getTime()
+    const maxAge = Math.max(0, Math.floor((expires - Date.now()) / 1000))
+    const fresh = await createSession(auth.token, expires)
     setCookie(event, key, fresh, { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge })
     return { user: auth.user, workspaces: auth.workspaces }
   }
   if (route === 'auth/logout' && id) {
-    await store.removeItem(id)
+    await dropSession(id)
     deleteCookie(event, key, { path: '/', secure })
     return { ok: true }
   }

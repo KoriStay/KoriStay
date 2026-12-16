@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 
 const marketing = 'http://127.0.0.1:4100'
@@ -305,6 +306,38 @@ test('login, opaque session, workspace switching and logout', async ({ page, req
   await page.getByRole('button', { name: 'Keluar' }).click()
   await expect(page.getByRole('button', { name: 'Masuk' })).toBeVisible()
 })
+
+for (const [remember, hours] of [
+  [false, 8],
+  [true, 30 * 24],
+] as const)
+  test('sign-in lasts ' + hours + ' hours and leaves nothing usable on disk', async ({ page }) => {
+    await page.goto(consoleUrl)
+    await page.getByLabel('Email').fill('staff@example.org')
+    await page.getByLabel('Kata sandi', { exact: true }).fill('demo-password')
+    const choice = page.getByRole('checkbox', { name: /Ingat saya/ })
+    await expect(choice).not.toBeChecked()
+    if (remember) await choice.check()
+    await page.getByRole('button', { name: 'Masuk' }).click()
+    await expect(page.getByText('Villa ubud')).toBeVisible()
+
+    const cookie = (await page.context().cookies()).find((c) => c.name === 'ks-local')!
+    expect(Math.abs(cookie.expires - Date.now() / 1000 - hours * 3600)).toBeLessThan(60)
+    const files = readdirSync('.data/sessions').map((name) => ({
+      name,
+      text: readFileSync('.data/sessions/' + name, 'utf8'),
+    }))
+    const stored = files.find(
+      ({ text }) => JSON.parse(text).expires > Date.now() + (hours - 1) * 3600000,
+    )
+    expect(stored).toBeTruthy()
+    expect(JSON.stringify(files)).not.toContain('TEST-ONLY-SERVER-TOKEN')
+    expect(JSON.stringify(files)).not.toContain(cookie.value)
+
+    await page.getByRole('button', { name: 'Keluar' }).click()
+    await expect(page.getByRole('button', { name: 'Masuk' })).toBeVisible()
+    expect(readdirSync('.data/sessions')).toHaveLength(files.length - 1)
+  })
 
 for (const width of [390, 1440])
   test('responsive layouts at ' + width, async ({ page }) => {

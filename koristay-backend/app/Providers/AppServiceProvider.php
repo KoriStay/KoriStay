@@ -78,7 +78,10 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+            // One console screen loads several lists at once, so signed-in accounts get more room than visitors.
+            return $request->user()
+                ? Limit::perMinute(300)->by('user|'.$request->user()->id)
+                : Limit::perMinute(60)->by('visitor|'.$request->ip());
         });
 
         RateLimiter::for('booking-lookup', function (Request $request) {

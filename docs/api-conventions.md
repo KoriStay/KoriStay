@@ -24,7 +24,7 @@ Gunakan JSON dan header `Accept: application/json`. Untuk akun yang sudah login,
 | Method dan path | Input atau akses | Hasil |
 |---|---|---|
 | POST `/api/auth/register` | `name`, `email`, `token` undangan, `password`, `password_confirmation` | 201, akun baru dan email verifikasi. Membership menunggu penerimaan |
-| POST `/api/auth/login` | `email`, `password`, `device_name` opsional | 200, token perangkat dan profil |
+| POST `/api/auth/login` | `email`, `password`, `device_name` dan `remember` opsional | 200, token perangkat, masa berlaku dan profil |
 | GET `/api/auth/me` | Bearer | 200, profil dan daftar workspace aktif tanpa token |
 | POST `/api/auth/logout` | Bearer | 200, mencabut token perangkat tersebut |
 | GET `/api/auth/email/verify/{ulid}/{hash}` | Buka URL bertanda tangan dari email dalam 60 menit | 200, email akun terverifikasi |
@@ -50,12 +50,15 @@ Respons `POST /api/auth/login` memakai field tingkat teratas untuk menjaga kompa
     "is_super_admin": false
   },
   "token": "<sanctum-token>",
+  "expires_at": "2026-12-16T18:00:00.000000Z",
   "workspaces": [
     {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABE", "name": "Bali Luxury", "slug": "bali-luxury", "is_owner": false},
     {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABF", "name": "Kori Villa", "slug": "kori-villa", "is_owner": true}
   ]
 }
 ```
+
+Token berlaku 8 jam, atau 30 hari bila `remember` bernilai true. Super admin selalu 8 jam. `expires_at` memuat waktu berakhirnya dan tidak diperpanjang oleh pemakaian.
 
 ### Memilih workspace
 
@@ -284,7 +287,7 @@ Gunakan Eloquent API Resource dengan field eksplisit dan pembungkus `data`. Untu
 | 422 | Input gagal validasi |
 | 429 | Batas request tercapai |
 
-Nuxt meneruskan IP pengunjung, jadi batas per IP berlaku untuk tiap pengunjung. Pertahankan batas awal 60 request API per menit per pengguna atau IP, dan 5 percobaan login per menit per kombinasi email dan IP. Hindari pesan yang mengungkap keberadaan data tenant lain.
+Nuxt meneruskan IP pengunjung, jadi batas per IP berlaku untuk tiap pengunjung. Batas request API adalah 300 per menit per akun yang login dan 60 per menit per IP tanpa login, dan 5 percobaan login per menit per kombinasi email dan IP. Hindari pesan yang mengungkap keberadaan data tenant lain.
 
 ## Administrasi tenant
 

@@ -10,6 +10,7 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -119,4 +120,43 @@ it('keeps workspace listing query count independent of membership count', functi
     $queries = collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'tenant_members'));
     DB::disableQueryLog();
     expect($queries)->toHaveCount(1);
+});
+
+it('keeps a sign-in for a working day, or a month when remembered', function (array $input, string $valid, string $over) {
+    $this->travelTo('2026-12-01 01:00:00');
+    $user = User::factory()->create();
+    $login = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password', ...$input])->assertOk();
+    $profile = fn () => $this->withToken($login->json('token'))->getJson('/api/auth/me');
+
+    expect($login->json('expires_at'))->toStartWith($over);
+    $this->travelTo($valid);
+    $profile()->assertOk();
+    $this->travelTo(Carbon::parse($over)->addMinute());
+    app('auth')->forgetGuards();
+    $profile()->assertUnauthorized();
+})->with([
+    'not remembered' => [[], '2026-12-01 08:59:00', '2026-12-01T09:00:00'],
+    'unticked' => [['remember' => false], '2026-12-01 08:59:00', '2026-12-01T09:00:00'],
+    'remembered' => [['remember' => true], '2026-12-31 00:59:00', '2026-12-31T01:00:00'],
+]);
+
+it('never remembers a platform administrator and rejects an invalid choice', function () {
+    $this->travelTo('2026-12-01 01:00:00');
+    $admin = User::factory()->create(['is_super_admin' => true]);
+    $login = ['email' => $admin->email, 'password' => 'password'];
+
+    expect($this->postJson('/api/auth/login', [...$login, 'remember' => true])->assertOk()->json('expires_at'))->toStartWith('2026-12-01T09:00:00');
+    $this->postJson('/api/auth/login', [...$login, 'remember' => 'selamanya'])->assertUnprocessable()->assertJsonValidationErrors('remember');
+});
+
+it('ends tokens issued before sign-ins expired and clears expired ones', function () {
+    $user = User::factory()->create();
+    $old = $user->createToken('lama')->plainTextToken;
+    $this->withToken($old)->getJson('/api/auth/me')->assertOk();
+
+    $this->travel(31)->days();
+    app('auth')->forgetGuards();
+    $this->withToken($old)->getJson('/api/auth/me')->assertUnauthorized();
+    $this->artisan('sanctum:prune-expired', ['--hours' => 0])->assertSuccessful();
+    expect($user->tokens()->count())->toBe(0);
 });

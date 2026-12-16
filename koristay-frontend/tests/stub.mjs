@@ -33,7 +33,13 @@ createServer(async (req, res) => {
     })
   if (path === '/api/public/bookings' && tenant === 'villa-live')
     return respond({ data: { booking_code: 'KS-DEMO', total_price: 100000 } })
-  if (path === '/api/auth/login') return respond({ ...profile, token: 'TEST-ONLY-SERVER-TOKEN' })
+  if (path === '/api/auth/login') {
+    let body = ''
+    for await (const chunk of req) body += chunk
+    const hours = JSON.parse(body || '{}').remember ? 30 * 24 : 8
+    const expires_at = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
+    return respond({ ...profile, token: 'TEST-ONLY-SERVER-TOKEN', expires_at })
+  }
   if (req.headers.authorization !== 'Bearer TEST-ONLY-SERVER-TOKEN') {
     res.statusCode = 401
     return respond({})

@@ -40,7 +40,7 @@ Route dikelompokkan di `routes/api.php`: `auth/*`, `admin/*` untuk super admin, 
 
 ## Frontend
 
-- Console menyimpan token Laravel di server Nitro dengan cookie sesi HttpOnly. Mutasi memeriksa origin dan sesi.
+- Console menyimpan token Laravel di server Nitro dengan cookie sesi HttpOnly. Kunci enkripsinya hanya ada di cookie, jadi isi penyimpanan saja tidak bisa dipakai masuk. Masa berlaku ditentukan Laravel: 8 jam, 30 hari dengan “Ingat saya”, dan selalu 8 jam untuk super admin. Mutasi memeriksa origin dan sesi.
 - Data yang terikat workspace dikosongkan saat workspace berganti.
 - Situs villa menentukan tenant dari host yang terdaftar di server. Host tak dikenal mendapat 404. Header `X-Tenant` dari pengunjung tidak diteruskan.
 - Halaman privat memakai `noindex` dan tidak masuk sitemap. Itu bukan pengganti autentikasi.
