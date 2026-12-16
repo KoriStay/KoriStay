@@ -113,7 +113,7 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
 
 Route::prefix('public')->middleware(['tenant.required'])->group(function () {
     Route::get('/units', ListPublishedUnits::class);
-    Route::post('/bookings', CreateBooking::class);
+    Route::post('/bookings', CreateBooking::class)->middleware('throttle:guest-booking');
     Route::post('/bookings/lookup', LookUpBooking::class)->middleware('throttle:booking-lookup');
 });
 

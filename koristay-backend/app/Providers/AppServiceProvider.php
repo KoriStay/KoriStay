@@ -10,6 +10,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\File;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Facades\Actions;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! App::isProduction());
+
+        // Guests choose their own name, which must not become a link in the owner's email.
+        Markdown::withSecuredEncoding();
 
         // `composer dev` also starts the Nuxt apps. The backend only serves the API, so its own Vite is left out.
         if (File::isDirectory(base_path('../koristay-frontend'))) {
@@ -78,6 +83,15 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('booking-lookup', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
+        });
+
+        // Each booking emails an unverified address. Guests share the villa site's IP, so count bookings per address.
+        // Rejected dates do not count, because guests may need several tries.
+        RateLimiter::for('guest-booking', function (Request $request) {
+            $email = $request->input('guest_email');
+
+            return Limit::perHour(5)->by(is_string($email) ? Str::lower(trim($email)) : '')
+                ->after(fn (Response $response) => $response->isSuccessful());
         });
 
         RateLimiter::for('login', function (Request $request) {

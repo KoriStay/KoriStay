@@ -33,11 +33,19 @@ class Booking extends Model
      */
     public const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+    /**
+     * Languages a guest can book in. Emails to the guest use it.
+     */
+    public const LOCALES = ['id', 'en'];
+
+    protected $attributes = ['locale' => 'id'];
+
     protected $fillable = [
         'unit_id',
         'guest_name',
         'guest_email',
         'guest_phone',
+        'locale',
         'guests',
         'check_in',
         'check_out',

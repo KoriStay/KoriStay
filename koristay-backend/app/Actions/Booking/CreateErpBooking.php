@@ -4,9 +4,11 @@ namespace App\Actions\Booking;
 
 use App\Enums\BookingSource;
 use App\Http\Resources\BookingResource;
+use App\Models\Booking;
 use App\Support\PropertyVisibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -30,6 +32,7 @@ class CreateErpBooking
             'guest_name' => ['required', 'string', 'max:255'],
             'guest_email' => ['required', 'email', 'max:255'],
             'guest_phone' => ['nullable', 'string', 'max:30'],
+            'locale' => ['sometimes', 'required', Rule::in(Booking::LOCALES)],
         ];
     }
 

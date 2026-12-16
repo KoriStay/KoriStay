@@ -61,6 +61,7 @@ const form = reactive<BookingDraft>({
   guest_name: '',
   guest_email: '',
   guest_phone: '',
+  locale: 'id',
 })
 const capacity = computed(
   () => options.value.find((unit) => unit.id === Number(form.unit_id))?.max_guests,
@@ -77,6 +78,7 @@ function edit(date = '') {
     guest_name: '',
     guest_email: '',
     guest_phone: '',
+    locale: 'id',
   })
   options.value = []
   return begin('form', 'Tambah reservasi', undefined, async (signal) => {
@@ -215,6 +217,16 @@ function save() {
       /></label>
       <label
         >Telepon tamu<input v-model="form.guest_phone" name="guest_phone" type="tel" maxlength="30"
+      /></label>
+      <label
+        >Bahasa tamu<SelectField
+          v-model="form.locale"
+          :options="[
+            { value: 'id', label: 'Indonesia' },
+            { value: 'en', label: 'English' },
+          ]"
+          name="locale"
+          required
       /></label>
       <p>Ketersediaan dan total harga diperiksa saat reservasi dibuat.</p>
     </template>

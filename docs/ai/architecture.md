@@ -51,6 +51,7 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 - Properti, penugasan staf ke properti, pembatasan unit dan booking per properti.
 - Activity log append-only dengan pembatasan baca per tenant dan properti.
 - Unit dan booking dari tahap sebelum Phase 1. Endpoint ini masih memakai ID numerik.
+- Email ke owner dan tamu untuk booking dari website villa. Lihat [kontrak API](../api-conventions.md#email-booking).
 
 ### Fondasi frontend di main (906e8c3)
 

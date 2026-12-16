@@ -22,7 +22,7 @@ export function useVillaBooking(
     try {
       receipt.value = await $fetch<BookingReceipt>('/api/bookings', {
         method: 'POST',
-        body: { ...form, unit_id: unit.id },
+        body: { ...form, unit_id: unit.id, locale: t('id', 'en') },
         retry: 0,
       })
     } catch (err) {

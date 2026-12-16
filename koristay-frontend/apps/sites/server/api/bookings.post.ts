@@ -7,13 +7,13 @@ export default defineEventHandler(async (event) => {
   ) {
     throw createError({ statusCode: 403 })
   }
-  const { unit_id, check_in, check_out, guest_name, guest_email, guests } = await readBody(event)
+  const { unit_id, check_in, check_out, guest_name, guest_email, guests, locale } = await readBody(event)
   return $fetch<{ data: { booking_code: string; total_price: number } }>('/public/bookings', {
     baseURL: useRuntimeConfig(event).apiBase,
     method: 'POST',
     retry: 0,
     headers: { 'X-Tenant': site.tenant, Accept: 'application/json' },
-    body: { unit_id, check_in, check_out, guest_name, guest_email, guests },
+    body: { unit_id, check_in, check_out, guest_name, guest_email, guests, locale },
   })
     .then(({ data }) => ({ code: data.booking_code, total: data.total_price }))
     .catch((error) => {

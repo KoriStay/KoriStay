@@ -14,6 +14,7 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
       guest_name: 'Tamu Test',
       guest_email: 'tamu@example.org',
       guests: 2,
+      locale: 'en',
       check_in: '2035-02-01',
       check_out: '2035-02-03',
     },
@@ -67,6 +68,7 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
   await dialog.getByLabel('Email tamu').fill('ayu@example.org')
   await dialog.getByLabel('Check-in').fill('2035-03-01')
   await dialog.getByLabel('Check-out').fill('2035-03-03')
+  await pick(dialog.getByRole('combobox', { name: 'Bahasa tamu' }), 'English')
   await dialog.getByRole('button', { name: 'Simpan' }).click()
   await expect(page.locator('article').filter({ hasText: 'Ayu Lestari' })).toContainText(
     'Ocean Pool Villa',
@@ -83,6 +85,12 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
     expect.objectContaining({ guest_name: 'Ayu Lestari', unit_name: 'Ocean Pool Villa' }),
   ])
   expect(calendar.data[0]).not.toHaveProperty('guest_email')
+  const languages = await page.evaluate(async () => {
+    const response = await fetch('/api/erp/bookings', { headers: { 'X-Tenant': 'kori-canggu' } })
+    const { data } = (await response.json()) as { data: { guest_name: string; locale: string }[] }
+    return Object.fromEntries(data.map((row) => [row.guest_name, row.locale]))
+  })
+  expect(languages).toEqual({ 'Tamu Test': 'en', 'Ayu Lestari': 'en' })
   if (process.env.KS_CAPTURE) {
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 840 })

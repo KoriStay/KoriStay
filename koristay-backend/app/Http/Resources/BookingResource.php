@@ -20,6 +20,7 @@ class BookingResource extends PublicBookingResource
         return [
             ...parent::toArray($request),
             'unit_name' => $this->unit->name,
+            'locale' => $this->locale,
             'property_id' => $this->unit->property?->ulid,
             'id' => $this->id,
             'source' => $this->source->value,

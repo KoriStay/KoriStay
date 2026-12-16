@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('guest_name');
             $table->string('guest_email');
             $table->string('guest_phone')->nullable();
+            $table->enum('locale', ['id', 'en'])->default('id');
             $table->unsignedSmallInteger('guests');
             $table->date('check_in');
             $table->date('check_out');

@@ -106,7 +106,7 @@ Simpan `tenant_id`, `tenant_member_id` dan `property_id`. Pasangan `(tenant_memb
 
 ### Relasi unit dan booking
 
-`units.property_id` bersifat nullable. Indeks dan foreign key komposit `(tenant_id, property_id)` mengacu pada `properties(tenant_id, id)`. Booking mengikuti properti melalui relasi unit. Unit yang belum memiliki lokasi hanya tersedia bagi cakupan `all` di ERP. Struktur ini berada dalam migration awal `create_units_table`.
+`units.property_id` bersifat nullable. Indeks dan foreign key komposit `(tenant_id, property_id)` mengacu pada `properties(tenant_id, id)`. Booking mengikuti properti melalui relasi unit. Unit yang belum memiliki lokasi hanya tersedia bagi cakupan `all` di ERP. Struktur ini berada dalam migration awal `create_units_table`. `bookings.locale` menyimpan bahasa tamu, `id` (default) atau `en`, dan ditegakkan CHECK.
 
 ### roles dan tabel Spatie
 

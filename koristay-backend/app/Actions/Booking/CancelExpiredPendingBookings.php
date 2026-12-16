@@ -23,7 +23,7 @@ class CancelExpiredPendingBookings
     public string $commandDescription = 'Cancel pending bookings whose hold has expired';
 
     /**
-     * Cancels expired pending bookings and expires their unpaid payments, of one unit or of all.
+     * Cancels expired pending bookings, expires their unpaid payments and tells the guests, of one unit or of all.
      * Runs from the scheduler without a tenant, so it reads every tenant on purpose.
      *
      * @return int number of cancelled bookings
@@ -37,7 +37,7 @@ class CancelExpiredPendingBookings
                 ->when($unit, fn ($query) => $query->where('unit_id', $unit->id))
                 ->lockForUpdate()
                 ->with(['unit' => fn ($q) => $q->withoutGlobalScope(TenantScope::class)->select('id', 'property_id')])
-                ->get(['id', 'tenant_id', 'unit_id']);
+                ->get();
             $bookingIds = $expired->pluck('id');
 
             if ($bookingIds->isEmpty()) {
@@ -62,9 +62,12 @@ class CancelExpiredPendingBookings
                 ])->all());
             }
 
-            return Booking::withoutGlobalScope(TenantScope::class)
+            $cancelled = Booking::withoutGlobalScope(TenantScope::class)
                 ->whereIn('id', $bookingIds)
                 ->update(['status' => BookingStatus::CANCELLED]);
+            NotifyBookings::run($expired->each(fn (Booking $booking) => $booking->status = BookingStatus::CANCELLED));
+
+            return $cancelled;
         });
     }
 

@@ -36,6 +36,9 @@ class ChangeBookingStatus
 
             ActivityLog::record('booking.status_changed', request()->user(), $booking, $booking->tenant_id,
                 $booking->unit->property_id, ['status' => $previous->value], ['status' => $to->value]);
+            if (in_array($to, [BookingStatus::CONFIRMED, BookingStatus::CANCELLED], true)) {
+                NotifyBookings::run($booking->newCollection([$booking]));
+            }
 
             return $booking;
         });

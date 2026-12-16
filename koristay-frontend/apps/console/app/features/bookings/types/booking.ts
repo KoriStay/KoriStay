@@ -1,4 +1,5 @@
 export type BookingStatus = 'pending' | 'confirmed' | 'checked_in' | 'completed' | 'cancelled'
+export type BookingLocale = 'id' | 'en'
 export type BookingTransition = 'confirm' | 'check-in' | 'complete' | 'cancel'
 export interface Booking {
   id: number
@@ -14,6 +15,7 @@ export interface Booking {
   guest_name: string
   guest_email: string
   guest_phone: string | null
+  locale: BookingLocale
   total_price: number
 }
 export type CalendarBooking = Pick<
@@ -37,4 +39,5 @@ export interface BookingInput {
   guest_name: string
   guest_email: string
   guest_phone: string
+  locale: BookingLocale
 }

@@ -45,6 +45,7 @@ class CreateBooking
             'guest_name' => ['required', 'string', 'max:255'],
             'guest_email' => ['required', 'email', 'max:255'],
             'guest_phone' => ['nullable', 'string', 'max:30'],
+            'locale' => ['sometimes', 'required', Rule::in(Booking::LOCALES)],
         ];
     }
 
@@ -52,7 +53,7 @@ class CreateBooking
      * Prices the stay on the server and frees the unit from expired pending holds first.
      * erp_manual bookings start confirmed, every other source starts pending.
      *
-     * @param  array{check_in: string, check_out: string, guests: int, guest_name: string, guest_email: string, guest_phone?: ?string}  $details
+     * @param  array{check_in: string, check_out: string, guests: int, guest_name: string, guest_email: string, guest_phone?: ?string, locale?: string}  $details
      *
      * @throws BookingDatesUnavailableException
      */
@@ -80,6 +81,7 @@ class CreateBooking
 
             ActivityLog::record('booking.created', $source === BookingSource::ERP_MANUAL ? request()->user() : null,
                 $booking, $unit->tenant_id, $unit->property_id ?? null, new: ['status' => $booking->status->value, 'source' => $source->value]);
+            NotifyBookings::run($booking->newCollection([$booking]));
 
             return $booking;
         });

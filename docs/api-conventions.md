@@ -226,9 +226,23 @@ Kirim `{"property_id":"01JQ8K9Z7V4M2T6W3N5X8Y1ABC"}` ke `PUT /api/erp/units/{uni
 
 Resource ERP unit dan booking memuat `property_id` berupa ULID atau null. Kedua daftar menerima `filter[property_id]`. Staf `selected` tidak melihat unit tanpa lokasi atau booking unit tersebut. Detail dan perubahan status di luar cakupan menghasilkan `404`. Pembuatan booking untuk unit yang tidak tersedia menghasilkan `422` pada `unit_id`. Booking publik memvalidasi tanggal check-in menurut zona waktu properti, dengan `Asia/Makassar` sebagai nilai cadangan bagi unit tanpa lokasi.
 
+### Email booking
+
+Hanya booking dari website villa yang mengirim email. Booking yang dicatat staf lewat ERP tidak mengirim apa pun.
+
+| Kejadian | Penerima |
+|---|---|
+| `POST /api/public/bookings` berhasil | Tamu dan owner aktif. Email owner memuat batas waktu konfirmasi menurut zona waktu properti |
+| Booking dikonfirmasi | Tamu |
+| Booking dibatalkan staf atau batal otomatis setelah 60 menit | Tamu |
+
+Email tamu memakai bahasa booking. Kirim `locale` bernilai `id` atau `en` saat membuat booking publik maupun ERP. Tanpa nilai, booking memakai `id`. Website villa mengirim bahasa halaman, staf memilihnya di formulir ERP. Balasan tamu menuju email properti, atau email tenant bila properti tidak memilikinya. Pengiriman memerlukan queue worker dan pembatalan otomatis memerlukan scheduler. Isi `FRONTEND_URL` agar email owner memiliki tombol ke console.
+
+Setiap alamat email tamu dapat dipakai untuk 5 booking publik per jam. Permintaan yang ditolak tidak dihitung. Selebihnya menghasilkan `429`.
+
 ### Filter booking
 
-Booking ERP juga memuat `unit_name`. `GET /api/erp/bookings` menerima filter berikut, yang dapat digabung.
+Booking ERP juga memuat `unit_name` dan `locale`. `GET /api/erp/bookings` menerima filter berikut, yang dapat digabung.
 
 | Filter | Hasil |
 |---|---|
