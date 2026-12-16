@@ -13,13 +13,21 @@ backend=koristay-backend/.claude/skills
 count=0
 fail() { echo "$*" >&2; exit 1; }
 
+# Git Bash copies on "ln -s", so use a junction there.
+link() {
+  case "$(uname -s)" in
+    MINGW*|MSYS*) cmd //c mklink //J "$(cygpath -wa "$2")" "$(cygpath -wa "$1")" >/dev/null ;;
+    *) ln -srT "$1" "$2" ;;
+  esac
+}
+
 connect() {
   local src=$1 dst=$2
   [[ -f "$src/SKILL.md" ]] || fail "Missing source: $src/SKILL.md"
   git check-ignore -q "$dst" || fail "Local destination must be ignored: $dst"
   if [[ "$mode" == --link && ! -e "$dst" && ! -L "$dst" ]]; then
     mkdir -p "$(dirname "$dst")"
-    ln -srT "$src" "$dst"
+    link "$src" "$dst"
   fi
   [[ "$src/SKILL.md" -ef "$dst/SKILL.md" ]] || fail "Missing or conflicting link: $dst -> $src"
   count=$((count+1))

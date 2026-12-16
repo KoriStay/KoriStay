@@ -14,7 +14,7 @@ Satu sumber aturan untuk Codex, Claude Code dan Gemini CLI. Aturan ditulis sekal
 
 Panduan folder area dimuat saat alat bekerja di folder tersebut. Bila belum termuat, buka sendiri `koristay-backend/AGENTS.md` atau `koristay-frontend/AGENTS.md` sebelum mengubah file di sana.
 
-`koristay-backend/CLAUDE.md` dan skill framework di `koristay-backend/.claude/skills/` dihasilkan Laravel Boost. Periksa `koristay-backend/boost.json` sebelum menjalankan `php artisan boost:update`. Konfigurasi saat ini hanya memilih Claude Code. Periksa juga `koristay-backend/AGENTS.md` untuk Codex dan Gemini ketika memperbarui Boost. Jangan menyunting blok hasil generator secara manual.
+`koristay-backend/CLAUDE.md` dan skill framework di `koristay-backend/.claude/skills/` dihasilkan Laravel Boost. Periksa `koristay-backend/boost.json` sebelum menjalankan `php artisan boost:update`. Konfigurasi saat ini hanya memilih Claude Code. Tanpa `CLAUDE.md`, perintah itu menulis ke `koristay-backend/AGENTS.md` dan mencantumkan versi PHP mesin lokal. Periksa `git diff` sesudahnya, karena proyek dan CI memakai PHP 8.4. Periksa juga `koristay-backend/AGENTS.md` untuk Codex dan Gemini ketika memperbarui Boost. Jangan menyunting blok hasil generator secara manual.
 
 ## Skill
 
@@ -33,12 +33,14 @@ Skill lokal yang tidak di-track dapat tersedia di `.claude/skills/` dan `korista
 
 ## Menyiapkan skill lokal
 
-Jalankan dari root checkout di WSL atau Linux dengan Git dan GNU coreutils. Perintah pertama membuat tautan yang belum ada. Perintah kedua memeriksa tautan tanpa mengubah file.
+Jalankan dari root checkout di WSL, Linux atau Git Bash di Windows. Di Windows skrip memakai junction. Perintah pertama membuat tautan yang belum ada. Perintah kedua memeriksa tautan tanpa mengubah file.
 
 ```sh
 bash scripts/agent-skills.sh --link
 bash scripts/agent-skills.sh
 ```
+
+Dengan `.private`, jalankan `bash .private/sync.sh push` sekali setelah clone. Perintah itu memasang `CLAUDE.md`, skill privat dan semua tautan. Dari PowerShell gunakan `& "C:\Program Files\Git\bin\bash.exe" .private/sync.sh push`, karena `bash` bisa membuka WSL.
 
 Lima skill frontend di `.agents/skills/` tersedia setelah clone. Skrip menautkannya ke `.claude/skills/`. Jika skill privat atau Boost sudah ada, skrip menautkannya ke `.agents/skills/` agar bisa dibaca dari root. Semua tautan lokal diabaikan Git. Jika ada konflik, periksa sumber dan tujuan sebelum menyelesaikannya. Skrip tidak mengganti file yang sudah ada.
 
@@ -56,7 +58,7 @@ Rujukan resmi untuk [skill Codex](https://developers.openai.com/codex/skills/), 
 ## Melanjutkan sesi
 
 1. Baca permintaan terakhir pengguna. Usulan agen sebelumnya belum tentu disetujui.
-2. Jalankan `git status -sb` dan `git log --oneline -5`. Periksa perubahan lokal, termasuk file baru yang belum di-track.
+2. Ikuti [Mulai dari sini](../../AGENTS.md#mulai-dari-sini), termasuk keputusan di `.private`.
 3. Baca [status](architecture.md) untuk membedakan yang sudah berjalan, yang masih demo dan yang baru rencana.
 4. Buka panduan area dan skill sesuai tugas.
 5. Sebelum melaporkan selesai, jalankan pemeriksaan di [standar coding](coding-standards.md) dan sebutkan mana yang benar-benar dijalankan.
