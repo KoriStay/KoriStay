@@ -39,6 +39,7 @@ use App\Actions\Property\AssignUnitProperty;
 use App\Actions\Property\ListProperties;
 use App\Actions\Property\ManageProperty;
 use App\Actions\Property\ManagePropertyAssignments;
+use App\Actions\Tenancy\ManageWorkspaceSettings;
 use App\Actions\Unit\ListPublishedUnits;
 use App\Actions\Unit\ListUnits;
 use App\Actions\Unit\ManageUnit;
@@ -66,6 +67,8 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::get('/activity-logs', ReadActivityLogs::class)->middleware('permission:activity-logs.view')->name('erp.activity-logs.index');
     Route::get('/activity-logs/{activity}', ReadActivityLogs::class)->whereUlid('activity')->middleware('permission:activity-logs.view')->name('erp.activity-logs.show');
     Route::get('/workspace', GetCurrentWorkspace::class)->name('erp.workspace');
+    Route::get('/settings', ManageWorkspaceSettings::class)->middleware('permission:settings.view');
+    Route::patch('/settings', ManageWorkspaceSettings::class)->middleware('permission:settings.update');
     Route::get('/dashboard', ShowDashboard::class)->middleware('permission:dashboard.view')->name('erp.dashboard');
     Route::get('/permissions', ListPermissions::class)->middleware('permission:roles.view');
     Route::get('/roles', ListRoles::class)->middleware('permission:roles.view');

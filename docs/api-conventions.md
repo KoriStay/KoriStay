@@ -131,6 +131,15 @@ Semua angka mengikuti cakupan properti pengguna. `properties`, `units` dan `book
 
 Pendapatan belum tersedia karena periode dan perlakuan pembatalan belum diputuskan.
 
+## Pengaturan workspace
+
+| Method dan path | Izin | Hasil |
+|---|---|---|
+| `GET /api/erp/settings` | `settings.view` | Profil bisnis |
+| `PATCH /api/erp/settings` | `settings.update` | Ubah sebagian profil |
+
+`data` memuat `id`, `name`, `slug`, `email`, `phone`, `country_code`, `currency_code`, `timezone` dan `locale`. Yang dapat diubah hanya `name`, `email` dan `phone`. `email` dan `phone` menerima null. Field lain menghasilkan `422` dan tetap dikelola super admin. Profil berlaku untuk semua properti, jadi staf memerlukan cakupan `all` untuk mengubahnya. Tanpa itu hasilnya `403`. Log mencatat `tenant.updated` tanpa isi email dan telepon.
+
 ## Request properti
 
 ```http
