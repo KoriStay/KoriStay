@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { marketingLocalePaths } from '~/features/localization/data/routes'
 import MarketingHeader from '~/components/shell/MarketingHeader.vue'
 import MarketingFooter from '~/components/shell/MarketingFooter.vue'
 import { faqPaths } from '~/features/faq/data/faqPaths'
@@ -17,11 +18,13 @@ useHead({
   })),
 })
 const route = useRoute()
-const en = computed(() => route.path.startsWith('/en/'))
+const en = computed(() => route.path === '/en' || route.path.startsWith('/en/'))
 // Merge after the SEO module's default HTML language at the same priority.
 useHead({ htmlAttrs: { lang: () => (en.value ? 'en' : 'id') } }, { tagPriority: 'low' })
-const home = computed(() => route.path === '/')
+const home = computed(() => ['/', '/en', '/en/'].includes(route.path))
+const languagePaths = computed(() => marketingLocalePaths(route.path))
 const links = computed(() => [
+  { label: en.value ? 'Home' : 'Beranda', id: 'beranda', href: en.value ? '/en' : '/' },
   { label: en.value ? 'Features' : 'Fitur', id: 'fitur', href: en.value ? '/en/features' : '/fitur' },
   {
     label: en.value ? 'How it works' : 'Cara kerja',
@@ -45,7 +48,7 @@ useSchemaOrg([defineOrganization({ name: 'KoriStay', logo: '/mark.svg' })])
 <template>
   <div class="marketing" :class="{ interior: !home }">
     <a class="skip" href="#main-content">{{ en ? 'Skip to content' : 'Langsung ke konten' }}</a>
-    <MarketingHeader :links="links" :home="home" :en="en" />
+    <MarketingHeader :links="links" :home="home" :en="en" :language-paths="languagePaths" />
     <main id="main-content" tabindex="-1"><slot /></main>
     <MarketingFooter :links="links" :en="en" />
   </div>

@@ -1,35 +1,46 @@
 <script setup lang="ts">
+import { useMarketingLocale } from '~/features/localization/composables/useMarketingLocale'
 import { guidePaths } from '~/features/guide/data/guide'
 import { ArrowUpRight, MailOpen, Users, KeyRound } from '@lucide/vue'
+const { lang, t } = useMarketingLocale()
 
 const { consoleUrl } = useRuntimeConfig().public
 const steps = [
   {
-    title: 'Terima undangan',
-    text: 'Buka tautan di email dan masuk dengan akun yang diundang sebagai pemilik villa.',
+    title: t('Terima undangan', 'Accept an invitation'),
+    text: t(
+      'Buka tautan di email dan masuk dengan akun yang diundang sebagai pemilik villa.',
+      'Open the email link and sign in with the account invited as the villa owner.',
+    ),
     photo: 'pool',
-    alt: 'Villa dua lantai dengan kolam renang pribadi',
+    alt: t('Villa dua lantai dengan kolam renang pribadi', 'Two-storey villa with a private pool'),
     icon: MailOpen,
-    status: 'Undangan diterima',
-    detail: 'Villa Nusa · Pemilik',
+    status: t('Undangan diterima', 'Invitation accepted'),
+    detail: t('Villa Nusa · Pemilik', 'Villa Nusa · Owner'),
   },
   {
-    title: 'Siapkan villa dan tim',
-    text: 'Tambahkan properti, kaitkan unit yang tersedia, lalu undang staf sesuai peran dan lokasi kerja.',
+    title: t('Siapkan villa dan tim', 'Set up your villa and team'),
+    text: t(
+      'Tambahkan properti, kaitkan unit yang tersedia, lalu undang staf sesuai peran dan lokasi kerja.',
+      'Add properties, link available units and invite staff with the right roles and locations.',
+    ),
     photo: 'suite',
-    alt: 'Kamar villa yang sudah disiapkan untuk tamu',
+    alt: t('Kamar villa yang sudah disiapkan untuk tamu', 'Villa bedroom ready for guests'),
     icon: Users,
-    status: 'Akses staf diberikan',
+    status: t('Akses staf diberikan', 'Staff access granted'),
     detail: 'Maya Sari · Housekeeping',
   },
   {
-    title: 'Sambut tamu',
-    text: 'Periksa tanggal reservasi dan unit yang dipesan. Saat tamu tiba, catat check-in.',
+    title: t('Sambut tamu', 'Welcome your guests'),
+    text: t(
+      'Periksa tanggal reservasi dan unit yang dipesan. Saat tamu tiba, catat check-in.',
+      'Review reservation dates and booked units, then record check-in when guests arrive.',
+    ),
     photo: 'ocean',
-    alt: 'Kamar villa dengan teras menghadap laut',
+    alt: t('Kamar villa dengan teras menghadap laut', 'Villa bedroom with a terrace facing the ocean'),
     icon: KeyRound,
-    status: 'Check-in berhasil',
-    detail: 'Bima · Villa Pantai · 2 malam',
+    status: t('Check-in berhasil', 'Check-in recorded'),
+    detail: t('Bima · Villa Pantai · 2 malam', 'Bima · Beach Villa · 2 nights'),
   },
 ]
 const current = ref(0)
@@ -44,8 +55,10 @@ const selected = computed(() => steps[current.value]!)
 <template>
   <section class="process" aria-labelledby="process-title">
     <div class="intro">
-      <div class="ks-eyebrow">Cara kerja</div>
-      <h2 id="process-title" class="ks-title">Dari undangan sampai check-in.</h2>
+      <div class="ks-eyebrow">{{ t('Cara kerja', 'How it works') }}</div>
+      <h2 id="process-title" class="ks-title">
+        {{ t('Dari undangan sampai check-in.', 'From invitation to check-in.') }}
+      </h2>
     </div>
     <div id="step-preview" class="scene">
       <template v-for="(step, index) in steps" :key="step.photo">
@@ -60,7 +73,7 @@ const selected = computed(() => steps[current.value]!)
           loading="lazy"
         />
       </template>
-      <span class="tag">Contoh alur</span>
+      <span class="tag">{{ t('Contoh alur', 'Example workflow') }}</span>
       <div class="notice" aria-live="polite" aria-atomic="true">
         <span class="icon"><component :is="selected.icon" :size="21" :stroke-width="1.7" /></span>
         <div>
@@ -85,8 +98,12 @@ const selected = computed(() => steps[current.value]!)
         </li>
       </ol>
       <div class="links">
-        <a :href="guidePaths.id">Baca panduan lengkap <ArrowUpRight :size="18" /></a>
-        <a :href="consoleUrl">Masuk ke workspace <ArrowUpRight :size="18" /></a>
+        <a :href="guidePaths[lang]"
+          >{{ t('Baca panduan lengkap', 'Read the full guide') }} <ArrowUpRight :size="18"
+        /></a>
+        <a :href="consoleUrl"
+          >{{ t('Masuk ke workspace', 'Open your workspace') }} <ArrowUpRight :size="18"
+        /></a>
       </div>
     </div>
   </section>

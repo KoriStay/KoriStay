@@ -11,6 +11,7 @@ export default defineNuxtConfig({
     compressPublicAssets: true,
     prerender: {
       routes: [
+        '/en',
         ...featureRoutes,
         ...Object.values(guidePaths),
         ...Object.values(pricingPaths),

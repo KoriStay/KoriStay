@@ -33,7 +33,7 @@ const payments = [
   <footer>
     <div class="columns">
       <div class="brand">
-        <a href="/" aria-label="KoriStay"><KoriBrand /></a>
+        <a :href="en ? '/en' : '/'" aria-label="KoriStay"><KoriBrand /></a>
         <p>
           {{
             en

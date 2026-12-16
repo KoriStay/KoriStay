@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import type { AuthFlow } from '../composables/useAuthFlow'
+const { marketingUrl } = useRuntimeConfig().public
 const props = defineProps<{ flow: AuthFlow }>()
 const { account, busy, note, warning, inviteDialog, send } = props.flow
 </script>
 
 <template>
   <main v-if="account" class="pending">
-    <div class="wordmark"><KoriBrand /></div>
+    <div class="wordmark">
+      <a :href="marketingUrl" aria-label="Beranda KoriStay"><KoriBrand /></a>
+    </div>
+    <a class="back-home" :href="marketingUrl">← Kembali ke beranda</a>
     <h1>Halo, {{ account.user.name }}</h1>
     <template v-if="!account.user.email_verified">
       <p>Verifikasi email sebelum membuka workspace.</p>
@@ -47,5 +51,17 @@ p {
 }
 p[role='alert'] {
   color: #9f2828;
+}
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 500;
+}
+.back-home:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 </style>

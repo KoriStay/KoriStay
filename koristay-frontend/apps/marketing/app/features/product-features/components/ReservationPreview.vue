@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { useMarketingLocale } from '~/features/localization/composables/useMarketingLocale'
+const { t } = useMarketingLocale()
 const units = [
-  { name: 'Villa Kolam', photo: 'pool' },
-  { name: 'Suite Taman', photo: 'suite' },
-  { name: 'Villa Pantai', photo: 'ocean' },
+  { name: t('Villa Kolam', 'Pool Villa'), photo: 'pool' },
+  { name: t('Suite Taman', 'Garden Suite'), photo: 'suite' },
+  { name: t('Villa Pantai', 'Beach Villa'), photo: 'ocean' },
 ]
 const firstDay = 14
-const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum']
+const days = [t('Sen', 'Mon'), t('Sel', 'Tue'), t('Rab', 'Wed'), t('Kam', 'Thu'), t('Jum', 'Fri')]
 const stays = [
   { guest: 'Alya Putri', unit: 0, arrival: 14, nights: 3, guests: 2 },
   { guest: 'Dimas', unit: 0, arrival: 17, nights: 2, guests: 4 },
@@ -19,11 +21,11 @@ const selected = ref(stays[0]!)
 <template>
   <div class="calendar">
     <div class="heading">
-      <h3>Jadwal reservasi</h3>
-      <span>Desember 2026</span>
+      <h3>{{ t('Jadwal reservasi', 'Reservation calendar') }}</h3>
+      <span>{{ t('Desember 2026', 'December 2026') }}</span>
     </div>
-    <div class="schedule" role="group" aria-label="Pilih reservasi">
-      <span class="label">Unit villa</span>
+    <div class="schedule" role="group" :aria-label="t('Pilih reservasi', 'Choose a reservation')">
+      <span class="label">{{ t('Unit villa', 'Villa units') }}</span>
       <span v-for="(day, i) in days" :key="day" class="day"
         >{{ day }}<b>{{ firstDay + i }}</b></span
       >
@@ -57,12 +59,13 @@ const selected = ref(stays[0]!)
     <div class="detail" aria-live="polite">
       <div>
         <strong>{{ selected.guest }}</strong><span
-          >{{ units[selected.unit]!.name }} · {{ selected.guests }} tamu</span
+          >{{ units[selected.unit]!.name }} · {{ selected.guests }} {{ t('tamu', 'guests') }}</span
         >
       </div>
       <div>
-        <strong>{{ selected.arrival }}–{{ selected.arrival + selected.nights }} Des</strong
-        ><span>{{ selected.nights }} malam</span>
+        <strong
+          >{{ selected.arrival }}–{{ selected.arrival + selected.nights }} {{ t('Des', 'Dec') }}</strong
+        ><span>{{ selected.nights }} {{ t('malam', 'nights') }}</span>
       </div>
     </div>
   </div>

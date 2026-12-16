@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { statusLabels } from '~/shared/utils/format'
+import SelectField from '~/components/ui/atoms/SelectField.vue'
 import { zones, propertyTypes } from '../data/options'
 import type { PropertyInput } from '../types/property'
 const form = defineModel<PropertyInput>({ required: true })
@@ -8,11 +10,13 @@ const form = defineModel<PropertyInput>({ required: true })
   <label>Nama<input v-model="form.name" name="name" required /></label>
   <label>Slug<input v-model="form.slug" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
   <label
-    >Zona waktu<select v-model="form.timezone" name="timezone" required>
-      <option value="">Pilih zona waktu</option>
-      <option v-for="[value, label] in zones" :key="value" :value="value">{{ label }}</option>
-    </select></label
-  >
+    >Zona waktu<SelectField
+      v-model="form.timezone"
+      :options="zones.map(([value, label]) => ({ value, label }))"
+      placeholder="Pilih zona waktu"
+      name="timezone"
+      required
+  /></label>
   <label>Kabupaten atau kota<input v-model="form.city" name="city" maxlength="100" /></label>
   <label>Provinsi<input v-model="form.province" name="province" maxlength="100" /></label>
   <label>Alamat<input v-model="form.address" name="address" /></label>
@@ -21,17 +25,24 @@ const form = defineModel<PropertyInput>({ required: true })
   <label>Check-out<input v-model="form.check_out_time" type="time" name="check_out_time" /></label>
   <label>Kode<input v-model="form.code" name="code" required /></label>
   <label
-    >Tipe<select v-model="form.type" name="type">
-      <option v-for="type in propertyTypes" :key="type">{{ type }}</option>
-    </select></label
-  >
+    >Tipe<SelectField
+      v-model="form.type"
+      :options="propertyTypes.map((value) => ({ value, label: value.replace('_', ' ') }))"
+      placeholder="Pilih tipe"
+      name="type"
+  /></label>
   <label
-    >Status<select v-model="form.status" name="status">
-      <option>draft</option>
-      <option>active</option>
-      <option>inactive</option>
-    </select></label
-  >
+    >Status<SelectField
+      v-model="form.status"
+      :options="
+        (['draft', 'active', 'inactive'] as const).map((value) => ({
+          value,
+          label: statusLabels[value] || value,
+        }))
+      "
+      placeholder="Pilih status"
+      name="status"
+  /></label>
   <label>Email kontak<input v-model="form.email" name="email" type="email" /></label>
   <label>Telepon<input v-model="form.phone" name="phone" /></label>
   <label class="stretch"

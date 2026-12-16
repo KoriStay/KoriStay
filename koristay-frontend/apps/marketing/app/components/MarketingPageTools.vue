@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, Globe2 } from '@lucide/vue'
+import { ChevronRight } from '@lucide/vue'
 const {
   lang,
   paths,
@@ -17,7 +17,6 @@ const {
   photo: string
   crumbs: { name: string; item: string }[]
 }>()
-const other = lang === 'en' ? 'id' : 'en'
 const base = useSiteConfig().url!
 const absolute = (path: string) => new URL(path, base).href
 const image = absolute('/images/' + photo + '.webp')
@@ -66,15 +65,11 @@ useSchemaOrg([
         <span v-else aria-current="page">{{ crumb.name }}</span>
       </template>
     </nav>
-    <a class="language" :href="paths[other]" :hreflang="other" :lang="other"
-      ><Globe2 :size="16" />{{ other.toUpperCase() }}</a
-    >
   </div>
 </template>
 <style scoped>
 .tools,
-nav,
-.language {
+nav {
   display: flex;
   align-items: center;
   gap: var(--ks-space);
@@ -92,8 +87,7 @@ a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-nav span,
-.language {
+nav span {
   color: var(--green);
   font-weight: 500;
 }

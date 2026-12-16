@@ -49,8 +49,7 @@ function fields(row: ActivityLog) {
       ><header>
         <span class="avatar"><History /></span>
         <div>
-          <strong>{{ activityLabel(row.event) }}</strong
-          ><small
+          <strong>{{ activityLabel(row.event) }}</strong><small
             >{{ row.actor?.name || 'Sistem' }} · {{ day(row.created_at) }}
             {{ clock(row.created_at) }}</small
           >
@@ -62,8 +61,9 @@ function fields(row: ActivityLog) {
         ><small v-if="row.tenant_id">Tenant · {{ row.tenant_id }}</small
         ><small v-if="row.property_id">Properti · {{ row.property_id }}</small>
         <section v-for="[title, data] in fields(row)" :key="title">
-          <b>{{ title }}</b
-          ><small v-for="(value, key) in data" :key="key">{{ key }} · {{ value ?? '—' }}</small>
+          <b>{{ title }}</b><small v-for="(value, key) in data" :key="key"
+            >{{ key }} · {{ value ?? '—' }}</small
+          >
         </section>
       </details></template
     >

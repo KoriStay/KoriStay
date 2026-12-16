@@ -30,6 +30,7 @@ Untuk pengembangan, letakkan variabel di `apps/<aplikasi>/.env`. Untuk produksi,
 - Footer marketing membaca URL lengkap dari `NUXT_PUBLIC_WHATSAPP`, `NUXT_PUBLIC_INSTAGRAM`, `NUXT_PUBLIC_TIKTOK` dan `NUXT_PUBLIC_THREADS` saat build. Isi `NUXT_PUBLIC_EMAIL` dengan alamat tanpa awalan mailto. Ikon tanpa konfigurasi tampil tanpa tautan. Daftar metode pembayaran hanya untuk tampilan.
 - Sites dan console masing-masing menjalankan `node .output/server/index.mjs` dari folder aplikasi. Atur `PORT` yang berbeda dan `NUXT_API_BASE` untuk API Laravel. Nilai bawaan API adalah `http://127.0.0.1:8000/api`.
 - Console memerlukan `NUXT_CONSOLE_ORIGIN` sesuai origin browser, tanpa garis miring akhir. Nilai bawaan adalah `http://localhost:3102`. Gunakan HTTPS di produksi. Sesi server masih di memori. Siapkan penyimpanan bersama dengan masa berlaku sebelum menjalankan beberapa replika.
+- Atur `NUXT_PUBLIC_MARKETING_URL` pada console untuk tautan kembali ke website marketing dari login dan dashboard. Nilai bawaan development adalah `http://localhost:3100`, produksi `https://koristay.com`. Navigasi ini mempertahankan sesi login. Navbar marketing menempatkan Beranda sebelum Fitur dan menyediakan toggle ID/EN ke padanan halaman; beranda Inggris berada di `/en`.
 - Sites memerlukan host asli dari reverse proxy. Daftarkan hanya domain terverifikasi dalam `NUXT_SITE_HOSTS`. Aktifkan `NUXT_DEMO=true` hanya untuk pratinjau. Contoh konfigurasi untuk satu domain dengan slug tenant di Laravel berikut ini memakai data ilustrasi.
 
 ```dotenv

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
@@ -141,8 +142,7 @@ function save() {
       ><header>
         <span class="avatar"><Building2 /></span>
         <div>
-          <strong>{{ row.name }}</strong
-          ><small>{{ row.slug }}</small>
+          <strong>{{ row.name }}</strong><small>{{ row.slug }}</small>
         </div>
       </header>
       <div>
@@ -215,10 +215,12 @@ function save() {
       ><label
         >Slug<input v-model="form.slug" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label
       ><label
-        >Zona waktu<select v-model="form.timezone" name="timezone" required>
-          <option value="">Pilih zona waktu</option>
-          <option v-for="[value, label] in zones" :key="value" :value="value">{{ label }}</option>
-        </select></label
+        >Zona waktu<SelectField
+          v-model="form.timezone"
+          :options="zones.map(([value, label]) => ({ value, label }))"
+          placeholder="Pilih zona waktu"
+          name="timezone"
+          required /></label
       ><label>Email kontak<input v-model="form.email" name="email" type="email" /></label
       ><label>Telepon<input v-model="form.phone" name="phone" /></label
     ></template>
@@ -226,14 +228,17 @@ function save() {
       >Email owner<input v-model="form.owner_email" type="email" name="owner_email" required
     /></label>
     <label v-if="mode === 'transfer-ownership'"
-      >Owner baru<select v-model="form.new_owner_id" name="new_owner_id" required>
-        <option value="">
-          {{ options.length ? 'Pilih anggota aktif' : 'Tidak ada anggota aktif' }}
-        </option>
-        <option v-for="option in options" :key="option.id" :value="option.user.id">
-          {{ option.user.name }} · {{ option.user.email }}
-        </option>
-      </select></label
-    >
+      >Owner baru<SelectField
+        v-model="form.new_owner_id"
+        :options="
+          options.map((option) => ({
+            value: option.user.id,
+            label: option.user.name + ' · ' + option.user.email,
+          }))
+        "
+        placeholder="Pilih anggota aktif"
+        name="new_owner_id"
+        required
+    /></label>
   </ResourceDialog>
 </template>

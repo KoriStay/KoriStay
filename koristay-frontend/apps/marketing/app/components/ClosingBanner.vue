@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useMarketingLocale } from '~/features/localization/composables/useMarketingLocale'
 import { ArrowUpRight, ArrowRight } from '@lucide/vue'
+const { en, t } = useMarketingLocale()
 const { villaUrl, consoleUrl } = useRuntimeConfig().public
+const demoHref = computed(() => (en.value ? new URL('/en', villaUrl).href : villaUrl))
 </script>
 
 <template>
@@ -9,14 +12,25 @@ const { villaUrl, consoleUrl } = useRuntimeConfig().public
       <source media="(max-width:650px)" srcset="/images/bay-sm.webp" />
       <img src="/images/bay.webp" width="1820" height="1180" loading="lazy" alt="" />
     </picture>
-    <div class="ks-eyebrow">Website villa Anda</div>
-    <h2 id="closing-title" class="ks-title">Lihat dari sisi tamu.</h2>
-    <p>Coba pilih villa, atur jumlah tamu, dan lihat harga per malam di website contoh.</p>
+    <div class="ks-eyebrow">{{ t('Website villa Anda', 'Your villa website') }}</div>
+    <h2 id="closing-title" class="ks-title">
+      {{ t('Lihat dari sisi tamu.', 'See it as your guests do.') }}
+    </h2>
+    <p>
+      {{
+        t(
+          'Coba pilih villa, atur jumlah tamu, dan lihat harga per malam di website contoh.',
+          'Choose a villa, set the party size and explore nightly rates on our demo website.',
+        )
+      }}
+    </p>
     <div class="actions">
-      <a class="ks-button" :href="villaUrl" target="_blank" rel="noopener"
-        >Buka demo villa <ArrowUpRight :size="18"
+      <a class="ks-button" :href="demoHref" target="_blank" rel="noopener"
+        >{{ t('Buka demo villa', 'Open villa demo') }} <ArrowUpRight :size="18"
       /></a>
-      <a class="login" :href="consoleUrl">Sudah diundang? Masuk <ArrowRight :size="17" /></a>
+      <a class="login" :href="consoleUrl"
+        >{{ t('Sudah diundang? Masuk', 'Already invited? Sign in') }} <ArrowRight :size="17"
+      /></a>
     </div>
   </section>
 </template>

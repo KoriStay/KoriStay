@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
@@ -138,13 +139,16 @@ function save() {
     </p>
     <template v-else
       ><label v-if="mode === 'assign'"
-        >Cakupan<select v-model="scope">
-          <option value="selected">Lokasi terpilih</option>
-          <option v-if="context.access.value?.property_access === 'all'" value="all">
-            Semua lokasi
-          </option>
-        </select></label
-      >
+        >Cakupan<SelectField
+          v-model="scope"
+          :options="[
+            { value: 'selected' as const, label: 'Lokasi terpilih' },
+            ...(context.access.value?.property_access === 'all'
+              ? [{ value: 'all' as const, label: 'Semua lokasi' }]
+              : []),
+          ]"
+          placeholder="Pilih cakupan"
+      /></label>
       <fieldset v-if="mode === 'roles' || scope === 'selected'">
         <legend>{{ mode === 'assign' ? 'Properti' : 'Role' }}</legend>
         <label v-for="option in options" :key="option.id"

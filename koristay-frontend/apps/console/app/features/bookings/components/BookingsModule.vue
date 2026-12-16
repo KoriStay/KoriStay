@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
@@ -118,8 +119,7 @@ function save() {
       ><header>
         <span class="avatar">{{ row.guest_name.slice(0, 1) }}</span>
         <div>
-          <strong>{{ row.guest_name }}</strong
-          ><small>{{ row.booking_code }}</small>
+          <strong>{{ row.guest_name }}</strong><small>{{ row.booking_code }}</small>
         </div>
       </header>
       <div>
@@ -179,13 +179,15 @@ function save() {
     </p>
     <template v-if="mode === 'form'">
       <label
-        >Unit<select v-model="form.unit_id" name="unit_id" required>
-          <option value="" disabled>{{ options.length ? 'Pilih unit' : 'Belum ada unit' }}</option>
-          <option v-for="option in options" :key="option.id" :value="option.id">
-            {{ option.name }} · #{{ option.id }}
-          </option>
-        </select></label
-      >
+        >Unit<SelectField
+          v-model="form.unit_id"
+          :options="
+            options.map((option) => ({ value: option.id, label: option.name + ' · #' + option.id }))
+          "
+          placeholder="Pilih unit"
+          name="unit_id"
+          required
+      /></label>
       <label
         >Jumlah tamu<input
           v-model="form.guests"

@@ -128,8 +128,7 @@ function save() {
       ><header>
         <span class="avatar"><House /></span>
         <div>
-          <strong>{{ row.name }}</strong
-          ><small>{{ row.code || row.slug }}</small>
+          <strong>{{ row.name }}</strong><small>{{ row.code || row.slug }}</small>
         </div>
       </header>
       <div class="info">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
@@ -132,8 +133,7 @@ function save() {
       ><header>
         <span class="avatar"><DoorOpen /></span>
         <div>
-          <strong>{{ row.name }}</strong
-          ><small>{{ row.slug }}</small>
+          <strong>{{ row.name }}</strong><small>{{ row.slug }}</small>
         </div>
       </header>
       <div class="info">
@@ -176,13 +176,13 @@ function save() {
     <p v-if="mode === 'remove'" class="warn">Data ini akan dihapus. Pastikan sudah tidak digunakan.</p>
     <template v-else-if="mode === 'assign'"
       ><label
-        >Properti<select v-model="form.property_id" name="property_id" required>
-          <option value="">Pilih</option>
-          <option v-for="option in options" :key="option.id" :value="option.id">
-            {{ option.name }}
-          </option>
-        </select></label
-      >
+        >Properti<SelectField
+          v-model="form.property_id"
+          :options="options.map((option) => ({ value: option.id, label: option.name }))"
+          placeholder="Pilih properti"
+          name="property_id"
+          required
+      /></label>
       <p>Riwayat reservasi ikut terlihat oleh staf yang memiliki akses ke lokasi ini.</p></template
     >
     <template v-else>
@@ -191,13 +191,13 @@ function save() {
       </p>
       <label>Nama unit<input v-model="form.name" required name="name" /></label>
       <label v-if="!item"
-        >Properti<select v-model="form.property_id" required name="property_id">
-          <option value="">Pilih properti</option>
-          <option v-for="option in options" :key="option.id" :value="option.id">
-            {{ option.name }}
-          </option>
-        </select></label
-      >
+        >Properti<SelectField
+          v-model="form.property_id"
+          :options="options.map((option) => ({ value: option.id, label: option.name }))"
+          placeholder="Pilih properti"
+          name="property_id"
+          required
+      /></label>
       <label
         >Slug<input v-model="form.slug" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*"
       /></label>
@@ -220,11 +220,15 @@ function save() {
           min="0"
       /></label>
       <label
-        >Publikasi<select v-model="form.is_published" name="is_published">
-          <option value="0">Tidak tayang</option>
-          <option value="1">Tayang</option>
-        </select></label
-      >
+        >Publikasi<SelectField
+          v-model="form.is_published"
+          :options="[
+            { value: '0', label: 'Tidak tayang' },
+            { value: '1', label: 'Tayang' },
+          ]"
+          placeholder="Pilih publikasi"
+          name="is_published"
+      /></label>
       <label>Fasilitas<input v-model="form.amenities" name="amenities" placeholder="AC, Wi-Fi" /></label>
       <label class="stretch"
         >Deskripsi<textarea v-model="form.description" name="description" rows="2" />

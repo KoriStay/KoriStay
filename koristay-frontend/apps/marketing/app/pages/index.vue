@@ -1,19 +1,27 @@
 <script setup lang="ts">
+import { useMarketingLocale } from '~/features/localization/composables/useMarketingLocale'
 import PricingPlans from '~/features/pricing/components/PricingPlans.vue'
 import MarketingFaq from '~/features/faq/components/MarketingFaq.vue'
 import TemplateGallery from '~/features/templates/components/TemplateGallery.vue'
 import FeatureShowcase from '~/features/product-features/components/FeatureShowcase.vue'
 import HowItWorks from '~/features/guide/components/HowItWorks.vue'
 import { ArrowUpRight, ArrowRight, ArrowLeft } from '@lucide/vue'
+const { en, t } = useMarketingLocale()
 
 const { villaUrl } = useRuntimeConfig().public
-const title = 'Website dan pengelolaan villa'
-const description =
-  'Buat website pemesanan langsung, pantau reservasi, dan atur akses tim untuk villa di seluruh Indonesia.'
+const demoHref = computed(() => (en.value ? new URL('/en', villaUrl).href : villaUrl))
+definePageMeta({ alias: '/en', key: (route) => route.path })
+const title = t('Website dan pengelolaan villa', 'Villa websites and management')
+const description = t(
+  'Buat website pemesanan langsung, pantau reservasi, dan atur akses tim untuk villa di seluruh Indonesia.',
+  'Build a direct booking website, track reservations and manage your team across villas in Indonesia.',
+)
 const socialTitle = title + ' | KoriStay'
 const image = new URL('/images/terrace.webp', useSiteConfig().url).href
 useHead({
   link: [
+    { rel: 'alternate', hreflang: 'id', href: new URL('/', useSiteConfig().url).href },
+    { rel: 'alternate', hreflang: 'en', href: new URL('/en', useSiteConfig().url).href },
     {
       rel: 'preload',
       as: 'image',
@@ -34,7 +42,7 @@ useSeoMeta({
   title,
   description,
   ogTitle: socialTitle,
-  ogLocale: 'id_ID',
+  ogLocale: en.value ? 'en_US' : 'id_ID',
   ogDescription: description,
   ogImage: image,
   twitterTitle: socialTitle,
@@ -43,9 +51,27 @@ useSeoMeta({
   twitterCard: 'summary_large_image',
 })
 const slides = [
-  { photo: 'terrace', alt: 'Kolam renang dan pendopo kayu di tepi air', label: 'Teras kolam' },
-  { photo: 'suite', alt: 'Kamar bernuansa kayu dengan pintu menuju taman', label: 'Suite taman' },
-  { photo: 'pool', alt: 'Villa modern dengan kolam pribadi', label: 'Villa pribadi' },
+  {
+    photo: 'terrace',
+    alt: t(
+      'Kolam renang dan pendopo kayu di tepi air',
+      'Swimming pool and wooden pavilion by the water',
+    ),
+    label: t('Teras kolam', 'Pool terrace'),
+  },
+  {
+    photo: 'suite',
+    alt: t(
+      'Kamar bernuansa kayu dengan pintu menuju taman',
+      'Wooden bedroom with doors opening onto a garden',
+    ),
+    label: t('Suite taman', 'Garden suite'),
+  },
+  {
+    photo: 'pool',
+    alt: t('Villa modern dengan kolam pribadi', 'Modern villa with a private pool'),
+    label: t('Villa pribadi', 'Private villa'),
+  },
 ]
 const current = ref(0)
 const slide = computed(() => slides[current.value]!)
@@ -56,7 +82,11 @@ function move(step: number) {
 
 <template>
   <div class="homepage">
-    <section id="beranda" class="hero" aria-label="KoriStay untuk pemilik villa">
+    <section
+      id="beranda"
+      class="hero"
+      :aria-label="t('KoriStay untuk pemilik villa', 'KoriStay for villa owners')"
+    >
       <picture :key="slide.photo">
         <source media="(max-width: 640px)" :srcset="'/images/' + slide.photo + '-sm.webp'" />
         <img
@@ -68,12 +98,23 @@ function move(step: number) {
         />
       </picture>
       <div class="copy">
-        <div class="ks-eyebrow">Untuk villa di seluruh Indonesia</div>
-        <h1>Satu pintu,<br />banyak villa.</h1>
-        <p>Kelola website, reservasi, dan tim di setiap villa Anda dari satu tempat.</p>
+        <div class="ks-eyebrow">
+          {{ t('Untuk villa di seluruh Indonesia', 'For villas across Indonesia') }}
+        </div>
+        <h1>{{ t('Satu pintu,', 'One gateway,') }}<br />{{ t('banyak villa.', 'many villas.') }}</h1>
+        <p>
+          {{
+            t(
+              'Kelola website, reservasi, dan tim di setiap villa Anda dari satu tempat.',
+              'Manage websites, reservations and teams across your villas in one place.',
+            )
+          }}
+        </p>
         <div class="actions">
-          <a :href="villaUrl" class="ks-button">Lihat contoh website <ArrowUpRight :size="19" /></a>
-          <a href="#fitur">Jelajahi fitur <ArrowRight :size="17" /></a>
+          <a :href="demoHref" class="ks-button"
+            >{{ t('Lihat contoh website', 'Explore a demo website') }} <ArrowUpRight :size="19"
+          /></a>
+          <a href="#fitur">{{ t('Jelajahi fitur', 'Explore features') }} <ArrowRight :size="17" /></a>
         </div>
       </div>
       <div class="slider">
@@ -81,14 +122,18 @@ function move(step: number) {
         <span>0{{ current + 1 }}</span
         ><span class="track"><i :style="{ width: ((current + 1) * 100) / 3 + '%' }" /></span
         ><span>03</span>
-        <button aria-label="Foto sebelumnya" @click="move(-1)"><ArrowLeft :size="19" /></button>
-        <button aria-label="Foto berikutnya" @click="move(1)"><ArrowRight :size="19" /></button>
+        <button :aria-label="t('Foto sebelumnya', 'Previous photo')" @click="move(-1)">
+          <ArrowLeft :size="19" />
+        </button>
+        <button :aria-label="t('Foto berikutnya', 'Next photo')" @click="move(1)">
+          <ArrowRight :size="19" />
+        </button>
       </div>
     </section>
     <FeatureShowcase id="fitur" />
     <HowItWorks id="cara-kerja" />
     <TemplateGallery id="template" />
-    <PricingPlans id="harga" />
+    <PricingPlans id="harga" :en="en" />
     <MarketingFaq id="faq" />
     <ClosingBanner />
   </div>

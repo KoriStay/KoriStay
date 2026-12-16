@@ -1,25 +1,36 @@
 <script setup lang="ts">
+import { useMarketingLocale } from '~/features/localization/composables/useMarketingLocale'
 import ReservationPreview from '~/features/product-features/components/ReservationPreview.vue'
 import { ArrowRight, CalendarDays, Globe2, Users, ArrowUpRight, ChevronRight } from '@lucide/vue'
+const { en, t } = useMarketingLocale()
 
 const features = [
   {
     id: 'calendar',
-    label: 'Reservasi',
+    label: t('Reservasi', 'Reservations'),
     icon: CalendarDays,
-    text: 'Pilih nama tamu untuk melihat tanggal menginap dan jumlah tamu.',
+    text: t(
+      'Pilih nama tamu untuk melihat tanggal menginap dan jumlah tamu.',
+      'Choose a guest to see stay dates and party size.',
+    ),
   },
   {
     id: 'website',
-    label: 'Website villa',
+    label: t('Website villa', 'Villa website'),
     icon: Globe2,
-    text: 'Tampilkan kamar dan harga agar tamu bisa memesan langsung.',
+    text: t(
+      'Tampilkan kamar dan harga agar tamu bisa memesan langsung.',
+      'Show rooms and rates so guests can book directly.',
+    ),
   },
   {
     id: 'team',
-    label: 'Akses tim',
+    label: t('Akses tim', 'Team access'),
     icon: Users,
-    text: 'Pilih villa untuk melihat peran dan akses staf di tiap properti.',
+    text: t(
+      'Pilih villa untuk melihat peran dan akses staf di tiap properti.',
+      'Choose a villa to see staff roles and access at each property.',
+    ),
   },
 ] as const
 const active = ref<(typeof features)[number]['id']>('calendar')
@@ -28,21 +39,22 @@ onMounted(() => {
   if (route.query.preview === 'team') active.value = 'team'
 })
 const { villaUrl } = useRuntimeConfig().public
+const demoHref = computed(() => (en.value ? new URL('/en', villaUrl).href : villaUrl))
 const teams = [
   {
     villa: 'Villa Teluk',
     people: [
-      ['Dian Putri', 'Manajer'],
-      ['Bayu Arif', 'Resepsionis'],
+      ['Dian Putri', t('Manajer', 'Manager')],
+      ['Bayu Arif', t('Resepsionis', 'Front desk')],
       ['Maya Sari', 'Housekeeping'],
     ],
   },
   {
     villa: 'Villa Taman',
     people: [
-      ['Dian Putri', 'Manajer'],
+      ['Dian Putri', t('Manajer', 'Manager')],
       ['Nadia Dewi', 'Housekeeping'],
-      ['Rizal Hadi', 'Resepsionis'],
+      ['Rizal Hadi', t('Resepsionis', 'Front desk')],
     ],
   },
 ] as const
@@ -53,12 +65,11 @@ const team = computed(() => teams[property.value]!)
 <template>
   <section class="showcase" aria-labelledby="features-heading">
     <div class="intro">
-      <div class="ks-eyebrow">Fitur KoriStay</div>
+      <div class="ks-eyebrow">{{ t('Fitur KoriStay', 'KoriStay features') }}</div>
       <h2 id="features-heading" class="ks-title">
-        Kelola villa<br />
-        sehari-hari.
+        {{ t('Kelola villa', 'Manage villas') }}<br />{{ t('sehari-hari.', 'every day.') }}
       </h2>
-      <div class="choices" role="group" aria-label="Pilih fitur">
+      <div class="choices" role="group" :aria-label="t('Pilih fitur', 'Choose a feature')">
         <button
           v-for="feature in features"
           :key="feature.id"
@@ -78,13 +89,20 @@ const team = computed(() => teams[property.value]!)
           {{ item.text }}
         </p>
       </div>
-      <NuxtLink class="more" to="/fitur">Lihat semua fitur <ArrowRight :size="17" /></NuxtLink>
+      <NuxtLink class="more" :to="en ? '/en/features' : '/fitur'"
+        >{{ t('Lihat semua fitur', 'Explore all features') }} <ArrowRight :size="17"
+      /></NuxtLink>
     </div>
-    <div id="feature-preview" class="stage" aria-label="Pratinjau fitur" role="region">
+    <div
+      id="feature-preview"
+      class="stage"
+      :aria-label="t('Pratinjau fitur', 'Feature preview')"
+      role="region"
+    >
       <div class="window">
         <div class="bar">
           <span class="brand"><span class="gate" />KoriStay</span>
-          <span class="demo">Data contoh</span>
+          <span class="demo">{{ t('Data contoh', 'Sample data') }}</span>
         </div>
         <div class="panels">
           <ReservationPreview :class="{ inactive: active !== 'calendar' }" />
@@ -92,7 +110,7 @@ const team = computed(() => teams[property.value]!)
             <img
               v-if="active === 'website'"
               src="/images/suite-sm.webp"
-              alt="Kamar dengan teras menghadap taman"
+              :alt="t('Kamar dengan teras menghadap taman', 'Bedroom with a terrace facing the garden')"
               width="820"
               height="640"
               loading="lazy"
@@ -100,12 +118,14 @@ const team = computed(() => teams[property.value]!)
             <div>
               <p>Ubud, Bali</p>
               <h3>Rumah Sawah Ubud</h3>
-              <a class="ks-button" :href="villaUrl">Lihat website <ArrowUpRight :size="16" /></a>
+              <a class="ks-button" :href="demoHref"
+                >{{ t('Lihat website', 'View website') }} <ArrowUpRight :size="16"
+              /></a>
             </div>
           </div>
           <div :class="{ inactive: active !== 'team' }" class="team">
-            <h3>Akses tim</h3>
-            <div class="switcher" role="group" aria-label="Pilih properti">
+            <h3>{{ t('Akses tim', 'Team access') }}</h3>
+            <div class="switcher" role="group" :aria-label="t('Pilih properti', 'Choose a property')">
               <button
                 v-for="(item, index) in teams"
                 :key="item.villa"

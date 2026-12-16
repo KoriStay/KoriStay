@@ -77,8 +77,7 @@ function save() {
       ><header>
         <span class="avatar"><ShieldCheck /></span>
         <div>
-          <strong>{{ row.name }}</strong
-          ><small>{{ row.description }}</small>
+          <strong>{{ row.name }}</strong><small>{{ row.description }}</small>
         </div>
       </header>
       <details>

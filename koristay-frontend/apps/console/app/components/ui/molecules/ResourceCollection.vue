@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends { id: string | number }">
+import SelectField from '../atoms/SelectField.vue'
 import { Search } from '@lucide/vue'
 import type { CollectionFilter, CollectionQuery } from '~/shared/types/api'
 import { statusLabels } from '~/shared/utils/format'
@@ -36,12 +37,20 @@ function reset() {
         />
       </label>
       <template v-for="filter in filters" :key="filter.key">
-        <select v-if="filter.kind === 'select'" v-model="query[filter.key]" :aria-label="filter.label">
-          <option :value="undefined">{{ filter.label }}</option>
-          <option v-for="option in filter.options" :key="option.value" :value="option.value">
-            {{ statusLabels[option.label] || option.label }}
-          </option>
-        </select>
+        <SelectField
+          v-if="filter.kind === 'select'"
+          v-model="query[filter.key]"
+          :options="
+            (filter.options || []).map((option) => ({
+              ...option,
+              label: statusLabels[option.label] || option.label,
+            }))
+          "
+          :placeholder="filter.label"
+          :aria-label="filter.label"
+          clearable
+          empty-value=""
+        />
         <label v-else
           >{{ filter.label }}
           <input

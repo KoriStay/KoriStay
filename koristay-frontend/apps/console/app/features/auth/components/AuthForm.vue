@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, Eye, EyeOff, Mail, LockKeyhole } from '@lucide/vue'
 import type { AuthFlow } from '../composables/useAuthFlow'
+const { marketingUrl } = useRuntimeConfig().public
 const props = defineProps<{ flow: AuthFlow }>()
 const { reveal, loading, mode, label, form, invitation, warning, note, busy, changeMode, submit } =
   props.flow
@@ -9,7 +10,12 @@ const { reveal, loading, mode, label, form, invitation, warning, note, busy, cha
 <template>
   <main class="login-page">
     <section>
-      <div class="wordmark"><KoriBrand /></div>
+      <div class="login-nav">
+        <div class="wordmark">
+          <a :href="marketingUrl" aria-label="Beranda KoriStay"><KoriBrand /></a>
+        </div>
+        <a class="back-home" :href="marketingUrl">← Kembali ke beranda</a>
+      </div>
       <div v-if="loading" role="status">Membuka workspace…</div>
       <form v-else @submit.prevent="submit">
         <h1>{{ mode === 'login' ? 'Selamat datang kembali' : label }}</h1>
@@ -245,5 +251,25 @@ dialog::backdrop {
   .options {
     flex-direction: column;
   }
+}
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 500;
+}
+.login-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+.back-home:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 </style>

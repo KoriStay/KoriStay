@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
@@ -79,8 +80,7 @@ function save() {
       ><header>
         <span class="avatar"><Mail /></span>
         <div>
-          <strong>{{ row.email }}</strong
-          ><small>{{ row.role.name }}</small>
+          <strong>{{ row.email }}</strong><small>{{ row.role.name }}</small>
         </div>
       </header>
       <div><small>Berlaku hingga</small>{{ day(row.expires_at) }} {{ clock(row.expires_at) }}</div>
@@ -106,14 +106,13 @@ function save() {
     ><template v-if="mode === 'invite'"
       ><label>Email staf<input v-model="form.email" type="email" name="email" required /></label
       ><label
-        >Role<select v-model="form.role_id" name="role_id" required>
-          <option value="">Pilih</option>
-          <option v-for="option in options" :key="option.id" :value="option.id">
-            {{ option.name }}
-          </option>
-        </select></label
-      ></template
-    >
+        >Role<SelectField
+          v-model="form.role_id"
+          :options="options.map((option) => ({ value: option.id, label: option.name }))"
+          placeholder="Pilih role"
+          name="role_id"
+          required /></label
+    ></template>
     <p v-else class="warn">
       {{
         mode === 'resend'

@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import LanguageToggle from '~/features/localization/components/LanguageToggle.vue'
+import type { LocalePaths } from '~/features/localization/types/locale'
 import { ArrowUpRight, Menu, X } from '@lucide/vue'
 const props = defineProps<{
   links: { label: string; id: string; href: string }[]
   home: boolean
+  languagePaths?: LocalePaths
   en: boolean
 }>()
 const { consoleUrl } = useRuntimeConfig().public
@@ -49,7 +52,7 @@ onUnmounted(() => {
 <template>
   <header :class="{ scrolled: !home || scrolled }" @keydown.esc="closeMenu" @focusout="dismissMenu">
     <a
-      :href="home ? '#beranda' : '/'"
+      :href="home ? '#beranda' : en ? '/en' : '/'"
       class="mark"
       :aria-label="en ? 'KoriStay home' : 'Beranda KoriStay'"
       @click="menu = false"
@@ -90,7 +93,10 @@ onUnmounted(() => {
         >{{ link.label }}</a
       >
     </nav>
-    <a class="login" :href="consoleUrl">{{ en ? 'Log in' : 'Masuk' }} <ArrowUpRight :size="18" /></a>
+    <div class="header-actions">
+      <LanguageToggle v-if="languagePaths" :paths="languagePaths" :en="en" />
+      <a class="login" :href="consoleUrl">{{ en ? 'Log in' : 'Masuk' }} <ArrowUpRight :size="18" /></a>
+    </div>
   </header>
 </template>
 
@@ -104,6 +110,7 @@ button {
 }
 header {
   justify-content: space-between;
+  gap: 20px;
 }
 header {
   height: var(--nav-height);
@@ -148,9 +155,7 @@ nav a[aria-current] {
 }
 nav {
   gap: clamp(18px, 3vw, 44px);
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  margin-inline: auto;
 }
 a,
 button {
@@ -225,6 +230,9 @@ nav a:hover {
   }
   nav {
     display: none;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
   }
   nav.open {
     display: flex;
@@ -263,6 +271,53 @@ nav a:hover {
 @media (scripting: none) {
   header {
     position: absolute;
+  }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.login {
+  white-space: nowrap;
+}
+@media (max-width: 1050px) and (min-width: 761px) {
+  header {
+    padding-inline: 4%;
+    gap: 16px;
+  }
+  nav {
+    gap: 16px;
+  }
+  .login {
+    padding: 11px 16px;
+  }
+}
+@media (max-width: 760px) {
+  .header-actions {
+    gap: 10px;
+  }
+  .login {
+    margin-left: 0;
+  }
+}
+@media (max-width: 380px) {
+  header {
+    gap: 8px;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+  .login {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .header-actions :deep(.language-toggle a) {
+    min-width: 29px;
+    padding-inline: 5px;
   }
 }
 </style>

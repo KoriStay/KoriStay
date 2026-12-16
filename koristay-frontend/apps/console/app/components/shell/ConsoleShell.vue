@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
   Building2,
+  Globe,
   CalendarDays,
   ChevronRight,
-  ChevronsUpDown,
   DoorOpen,
   History,
   House,
@@ -18,6 +18,10 @@ import {
   X,
   Mail,
 } from '@lucide/vue'
+import SelectField from '~/components/ui/atoms/SelectField.vue'
+import type { SelectOption } from '~/shared/types/select'
+const { marketingUrl } = useRuntimeConfig().public
+const workspaceId = useId()
 const props = defineProps<{
   spaces: { slug: string; name: string }[]
   workspace: string
@@ -58,11 +62,13 @@ const groups = computed(() => [
   },
 ])
 const label = computed(() => props.choices.find((i) => i.key === props.active)?.name || 'Ringkasan')
-const name = computed(() =>
-  props.workspace
-    ? props.spaces.find((s) => s.slug === props.workspace)?.name || props.workspace
-    : 'Administrasi platform',
-)
+const workspaceOptions = computed<SelectOption[]>(() => [
+  ...(props.admin ? [{ value: '', label: 'Administrasi platform' }] : []),
+  ...(props.workspace && !props.spaces.some((space) => space.slug === props.workspace)
+    ? [{ value: props.workspace, label: props.workspace }]
+    : []),
+  ...props.spaces.map((space) => ({ value: space.slug, label: space.name })),
+])
 const initials = computed(() =>
   props.username
     .split(' ')
@@ -97,8 +103,10 @@ function toggleNav() {
 function cycle(event: KeyboardEvent) {
   if (!opened.value) return
   const controls = Array.from(
-    (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('select,button:not(:disabled)'),
-  )
+    (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
+      'a[href],button:not(:disabled),select:not([tabindex="-1"])',
+    ),
+  ).filter((control) => control.getClientRects().length > 0)
   if (event.shiftKey && document.activeElement === controls[0]) {
     event.preventDefault()
     controls.at(-1)?.focus()
@@ -128,23 +136,19 @@ onUnmounted(() => clearInterval(clock))
           <X :size="20" />
         </button>
       </div>
-      <label class="switch">
+      <div class="switch">
         <span class="building"><Building2 :size="19" /></span>
-        <span class="workspace"
-          ><small>Workspace</small><strong>{{ name }}</strong></span
-        ><ChevronsUpDown :size="15" />
-        <select
-          aria-label="Workspace"
-          :value="workspace"
-          @change="emit('switch', ($event.target as HTMLSelectElement).value)"
-        >
-          <option v-if="admin" value="">Administrasi platform</option>
-          <option v-if="workspace && !spaces.some((s) => s.slug === workspace)" :value="workspace">
-            {{ workspace }}
-          </option>
-          <option v-for="s in spaces" :key="s.slug" :value="s.slug">{{ s.name }}</option>
-        </select></label
-      >
+        <div class="workspace">
+          <label :for="workspaceId">Workspace</label>
+          <SelectField
+            :id="workspaceId"
+            :model-value="workspace"
+            :options="workspaceOptions"
+            aria-label="Workspace"
+            @update:model-value="emit('switch', $event)"
+          />
+        </div>
+      </div>
       <nav id="workspace-nav" aria-label="Menu utama">
         <button :aria-current="active === 'overview' ? 'page' : undefined" @click="navigate('overview')">
           <LayoutGrid />Ringkasan
@@ -183,6 +187,13 @@ onUnmounted(() => clearInterval(clock))
         </button>
         <span class="trail">{{ workspace ? 'Workspace' : 'Platform' }} <ChevronRight :size="14" /></span>
         <strong>{{ label }}</strong>
+        <a
+          class="marketing-link"
+          :href="marketingUrl"
+          title="Website KoriStay"
+          aria-label="Website KoriStay"
+          ><Globe :size="16" /><span>Website KoriStay</span></a
+        >
         <time
           ><CalendarDays :size="16" />{{
             date.toLocaleDateString('id-ID', {
@@ -278,14 +289,6 @@ aside {
   border: 1px solid var(--line);
   margin-bottom: 25px;
   box-shadow: 0 2px 3px #19381e04;
-}
-select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
 }
 .switch:focus-within {
   outline: 2px solid var(--accent);
@@ -451,6 +454,50 @@ main {
   }
   main {
     padding: 18px 15px 38px;
+  }
+}
+
+.workspace label {
+  display: block;
+  font-size: 11px;
+  color: var(--sub);
+  margin-bottom: 2px;
+}
+.workspace :deep(.ks-select) {
+  min-height: 28px;
+  padding: 2px 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 13px;
+}
+.workspace :deep(.ks-select:focus-visible),
+.workspace :deep(.ks-select[data-state='open']) {
+  box-shadow: none;
+}
+.marketing-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  padding: 8px 11px;
+  border-radius: 9px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.marketing-link:hover {
+  background: var(--soft);
+}
+.marketing-link + time {
+  margin-left: 0;
+}
+@media (max-width: 650px) {
+  .marketing-link span {
+    display: none;
+  }
+  .marketing-link {
+    margin-left: auto;
   }
 }
 </style>

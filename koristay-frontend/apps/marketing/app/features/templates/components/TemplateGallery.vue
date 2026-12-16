@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMarketingLocale } from '~/features/localization/composables/useMarketingLocale'
 import TemplatePreview from '~/features/templates/components/TemplatePreview.vue'
 import { templatePaths, templateDemo } from '~/features/templates/data/templateCatalog'
 import { ArrowRight, ArrowUpRight, MapPin } from '@lucide/vue'
@@ -7,21 +8,24 @@ import {
   demoProfiles,
   type VillaTemplate,
 } from '../../../../../../layers/shared/templates'
+const { en, lang, t } = useMarketingLocale()
 
 const selected = ref<VillaTemplate>('pesisir')
 const profile = computed(() => demoProfiles[selected.value])
 const { villaUrl } = useRuntimeConfig().public
-const demoUrl = computed(() => templateDemo(villaUrl, selected.value, 'id'))
+const demoUrl = computed(() => templateDemo(villaUrl, selected.value, lang.value))
 </script>
 
 <template>
   <section aria-labelledby="template-title" class="gallery">
     <div class="toolbar">
       <div>
-        <div class="ks-eyebrow">Template website</div>
-        <h2 id="template-title" class="ks-title">Pilih gaya website.</h2>
+        <div class="ks-eyebrow">{{ t('Template website', 'Website templates') }}</div>
+        <h2 id="template-title" class="ks-title">
+          {{ t('Pilih gaya website.', 'Choose your website style.') }}
+        </h2>
       </div>
-      <div class="picker" role="group" aria-label="Pilih template">
+      <div class="picker" role="group" :aria-label="t('Pilih template', 'Choose a template')">
         <button
           v-for="theme in villaTemplates"
           :key="theme"
@@ -34,17 +38,19 @@ const demoUrl = computed(() => templateDemo(villaUrl, selected.value, 'id'))
         </button>
       </div>
     </div>
-    <TemplatePreview id="devices" :theme="selected" />
+    <TemplatePreview id="devices" :theme="selected" :en="en" />
     <div class="caption">
       <div aria-live="polite" aria-atomic="true">
         <strong>{{ profile.name }}</strong>
         <span><MapPin :size="15" />{{ profile.location }}</span>
       </div>
       <div class="actions">
-        <a class="catalog" :href="templatePaths.id + '#' + selected"
-          >Semua template <ArrowRight :size="17"
+        <a class="catalog" :href="templatePaths[lang] + '#' + selected"
+          >{{ t('Semua template', 'All templates') }} <ArrowRight :size="17"
         /></a>
-        <a :href="demoUrl" target="_blank" rel="noopener">Buka demo <ArrowUpRight :size="17" /></a>
+        <a :href="demoUrl" target="_blank" rel="noopener"
+          >{{ t('Buka demo', 'Open demo') }} <ArrowUpRight :size="17"
+        /></a>
       </div>
     </div>
   </section>

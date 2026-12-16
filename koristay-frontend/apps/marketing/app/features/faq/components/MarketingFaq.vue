@@ -1,18 +1,24 @@
 <script setup lang="ts">
+import { useMarketingLocale } from '~/features/localization/composables/useMarketingLocale'
 import FaqList from '~/features/faq/components/FaqList.vue'
 import { ArrowRight } from '@lucide/vue'
 import { faqGroups } from '~/features/faq/data/faq'
 import { faqPaths } from '~/features/faq/data/faqPaths'
-const questions = faqGroups('id')
-  .flatMap((group) => group.items)
-  .filter((item) => item.home)
+const { lang, t } = useMarketingLocale()
+const questions = computed(() =>
+  faqGroups(lang.value)
+    .flatMap((group) => group.items)
+    .filter((item) => item.home),
+)
 </script>
 <template>
   <section class="faq" aria-labelledby="faq-title">
     <div>
       <div class="ks-eyebrow">FAQ</div>
-      <h2 id="faq-title" class="ks-title">Pertanyaan umum.</h2>
-      <a :href="faqPaths.id">Lihat semua FAQ <ArrowRight :size="17" /></a>
+      <h2 id="faq-title" class="ks-title">{{ t('Pertanyaan umum.', 'Common questions.') }}</h2>
+      <a :href="faqPaths[lang]"
+        >{{ t('Lihat semua FAQ', 'Browse all FAQs') }} <ArrowRight :size="17"
+      /></a>
     </div>
     <FaqList :questions="questions" />
   </section>
