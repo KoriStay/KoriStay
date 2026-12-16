@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends { id: string | number }">
+import { CircleAlert, Inbox, LoaderCircle } from '@lucide/vue'
 import type { PaginatedResponse, CollectionFilter, CollectionQuery } from '~/shared/types/api'
 import ResourceCollection from './ResourceCollection.vue'
 import SectionHeader from './SectionHeader.vue'
@@ -42,8 +43,12 @@ const emit = defineEmits<{ filter: [query: CollectionQuery]; page: [page: number
     :loading="loading"
     @change="emit('page', $event)"
   />
-  <div v-if="message" class="notice" role="status">
-    {{ message }}<button v-if="failed && !loading" @click="emit('refresh')">Coba lagi</button>
+  <div v-if="message || result?.data.length === 0" class="notice" role="status">
+    <LoaderCircle v-if="loading" class="animate-spin" aria-hidden="true" />
+    <CircleAlert v-else-if="failed" class="error" aria-hidden="true" />
+    <Inbox v-else aria-hidden="true" />
+    {{ !message ? 'Belum ada data ' + title.toLowerCase() + '.' : message }}
+    <button v-if="failed && !loading" @click="emit('refresh')">Coba lagi</button>
   </div>
 </template>
 
@@ -53,11 +58,21 @@ const emit = defineEmits<{ filter: [query: CollectionQuery]; page: [page: number
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 28px 0;
+  padding: calc(6 * var(--ks-space)) calc(2 * var(--ks-space));
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--ks-radius);
+  text-align: center;
   color: var(--sub);
   font-size: 13px;
 }
+.error {
+  color: var(--ui-error);
+}
 button {
+  padding: var(--ks-space) calc(2 * var(--ks-space));
+  border-radius: var(--ks-pill);
+  background: var(--soft);
   color: var(--accent);
 }
 </style>

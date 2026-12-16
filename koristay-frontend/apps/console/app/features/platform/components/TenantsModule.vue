@@ -200,9 +200,10 @@ function save() {
     :ready="ready"
     :issue="issue"
     wide
+    :danger="mode === 'archive'"
     :submit-label="
       warnings[mode]
-        ? 'Ya, lanjutkan'
+        ? title
         : mode === 'owner-invitations' || !item
           ? 'Kirim undangan'
           : 'Simpan'

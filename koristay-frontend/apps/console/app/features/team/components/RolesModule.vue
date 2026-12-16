@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel } from '../utils/roleLabel'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
@@ -77,7 +78,7 @@ function save() {
       ><header>
         <span class="avatar"><ShieldCheck /></span>
         <div>
-          <strong>{{ row.name }}</strong><small>{{ row.description }}</small>
+          <strong>{{ roleLabel(row.name) }}</strong><small>{{ row.description }}</small>
         </div>
       </header>
       <details>
@@ -98,11 +99,12 @@ function save() {
   <ResourceDialog
     ref="dialog"
     :title="title"
-    :subtitle="item?.name"
+    :subtitle="item ? roleLabel(item.name) : undefined"
     :busy="busy"
     :ready="ready"
     :issue="issue"
-    :submit-label="mode === 'remove' ? 'Ya, lanjutkan' : 'Simpan'"
+    :danger="mode === 'remove'"
+    :submit-label="mode === 'remove' ? title : 'Simpan'"
     @submit="save"
     ><p v-if="mode === 'remove'" class="warn">Data ini akan dihapus. Pastikan sudah tidak digunakan.</p>
     <template v-else

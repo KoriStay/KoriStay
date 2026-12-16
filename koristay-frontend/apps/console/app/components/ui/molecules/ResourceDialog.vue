@@ -8,10 +8,12 @@ defineProps<{
   wide?: boolean
   submitLabel?: string
   disabled?: boolean
+  danger?: boolean
 }>()
 const emit = defineEmits<{ submit: [event: Event]; closed: [] }>()
 const element = ref<HTMLDialogElement>()
 const titleId = useId()
+const formId = useId()
 defineExpose({
   showModal: () => element.value?.showModal(),
   close: () => element.value?.close(),
@@ -29,17 +31,23 @@ defineExpose({
     @cancel="busy && $event.preventDefault()"
     @close="emit('closed')"
   >
-    <h2 :id="titleId">{{ title }}</h2>
-    <p v-if="subtitle">{{ subtitle }}</p>
-    <p v-if="busy && !ready">Memuat pilihan…</p>
-    <form v-if="ready" :class="{ wide }" @submit.prevent="emit('submit', $event)">
-      <slot />
-      <UButton v-if="!disabled" block type="submit" :loading="busy">{{
-        submitLabel || 'Simpan'
-      }}</UButton>
-    </form>
+    <header>
+      <h2 :id="titleId">{{ title }}</h2>
+      <p v-if="subtitle">{{ subtitle }}</p>
+    </header>
+    <div class="dialog-body">
+      <p v-if="busy && !ready" role="status">Memuat pilihan…</p>
+      <form v-if="ready" :id="formId" :class="{ wide }" @submit.prevent="emit('submit', $event)">
+        <slot />
+      </form>
+    </div>
     <p v-if="issue" role="alert">{{ issue }}</p>
-    <UButton block variant="ghost" :disabled="busy" @click="element?.close()">Tutup</UButton>
+    <footer>
+      <UButton variant="ghost" :disabled="busy" @click="element?.close()">Tutup</UButton>
+      <UButton v-if="ready && !disabled" type="submit" :form="formId" :loading="busy" :class="{ danger }">
+        {{ submitLabel || 'Simpan' }}
+      </UButton>
+    </footer>
   </dialog>
 </template>
 
@@ -48,7 +56,47 @@ defineExpose({
   border: none;
   border-radius: 20px;
   margin: auto;
-  padding: 26px;
+  --inset: clamp(16px, 4vw, 24px);
+  padding: 0;
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  header, footer {
+    padding: calc(2 * var(--ks-space)) var(--inset);
+  }
+  header {
+    border-bottom: 1px solid var(--ks-line);
+  }
+  .dialog-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding: var(--inset);
+    padding: var(--inset);
+  }
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ks-space);
+    border-top: 1px solid var(--ks-line);
+  }
+  footer button {
+    min-height: 44px;
+    color: var(--green);
+    padding-inline: calc(2 * var(--ks-space));
+  }
+  footer button.danger {
+    background: var(--ui-error);
+    color: white;
+  }
+  input, textarea {
+    accent-color: var(--green);
+    &:focus-visible {
+      outline: 2px solid var(--green);
+      outline-offset: 2px;
+    }
+  }
   width: min(450px, 94vw);
   max-width: 100%;
   max-height: 88dvh;
@@ -72,11 +120,15 @@ defineExpose({
   }
   p[role='alert'] {
     color: #a32929;
+    margin: 0;
+    padding: var(--ks-space) var(--inset);
+    max-height: 20dvh;
+    overflow: auto;
   }
   form {
     display: grid;
     gap: 14px;
-    margin: 20px 0;
+    margin: 0;
   }
   form > label {
     display: grid;

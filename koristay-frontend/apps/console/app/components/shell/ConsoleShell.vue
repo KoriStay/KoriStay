@@ -77,6 +77,12 @@ const initials = computed(() =>
     .join('')
     .toUpperCase(),
 )
+const main = ref<HTMLElement>()
+watch(() => props.active, async () => {
+  await nextTick()
+  main.value?.focus({ preventScroll: true })
+  window.scrollTo({ top: 0, behavior: 'instant' })
+})
 const isMobile = ref(false)
 const hidden = ref(false)
 const opened = ref(false)
@@ -208,7 +214,7 @@ onUnmounted(() => clearInterval(clock))
           <RefreshCw :size="17" :class="{ 'animate-spin': loading }" />
         </button>
       </header>
-      <main><slot /></main>
+      <main ref="main" tabindex="-1" :aria-label="label"><slot /></main>
     </div>
   </div>
 </template>
@@ -218,7 +224,7 @@ onUnmounted(() => clearInterval(clock))
   --line: #e2e8e4;
   --accent: #176442;
   --soft: #e9f4eb;
-  --sub: #64746c;
+  --sub: var(--muted);
   --ink: #172f25;
   color: var(--ink);
   background: #f6f8f6;
@@ -329,7 +335,7 @@ small {
 }
 nav button,
 .join {
-  font-size: 13px;
+  font-size: 14px;
   gap: 13px;
   color: #506058;
   padding: 12px 14px;
@@ -353,7 +359,7 @@ button[aria-current] {
 }
 .group {
   color: var(--sub);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   font-weight: 600;
   text-transform: uppercase;
@@ -397,7 +403,6 @@ time {
   gap: 12px;
 }
 time {
-  margin-left: auto;
   gap: 8px;
   font-size: 12px;
 }
@@ -405,9 +410,18 @@ header button:last-child {
   border: 1px solid var(--line);
 }
 main {
+  outline: none;
   padding: clamp(22px, 2.6vw, 42px) clamp(20px, 3vw, 50px) 50px;
   max-width: 1650px;
   margin: auto;
+}
+main :deep(:focus-visible) {
+  scroll-margin-block: 90px;
+}
+@media (prefers-reduced-motion: reduce) {
+  aside, .frame {
+    transition: none;
+  }
 }
 @media (max-width: 1100px) {
   .desk {
@@ -449,8 +463,13 @@ main {
   .trail {
     display: none;
   }
-  header button:last-child {
-    margin-left: auto;
+  header {
+    gap: var(--ks-space);
+  }
+  header button, .marketing-link {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
   }
   main {
     padding: 18px 15px 38px;
@@ -465,7 +484,7 @@ main {
 }
 .workspace :deep(.ks-select) {
   min-height: 28px;
-  padding: 2px 0;
+  padding: 2px 24px 2px 0;
   border: none;
   border-radius: 5px;
   background: transparent;

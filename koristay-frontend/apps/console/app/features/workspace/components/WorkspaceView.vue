@@ -140,6 +140,7 @@ onBeforeUnmount(() => {
       v-if="ready && active === 'overview'"
       ref="content"
       :username="username"
+      :workspace-name="spaces.find((space) => space.slug === workspace)?.name || workspace"
       :choices="choices"
       @go="show"
       @create="create"

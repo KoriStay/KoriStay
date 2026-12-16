@@ -170,7 +170,8 @@ function save() {
     :issue="issue"
     wide
     :disabled="draft"
-    :submit-label="mode === 'remove' ? 'Ya, lanjutkan' : 'Simpan'"
+    :danger="mode === 'remove'"
+    :submit-label="mode === 'remove' ? title : 'Simpan'"
     @submit="save"
   >
     <p v-if="mode === 'remove'" class="warn">Data ini akan dihapus. Pastikan sudah tidak digunakan.</p>

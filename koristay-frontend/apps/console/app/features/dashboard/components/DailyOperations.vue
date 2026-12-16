@@ -76,7 +76,7 @@ h2 {
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
 }
 span,
@@ -97,7 +97,8 @@ b {
   font-size: 24px;
   font-weight: 600;
   line-height: 1.25;
-  margin-top: 7px;
+  margin-top: var(--ks-space);
+  font-variant-numeric: tabular-nums;
 }
 .occupancy {
   color: var(--accent);
@@ -113,7 +114,7 @@ meter::-webkit-meter-optimum-value {
 }
 @media (max-width: 1100px) {
   .stats {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .occupancy {
     grid-column: 1/-1;
@@ -127,13 +128,14 @@ meter::-webkit-meter-optimum-value {
   }
   span,
   small {
-    font-size: 11px;
+    font-size: 12px;
   }
   span {
     gap: 4px;
   }
   .stats {
-    gap: 12px;
+    overflow-wrap: anywhere;
+    gap: calc(2 * var(--ks-space));
   }
 }
 </style>

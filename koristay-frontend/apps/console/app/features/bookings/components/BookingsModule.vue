@@ -171,7 +171,8 @@ function save() {
     :ready="ready"
     :issue="issue"
     wide
-    :submit-label="mode === 'form' ? 'Simpan' : 'Ya, lanjutkan'"
+    :danger="mode === 'cancel'"
+    :submit-label="mode === 'form' ? 'Simpan' : title"
     @submit="save"
   >
     <p v-if="mode === 'cancel'" class="warn">

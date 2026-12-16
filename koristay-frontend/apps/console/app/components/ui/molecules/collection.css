@@ -1,16 +1,18 @@
 .resource-collection {
   .tools > .ks-select-field {
     width: auto;
-    min-width: 145px;
-    max-width: 100%;
-    flex: 0 1 auto;
+    min-width: min(100%, 178px);
+    flex: 1 1 178px;
+    max-width: 245px;
   }
   .tools,
   .search,
   label,
   footer,
   header,
-  span,
+  article span,
+  .filter-actions,
+  .filter-actions button,
   .empty {
     display: flex;
     align-items: center;
@@ -21,7 +23,11 @@
     flex-wrap: wrap;
   }
   .tools {
-    margin-bottom: 22px;
+    padding: calc(2 * var(--ks-space));
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: var(--ks-radius);
+    margin-bottom: calc(2 * var(--ks-space));
     color: var(--sub);
     font-size: 13px;
   }
@@ -37,9 +43,9 @@
     max-width: 100%;
   }
   .search {
-    flex: 1;
-    max-width: 430px;
-    min-width: min(100%, 220px);
+    flex: 2 1 220px;
+    min-height: 44px;
+    min-width: min(100%, 242px);
   }
   .search input {
     padding: 0;
@@ -52,7 +58,19 @@
   .search input:focus {
     outline: 0;
   }
-  .tools button {
+  .tools label:not(.search) {
+    min-width: 0;
+    flex: 1 1 222px;
+    white-space: nowrap;
+  }
+  .tools label:not(.search) input {
+    flex: 1;
+    min-height: 44px;
+  }
+  .filter-actions button {
+    min-height: 44px;
+    justify-content: center;
+    border-radius: 10px;
     cursor: pointer;
     padding: 10px 16px;
   }
@@ -63,7 +81,7 @@
   .cards {
     display: grid;
     gap: 18px;
-    grid-template-columns: repeat(auto-fill, minmax(min(285px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(315px, 100%), 1fr));
     align-items: start;
   }
   .cards article,
@@ -165,6 +183,8 @@
     justify-content: flex-end;
   }
   .cards footer {
+    border-top: 1px solid var(--line);
+    padding-top: calc(1.5 * var(--ks-space));
     margin-left: 0;
   }
   footer:empty {
@@ -191,7 +211,8 @@
   }
   @media (max-width: 650px) {
     .tools > .ks-select-field {
-      flex: 1 1 145px;
+      flex: 1 1 150px;
+      max-width: 100%;
     }
     .ledger article {
       display: grid;
@@ -211,11 +232,15 @@
       margin-left: 0;
       justify-content: flex-start;
     }
-    .tools label {
-      flex-wrap: wrap;
+    .tools .search, .filter-actions {
+      flex: 1 0 100%;
+    }
+    .filter-actions button {
+      flex: 1;
     }
     .tools {
-      gap: 7px;
+      gap: var(--ks-space);
+      padding: calc(1.5 * var(--ks-space));
     }
     .ledger article {
       padding: 15px;
@@ -257,11 +282,12 @@
       width: 100%;
       justify-content: space-between;
     }
-    .tools label input[type='date'] {
-      width: 62%;
+    .tools label:not(.search) input[type='date'] {
+      flex: 0 1 62%;
     }
-    .tools select {
-      flex: 1;
+    footer button, summary {
+      min-height: 40px;
+      align-content: center;
     }
   }
 }

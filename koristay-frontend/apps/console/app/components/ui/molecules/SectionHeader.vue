@@ -30,12 +30,17 @@ h1 {
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
 }
+h1 {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--ks-space));
+}
 span {
   font-size: 14px;
   background: var(--soft);
   color: var(--accent);
   padding: 4px 10px;
-  border-radius: 10px;
+  border-radius: var(--ks-pill);
   letter-spacing: 0;
 }
 p {
@@ -49,5 +54,15 @@ p {
   border-radius: 10px;
   padding: 11px 17px;
   font-size: 13px;
+}
+@media (max-width: 600px) {
+  .bar {
+    margin-bottom: calc(2 * var(--ks-space));
+  }
+  .bar :deep(button) {
+    flex: 1 0 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
 }
 </style>

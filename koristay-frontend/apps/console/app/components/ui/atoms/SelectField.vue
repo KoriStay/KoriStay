@@ -71,7 +71,7 @@ onMounted(() => {
   border: 1px solid var(--ks-line);
   background: white;
   color: var(--ks-ink);
-  padding: 11px 14px;
+  padding: 11px 38px 11px 14px;
   font: inherit;
   font-size: 13px;
   box-shadow: none;

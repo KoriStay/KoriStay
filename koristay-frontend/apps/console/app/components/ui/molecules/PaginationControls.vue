@@ -5,9 +5,9 @@ const emit = defineEmits<{ change: [page: number] }>()
 
 <template>
   <nav v-if="lastPage > 1" class="pagination" aria-label="Halaman data">
-    <UButton :disabled="loading || page <= 1" @click="emit('change', page - 1)">Sebelumnya</UButton>
-    {{ page }} / {{ lastPage }}
-    <UButton :disabled="loading || page >= lastPage" @click="emit('change', page + 1)"
+    <UButton variant="outline" :disabled="loading || page <= 1" @click="emit('change', page - 1)">Sebelumnya</UButton>
+    <span aria-live="polite">{{ page }} / {{ lastPage }}</span>
+    <UButton variant="outline" :disabled="loading || page >= lastPage" @click="emit('change', page + 1)"
       >Berikutnya</UButton
     >
   </nav>
@@ -18,7 +18,17 @@ const emit = defineEmits<{ change: [page: number] }>()
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  padding-top: 20px;
+  justify-content: center;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
   margin-bottom: 24px;
+}
+.pagination :deep(button) {
+  min-height: 44px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: white;
+  --tw-ring-color: var(--line);
 }
 </style>

@@ -18,7 +18,7 @@ import { useDashboard } from '../composables/useDashboard'
 import { statusLabels } from '~/shared/utils/format'
 import DailyOperations from './DailyOperations.vue'
 import VillaLandscape from './VillaLandscape.vue'
-const props = defineProps<{ username: string; choices: WorkspaceSection[] }>()
+const props = defineProps<{ username: string; workspaceName: string; choices: WorkspaceSection[] }>()
 const emit = defineEmits<{ go: [key: string]; create: [key: string] }>()
 const context = useWorkspaceContext()
 const workspace = context.workspace
@@ -43,7 +43,7 @@ defineExpose({ refresh, loading })
     <div>
       <h1>Halo, {{ username.split(' ')[0] }}!</h1>
       <p>
-        {{ workspace ? 'Berikut ringkasan workspace Anda.' : 'Berikut ringkasan platform KoriStay.' }}
+        {{ workspace ? workspaceName : 'Administrasi platform KoriStay' }}
       </p>
       <UButton v-if="!workspace" class="primary" @click="emit('create', 'tenants')"
         ><Plus :size="16" />Buat tenant</UButton
@@ -520,5 +520,16 @@ article > .entry-text {
   article .property-icon {
     display: none;
   }
+}
+.welcome p {
+  overflow-wrap: anywhere;
+  max-width: 34ch;
+  font-weight: 500;
+}
+.metrics button:focus-visible, .box-top button:focus-visible {
+  outline-offset: 2px;
+}
+.box-top button {
+  min-height: 40px;
 }
 </style>

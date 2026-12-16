@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel } from '../utils/roleLabel'
 import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
@@ -99,7 +100,7 @@ function save() {
         </div>
       </header>
       <div>
-        {{ row.roles.map((role) => role.name).join(', ') || 'Tanpa role'
+        {{ row.roles.map((role) => roleLabel(role.name)).join(', ') || 'Tanpa role'
         }}<small>{{ row.property_access === 'all' ? 'Semua properti' : 'Akses terbatas' }}</small>
       </div>
       <StatusBadge :status="row.status" />
@@ -131,7 +132,8 @@ function save() {
     :busy="busy"
     :ready="ready"
     :issue="issue"
-    :submit-label="mode === 'remove' ? 'Ya, lanjutkan' : 'Simpan'"
+    :danger="mode === 'remove'"
+    :submit-label="mode === 'remove' ? title : 'Simpan'"
     @submit="save"
     ><p v-if="mode === 'remove'" class="warn">
       Role dan akses properti staf ini akan dicabut hanya di workspace ini. Akun dan akses ke workspace
@@ -152,7 +154,7 @@ function save() {
       <fieldset v-if="mode === 'roles' || scope === 'selected'">
         <legend>{{ mode === 'assign' ? 'Properti' : 'Role' }}</legend>
         <label v-for="option in options" :key="option.id"
-          ><input v-model="selected" type="checkbox" :value="option.id" />{{ option.name }}</label
+          ><input v-model="selected" type="checkbox" :value="option.id" />{{ mode === 'roles' ? roleLabel(option.name) : option.name }}</label
         >
       </fieldset></template
     ></ResourceDialog

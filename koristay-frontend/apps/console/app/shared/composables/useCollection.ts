@@ -29,12 +29,14 @@ export function useCollection<T>(
       if (version !== generation) return
       if (!data.data.length && number > 1) return await load(number - 1)
       result.value = data
-      message.value = data.data.length ? '' : 'Belum ada data.'
+      message.value = !data.data.length && Object.keys(filters).length ? 'Tidak ada hasil yang cocok. Ubah atau reset filter.' : ''
     } catch (error) {
       if (version !== generation) return
       if (statusCode(error) === 401) expired()
       failed.value = true
-      message.value = 'Data tidak tersedia. Periksa akses workspace Anda.'
+      message.value = statusCode(error) === 403
+        ? 'Anda tidak memiliki akses ke data ini.'
+        : 'Data gagal dimuat. Silakan coba lagi.'
     } finally {
       if (version === generation) loading.value = false
     }

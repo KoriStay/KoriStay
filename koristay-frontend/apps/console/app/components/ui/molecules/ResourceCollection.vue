@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends { id: string | number }">
 import SelectField from '../atoms/SelectField.vue'
-import { Search } from '@lucide/vue'
+import { Search, SlidersHorizontal, RotateCcw } from '@lucide/vue'
 import type { CollectionFilter, CollectionQuery } from '~/shared/types/api'
 import { statusLabels } from '~/shared/utils/format'
 defineProps<{
@@ -14,7 +14,9 @@ defineProps<{
 defineSlots<{ default(props: { row: T }): unknown }>()
 const emit = defineEmits<{ filter: [query: CollectionQuery] }>()
 const query = ref<Record<string, string>>({})
+const applied = ref(false)
 function apply() {
+  applied.value = Object.values(query.value).some(Boolean)
   emit('filter', Object.fromEntries(Object.entries(query.value).filter(([, value]) => value)))
 }
 function reset() {
@@ -33,7 +35,7 @@ function reset() {
           type="search"
           maxlength="100"
           :placeholder="search"
-          aria-label="Cari data"
+          :aria-label="search"
         />
       </label>
       <template v-for="filter in filters" :key="filter.key">
@@ -63,8 +65,16 @@ function reset() {
           />
         </label>
       </template>
-      <UButton type="submit" variant="soft" :disabled="loading">Terapkan</UButton>
-      <button v-if="Object.values(query).some(Boolean)" type="button" @click="reset">Reset</button>
+      <div class="filter-actions">
+        <UButton type="submit" variant="soft" :disabled="loading">
+          <SlidersHorizontal v-if="filters?.length" :size="16" />
+          <Search v-else :size="16" />
+          {{ filters?.length ? 'Terapkan' : 'Cari' }}
+        </UButton>
+        <button v-if="applied || Object.values(query).some(Boolean)" type="button" @click="reset">
+          <RotateCcw :size="15" /> Reset
+        </button>
+      </div>
     </form>
     <div v-if="rows?.length" :class="cards ? 'cards' : 'ledger'">
       <article v-for="row in rows" :key="row.id" :class="section"><slot :row="row" /></article>

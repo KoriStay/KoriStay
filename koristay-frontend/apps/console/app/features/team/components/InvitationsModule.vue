@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel } from '../utils/roleLabel'
 import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
@@ -80,7 +81,7 @@ function save() {
       ><header>
         <span class="avatar"><Mail /></span>
         <div>
-          <strong>{{ row.email }}</strong><small>{{ row.role.name }}</small>
+          <strong>{{ row.email }}</strong><small>{{ roleLabel(row.role.name) }}</small>
         </div>
       </header>
       <div><small>Berlaku hingga</small>{{ day(row.expires_at) }} {{ clock(row.expires_at) }}</div>
@@ -101,14 +102,15 @@ function save() {
     :busy="busy"
     :ready="ready"
     :issue="issue"
-    :submit-label="mode === 'invite' ? 'Kirim undangan' : 'Ya, lanjutkan'"
+    :danger="mode === 'revoke'"
+    :submit-label="mode === 'invite' ? 'Kirim undangan' : title"
     @submit="save"
     ><template v-if="mode === 'invite'"
       ><label>Email staf<input v-model="form.email" type="email" name="email" required /></label
       ><label
         >Role<SelectField
           v-model="form.role_id"
-          :options="options.map((option) => ({ value: option.id, label: option.name }))"
+          :options="options.map((option) => ({ value: option.id, label: roleLabel(option.name) }))"
           placeholder="Pilih role"
           name="role_id"
           required /></label
