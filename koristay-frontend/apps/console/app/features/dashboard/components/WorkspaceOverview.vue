@@ -56,6 +56,12 @@ defineExpose({ refresh, loading })
       >
     </div>
   </section>
+  <div v-if="workspace && can('bookings.view')" class="quick">
+    <button @click="emit('go', 'calendar')"><CalendarDays :size="17" /> Kalender reservasi</button>
+    <button v-if="can('bookings.create') && can('units.view')" @click="emit('create', 'bookings')">
+      <Plus :size="17" /> Tambah reservasi
+    </button>
+  </div>
   <div v-if="metrics.length" class="metrics">
     <button
       v-for="metric in metrics"
@@ -100,7 +106,7 @@ defineExpose({ refresh, loading })
             section.key === 'properties'
               ? 'Properti Anda'
               : section.key === 'bookings'
-                ? 'Daftar reservasi'
+                ? 'Kedatangan terdekat'
                 : section.key === 'activity-logs'
                   ? 'Log aktivitas'
                   : 'Daftar ' + section.name.toLowerCase()
@@ -132,7 +138,9 @@ defineExpose({ refresh, loading })
             ? 'Data tidak tersedia'
             : loading
               ? 'Memuat…'
-              : 'Belum ada ' + section.name.toLowerCase()
+              : section.key === 'bookings'
+                ? 'Tidak ada kedatangan terjadwal'
+                : 'Belum ada ' + section.name.toLowerCase()
         }}
       </div>
     </section>
@@ -194,6 +202,31 @@ h1 {
 }
 .primary:hover {
   background: var(--ink);
+}
+.quick,
+.quick button {
+  display: flex;
+  align-items: center;
+  gap: var(--ks-space);
+}
+.quick {
+  flex-wrap: wrap;
+  margin-top: calc(2 * var(--ks-space));
+}
+.quick button {
+  flex: 1 1 160px;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: var(--ks-space);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+}
+.quick button:hover {
+  background: var(--soft);
 }
 .metrics,
 .boards {
@@ -526,7 +559,8 @@ article > .entry-text {
   max-width: 34ch;
   font-weight: 500;
 }
-.metrics button:focus-visible, .box-top button:focus-visible {
+.metrics button:focus-visible,
+.box-top button:focus-visible {
   outline-offset: 2px;
 }
 .box-top button {

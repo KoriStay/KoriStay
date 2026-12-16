@@ -66,7 +66,9 @@ span {
   flex-wrap: wrap;
 }
 header {
-  margin-bottom: 20px;
+  margin-bottom: calc(2 * var(--ks-space));
+  padding-bottom: calc(2 * var(--ks-space));
+  border-bottom: 1px solid var(--line);
 }
 h2 {
   font-size: 17px;
@@ -106,11 +108,17 @@ b {
 meter {
   display: block;
   width: 100%;
-  height: 12px;
+  height: 15px;
   accent-color: var(--accent);
 }
 meter::-webkit-meter-optimum-value {
   background: var(--accent);
+}
+@media (min-width: 1101px) {
+  .stats > div + div {
+    border-left: 1px solid var(--line);
+    padding-left: calc(2 * var(--ks-space));
+  }
 }
 @media (max-width: 1100px) {
   .stats {

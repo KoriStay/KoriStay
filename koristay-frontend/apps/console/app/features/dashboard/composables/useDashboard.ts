@@ -56,7 +56,12 @@ export function useDashboard(choices: ComputedRef<WorkspaceSection[]>) {
         : []),
       ...metrics.value.map(async (section) => {
         try {
-          const value = await api.board(section.key, section.name, signal)
+          const value = await api.board(
+            section.key,
+            section.name,
+            signal,
+            context.access.value?.timezone,
+          )
           if (version === generation) overview.value[section.key] = value
         } catch (error) {
           if (version === generation) overview.value[section.key] = null

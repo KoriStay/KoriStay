@@ -3,6 +3,7 @@ import {
   Building2,
   Globe,
   CalendarDays,
+  CalendarRange,
   ChevronRight,
   DoorOpen,
   History,
@@ -43,6 +44,7 @@ const icons: Record<string, typeof House> = {
   properties: House,
   units: DoorOpen,
   bookings: CalendarDays,
+  calendar: CalendarRange,
   staff: Users,
   'staff/invitations': Mail,
   roles: ShieldCheck,
@@ -52,7 +54,9 @@ const icons: Record<string, typeof House> = {
 const groups = computed(() => [
   {
     label: props.workspace ? 'Operasional' : 'Platform',
-    items: props.choices.filter((i) => ['properties', 'units', 'bookings', 'tenants'].includes(i.key)),
+    items: props.choices.filter((i) =>
+      ['properties', 'units', 'bookings', 'calendar', 'tenants'].includes(i.key),
+    ),
   },
   {
     label: 'Pengelolaan',
@@ -78,11 +82,14 @@ const initials = computed(() =>
     .toUpperCase(),
 )
 const main = ref<HTMLElement>()
-watch(() => props.active, async () => {
-  await nextTick()
-  main.value?.focus({ preventScroll: true })
-  window.scrollTo({ top: 0, behavior: 'instant' })
-})
+watch(
+  () => props.active,
+  async () => {
+    await nextTick()
+    main.value?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  },
+)
 const isMobile = ref(false)
 const hidden = ref(false)
 const opened = ref(false)
@@ -419,7 +426,8 @@ main :deep(:focus-visible) {
   scroll-margin-block: 90px;
 }
 @media (prefers-reduced-motion: reduce) {
-  aside, .frame {
+  aside,
+  .frame {
     transition: none;
   }
 }
@@ -466,7 +474,8 @@ main :deep(:focus-visible) {
   header {
     gap: var(--ks-space);
   }
-  header button, .marketing-link {
+  header button,
+  .marketing-link {
     min-width: 40px;
     min-height: 40px;
     justify-content: center;

@@ -5,6 +5,7 @@ import ConsoleShell from '~/components/shell/ConsoleShell.vue'
 import WorkspaceOverview from '~/features/dashboard/components/WorkspaceOverview.vue'
 import PropertiesModule from '~/features/properties/components/PropertiesModule.vue'
 import UnitsModule from '~/features/units/components/UnitsModule.vue'
+import BookingCalendar from '~/features/bookings/components/BookingCalendar.vue'
 import BookingsModule from '~/features/bookings/components/BookingsModule.vue'
 import StaffModule from '~/features/team/components/StaffModule.vue'
 import InvitationsModule from '~/features/team/components/InvitationsModule.vue'
@@ -36,7 +37,11 @@ const active = ref('overview')
 const loading = ref(true)
 const ready = ref(false)
 const message = ref('')
-const content = ref<{ refresh: () => Promise<void>; create?: () => void; loading?: boolean }>()
+const content = ref<{
+  refresh: () => Promise<void>
+  create?: (date?: string) => void
+  loading?: boolean
+}>()
 const full = () => !!(workspace ? access.value?.is_owner || access.value?.is_super_admin : props.admin)
 const can = (permission: string) => full() || !!access.value?.permissions.includes(permission)
 const role = computed(() =>
@@ -63,6 +68,7 @@ const modules: Record<string, Component> = {
   properties: PropertiesModule,
   units: UnitsModule,
   bookings: BookingsModule,
+  calendar: BookingCalendar,
   staff: StaffModule,
   'staff/invitations': InvitationsModule,
   roles: RolesModule,
@@ -71,7 +77,11 @@ const modules: Record<string, Component> = {
 }
 const current = computed(() => (active.value === 'overview' ? WorkspaceOverview : modules[active.value]))
 const listeners = computed(() =>
-  active.value === 'tenants' ? { switch: (slug: string) => emit('switch', slug) } : {},
+  active.value === 'calendar'
+    ? { create: (date: string) => create('bookings', date), list: () => show('bookings') }
+    : active.value === 'tenants'
+      ? { switch: (slug: string) => emit('switch', slug) }
+      : {},
 )
 let disposed = false
 let controller: AbortController | undefined
@@ -104,10 +114,10 @@ function show(key: string) {
   if (active.value === key) void content.value?.refresh()
   else active.value = key
 }
-async function create(key: string) {
+async function create(key: string, date?: string) {
   show(key)
   await nextTick()
-  content.value?.create?.()
+  content.value?.create?.(date)
 }
 function refresh() {
   if (!ready.value) void open()

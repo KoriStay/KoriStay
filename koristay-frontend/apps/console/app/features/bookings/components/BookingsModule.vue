@@ -47,7 +47,7 @@ const filters: CollectionFilter[] = [
   { key: 'check_in_from', label: 'Check-in dari', kind: 'date' },
   { key: 'check_in_to', label: 'Sampai', kind: 'date', minKey: 'check_in_from' },
 ]
-defineExpose({ refresh: reload, loading, create: () => edit() })
+defineExpose({ refresh: reload, loading, create: edit })
 
 const options = ref<Unit[]>([])
 interface BookingDraft extends Omit<BookingInput, 'unit_id'> {
@@ -68,11 +68,11 @@ const capacity = computed(
 const firstCheckout = computed(() =>
   form.check_in ? new Date(Date.parse(form.check_in) + 86400000).toISOString().slice(0, 10) : undefined,
 )
-function edit() {
+function edit(date = '') {
   Object.assign(form, {
     unit_id: '',
     guests: 1,
-    check_in: '',
+    check_in: date,
     check_out: '',
     guest_name: '',
     guest_email: '',
@@ -111,7 +111,7 @@ function save() {
     @refresh="reload"
   >
     <template #actions
-      ><UButton v-if="context.can('bookings.create') && context.can('units.view')" @click="edit"
+      ><UButton v-if="context.can('bookings.create') && context.can('units.view')" @click="edit()"
         >Tambah reservasi</UButton
       ></template
     >

@@ -117,6 +117,18 @@ export default defineEventHandler(async (event) => {
     if (key === 'is_published' && !['0', '1'].includes(value)) throw createError({ statusCode: 400 })
     query[route === 'erp/bookings' || key === 'is_published' ? 'filter[' + key + ']' : key] = value
   }
+  const bookings = !write && route === 'erp/bookings'
+  const month = bookings ? params.month : undefined
+  if (bookings && params.sort === 'check_in') query.sort = 'check_in'
+  if (month !== undefined) {
+    if (typeof month !== 'string' || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month))
+      throw createError({ statusCode: 400 })
+    const end = new Date(month + '-01')
+    end.setUTCMonth(end.getUTCMonth() + 1, 0)
+    query['filter[check_in_to]'] = end.toISOString().slice(0, 10)
+    query['filter[status]'] = 'pending,confirmed,checked_in,completed'
+    query.per_page = 100
+  }
   const result = await $fetch<Record<string, unknown>>('/' + route, {
     baseURL: config.apiBase,
     method,
@@ -154,6 +166,24 @@ export default defineEventHandler(async (event) => {
     await store.removeItem(id)
     deleteCookie(event, key, { path: '/', secure })
     return { ok: true }
+  }
+  // Laravel filters arrivals only. Keep overlapping stays and omit guest contact details.
+  if (typeof month === 'string') {
+    const rows = z
+      .array(
+        z.object({
+          id: z.number(),
+          unit_id: z.number(),
+          booking_code: z.string(),
+          guest_name: z.string(),
+          guests: z.number(),
+          status: z.string(),
+          check_in: z.string(),
+          check_out: z.string(),
+        }),
+      )
+      .parse(result.data)
+    return { meta: result.meta, data: rows.filter((row) => row.check_out >= month + '-01') }
   }
   return result
 })

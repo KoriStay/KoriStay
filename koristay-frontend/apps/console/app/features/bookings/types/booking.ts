@@ -15,6 +15,11 @@ export interface Booking {
   guest_phone: string | null
   total_price: number
 }
+export type CalendarBooking = Pick<
+  Booking,
+  'id' | 'unit_id' | 'booking_code' | 'guest_name' | 'guests' | 'status' | 'check_in' | 'check_out'
+>
+
 export interface BookingInput {
   unit_id: number
   guests: number
