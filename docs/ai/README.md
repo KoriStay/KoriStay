@@ -1,6 +1,6 @@
 # Panduan agen
 
-[Panduan utama](../../AGENTS.md) · [Arsitektur dan status](architecture.md)
+[Panduan utama](../../AGENTS.md) · [Arsitektur dan status](architecture.md) · [Roadmap resmi](roadmap.md)
 
 Satu sumber aturan untuk Codex, Claude Code dan Gemini CLI. Aturan ditulis sekali di `AGENTS.md` dan `docs/ai/`. File per alat mengimpor panduan itu, kecuali panduan framework yang dikelola Laravel Boost.
 
