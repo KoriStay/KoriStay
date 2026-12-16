@@ -25,6 +25,11 @@ const loading = ref(false)
 const issue = ref('')
 const notice = ref('')
 const syncFailed = ref(false)
+const feedback: Record<keyof SettingsInput, string> = {
+  name: 'Isi nama tanpa alamat web, maksimal 255 karakter.',
+  email: 'Isi alamat email yang valid, maksimal 255 karakter.',
+  phone: 'Isi nomor telepon maksimal 30 karakter.',
+}
 type Errors = Partial<Record<keyof SettingsInput, string[]>>
 const errors = ref<Errors>({})
 const lifetime = new AbortController()
@@ -56,20 +61,19 @@ async function request(save: boolean) {
   errors.value = {}
   try {
     const previous = profile.value?.name
+    // Only reads belong to this screen. A submitted rename must finish even after navigation.
     const { data } = save
-      ? await api.update(
-          {
-            name: draft.name.trim(),
-            email: draft.email.trim() || null,
-            phone: draft.phone.trim() || null,
-          },
-          signal,
-        )
+      ? await api.update({
+          name: draft.name.trim(),
+          email: draft.email.trim() || null,
+          phone: draft.phone.trim() || null,
+        })
       : await api.read(signal)
+    if (!save && signal.aborted) return
+    if (syncFailed.value || (previous && previous !== data.name)) await syncName()
     if (signal.aborted) return
     populate(data)
     if (save) notice.value = 'Pengaturan workspace tersimpan.'
-    if (syncFailed.value || (previous && previous !== data.name)) await syncName()
   } catch (error) {
     if (signal.aborted) return
     const status = statusCode(error)
@@ -91,7 +95,15 @@ async function request(save: boolean) {
     loading.value = false
   }
 }
-const refresh = () => request(false)
+async function refresh() {
+  if (loading.value) return
+  if (profile.value && inputs.some(({ key }) => draft[key] !== (profile.value?.[key] ?? ''))) {
+    notice.value = 'Isian belum disimpan. Muat ulang dibatalkan agar isian tetap ada.'
+    if (syncFailed.value) await syncName()
+    return
+  }
+  await request(false)
+}
 onMounted(refresh)
 onBeforeUnmount(() => lifetime.abort())
 defineExpose({ refresh, loading })
@@ -127,7 +139,7 @@ defineExpose({ refresh, loading })
           @input="clearFeedback(field.key)"
         />
         <span v-if="errors[field.key]" :id="field.key + '-error'" class="error">{{
-          errors[field.key]?.[0]
+          feedback[field.key]
         }}</span>
       </label>
       <footer v-if="editable">
@@ -150,7 +162,7 @@ defineExpose({ refresh, loading })
         <dt>Zona waktu</dt>
         <dd>{{ profile.timezone }}</dd>
         <dt>Negara</dt>
-        <dd>{{ profile.country_code }}</dd>
+        <dd>{{ profile.country_code ?? 'Belum diisi' }}</dd>
         <dt>Bahasa dan wilayah</dt>
         <dd>{{ profile.locale }}</dd>
       </dl>

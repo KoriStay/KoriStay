@@ -6,7 +6,7 @@ export function settingsApi(api: ConsoleApi) {
   const path = 'erp/settings'
   return {
     read: (signal: AbortSignal) => api.request<ApiResponse<WorkspaceProfile>>(path, { signal }),
-    update: (body: SettingsInput, signal: AbortSignal) =>
-      api.request<ApiResponse<WorkspaceProfile>>(path, { method: 'PATCH', body: { ...body }, signal }),
+    update: (body: SettingsInput) =>
+      api.request<ApiResponse<WorkspaceProfile>>(path, { method: 'PATCH', body: { ...body } }),
   }
 }

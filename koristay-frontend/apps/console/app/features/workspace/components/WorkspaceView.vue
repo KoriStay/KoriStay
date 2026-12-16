@@ -95,6 +95,7 @@ const listeners = computed(() =>
 let disposed = false
 let controller: AbortController | undefined
 async function reloadIdentity() {
+  if (disposed || version !== store.revision) return
   controller?.abort()
   const request = new AbortController()
   controller = request
