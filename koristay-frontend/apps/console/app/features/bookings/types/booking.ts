@@ -17,6 +17,8 @@ export interface Booking {
   guest_phone: string | null
   locale: BookingLocale
   total_price: number
+  internal_note: string | null
+  expires_at: string | null
 }
 export type CalendarBooking = Pick<
   Booking,
@@ -40,7 +42,12 @@ export interface BookingInput {
   guest_email: string
   guest_phone: string
   locale: BookingLocale
+  internal_note?: string | null
 }
+
+export type BookingChanges = Partial<
+  Pick<Booking, 'unit_id' | 'check_in' | 'check_out' | 'guests' | 'internal_note'>
+>
 
 export interface BookingPreset {
   date: string

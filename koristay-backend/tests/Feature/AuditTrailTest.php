@@ -151,7 +151,7 @@ it('logs successful booking changes in their property and attributes automatic e
     $local = Unit::factory()->for($this->tenant)->for($this->one)->create();
     $foreign = Unit::factory()->for($this->other)->for($otherLocation)->create();
     $body = ['unit_id' => $local->id, 'check_in' => now()->addDays(5)->toDateString(), 'check_out' => now()->addDays(6)->toDateString(),
-        'guest_name' => 'Guest Hidden', 'guest_email' => 'guest@example.org', 'guests' => 1];
+        'guest_name' => 'Guest Hidden', 'guest_email' => 'guest@example.org', 'guest_phone' => '+6281234567890', 'guests' => 1];
     $this->postJson('/api/public/bookings', $body)->assertCreated();
     Sanctum::actingAs($this->owner);
     $bookingId = DB::table('bookings')->sole()->id;

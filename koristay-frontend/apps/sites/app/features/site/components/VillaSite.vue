@@ -135,6 +135,17 @@ const { form, pending, message, receipt, book, availability, availabilityMessage
             >Email<input v-model="form.guest_email" autocomplete="email" type="email" required
           /></label>
           <p v-if="message" role="alert">{{ message }}</p>
+          <label>
+            {{ t('Nomor HP', 'Phone number') }}
+            <input
+              v-model.trim="form.guest_phone"
+              type="tel"
+              autocomplete="tel"
+              minlength="6"
+              maxlength="30"
+              required
+            />
+          </label>
           <p v-if="availabilityMessage" class="notice" role="status">{{ availabilityMessage }}</p>
           <button v-if="availability === 'error'" type="button" @click="retryDates">
             {{ t('Periksa ulang tanggal', 'Check dates again') }}

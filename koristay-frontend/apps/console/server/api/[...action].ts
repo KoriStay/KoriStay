@@ -14,6 +14,7 @@ const readRoutes = [
   'erp/bookings',
   'erp/availability-blocks',
   'erp/units',
+  'erp/guests',
   'admin/tenants',
   'admin/activity-logs',
 ]
@@ -46,8 +47,10 @@ export default defineEventHandler(async (event) => {
   const unitWrites = String(config.public.unitWrites) === 'true'
   const removeStaff = method === 'DELETE' && /^erp\/staff\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)
   const block = /^erp\/availability-blocks\/[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(route)
+  const bookingDetail = /^erp\/bookings\/[1-9]\d*$/.test(route)
   const allowed =
     removeStaff ||
+    (bookingDetail && (method === 'GET' || method === 'PATCH')) ||
     (block && (method === 'PATCH' || method === 'DELETE')) ||
     (unitWrites &&
       ((method === 'POST' && route === 'erp/units') ||
@@ -109,7 +112,8 @@ export default defineEventHandler(async (event) => {
     'erp/roles': ['search'],
     'erp/properties': ['search', 'status', 'type'],
     'admin/tenants': ['search', 'status', 'archived'],
-    'erp/bookings': ['status', 'check_in_from', 'check_in_to'],
+    'erp/bookings': ['status', 'check_in_from', 'check_in_to', 'search', 'guest_email'],
+    'erp/guests': ['search'],
     'erp/activity-logs': ['event', 'from', 'to'],
     'admin/activity-logs': ['event', 'from', 'to'],
   }
@@ -118,7 +122,8 @@ export default defineEventHandler(async (event) => {
   for (const key of filters[route] || []) {
     const value = params[key]
     if (!value) continue
-    if (typeof value !== 'string' || value.length > 100) throw createError({ statusCode: 400 })
+    if (typeof value !== 'string' || value.length > (key === 'guest_email' ? 255 : 100))
+      throw createError({ statusCode: 400 })
     if (key === 'is_published' && !['0', '1'].includes(value)) throw createError({ statusCode: 400 })
     query[route === 'erp/bookings' || key === 'is_published' ? 'filter[' + key + ']' : key] = value
   }
@@ -174,6 +179,12 @@ export default defineEventHandler(async (event) => {
       const field = z.array(z.string()).optional()
       const errors = z.object({ name: field, email: field, phone: field }).safeParse(err.data?.errors)
       if (errors.success) throw createError({ statusCode, data: { errors: errors.data } })
+    }
+    if (bookingDetail && method === 'PATCH' && (statusCode === 409 || statusCode === 422)) {
+      const field = ['unit_id', 'check_in', 'check_out', 'guests', 'internal_note'].find((key) =>
+        Array.isArray(err.data?.errors?.[key]),
+      )
+      throw createError({ statusCode, data: { field } })
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
   })

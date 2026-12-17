@@ -3,6 +3,7 @@ export interface BookingForm {
   check_out: string
   guest_email: string
   guest_name: string
+  guest_phone: string
   guests: number
 }
 export interface BookingReceipt {

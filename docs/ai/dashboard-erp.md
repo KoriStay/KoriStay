@@ -20,6 +20,12 @@ Build console menonaktifkan prefetch otomatis agar browser tidak mengunduh works
 
 Saat pengguna keluar, console menghapus state akun dan workspace segera. Bila permintaan terputus, layar menampilkan tindakan coba lagi. Tab lain pada origin yang sama mengikuti perubahan melalui event `storage`. Saat koneksi pulih atau halaman dimuat ulang, selesaikan logout sebelum meminta profil. Lihat [kontrak sesi](../erp-frontend-contract.md#sesi-console).
 
+## Reservasi dan tamu
+
+Detail reservasi tersedia dari daftar dan kalender. Staf dengan izin `bookings.update` dapat mengganti unit, tanggal, jumlah tamu, dan catatan internal. Daftar unit mengikuti izin baca inventaris. Tanggal check-in terkunci setelah tamu check-in. Reservasi yang berakhir masih dapat diberi catatan. Laravel menghitung ulang harga jika tanggal atau unit berubah.
+
+Daftar Tamu menampilkan kontak dan riwayat reservasi per email sesuai cakupan properti staf. Pencarian tamu dan reservasi diproses oleh Laravel. Catatan internal hanya tersedia melalui rute ERP.
+
 ## Kalender
 
 Blok tampil di kalender bulanan, agenda harian, dan jadwal per unit. Pengguna dengan izin `bookings.view` dapat melihatnya sesuai akses properti. Pemegang izin `availability.manage` dapat membuat, mengubah, dan menghapus blok manual. Saat blok berakhir, unit terbuka kembali pada tanggal yang tercantum di kolom Tersedia kembali.
