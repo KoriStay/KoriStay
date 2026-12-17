@@ -39,6 +39,10 @@ use App\Actions\Booking\LookUpBooking;
 use App\Actions\Booking\ShowBooking;
 use App\Actions\Booking\UpdateBooking;
 use App\Actions\Dashboard\ShowDashboard;
+use App\Actions\Payment\ListTransferProofs;
+use App\Actions\Payment\ManagePayments;
+use App\Actions\Payment\ReviewTransferProofs;
+use App\Actions\Payment\SubmitTransferProof;
 use App\Actions\Property\AssignUnitProperty;
 use App\Actions\Property\ListProperties;
 use App\Actions\Property\ManageProperty;
@@ -115,6 +119,12 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
 
     Route::get('/guests', ListGuests::class)->middleware('permission:bookings.view');
 
+    Route::prefix('transfer-proofs/{proof}')->whereUlid('proof')->group(function () {
+        Route::get('/file', ReviewTransferProofs::class)->middleware('permission:payments.view');
+        Route::post('/accept', ReviewTransferProofs::class)->middleware(['permission:payments.record', 'permission:bookings.update'])->defaults('decision', 'accept');
+        Route::post('/reject', ReviewTransferProofs::class)->middleware(['permission:payments.record', 'permission:bookings.update'])->defaults('decision', 'reject');
+    });
+
     Route::prefix('bookings/{booking}')->whereNumber('booking')->group(function () {
         Route::get('/', ShowBooking::class)->middleware('permission:bookings.view');
         Route::patch('/', UpdateBooking::class)->middleware('permission:bookings.update');
@@ -122,6 +132,10 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
         Route::post('/check-in', CheckInBooking::class)->middleware('permission:bookings.check-in');
         Route::post('/complete', CompleteBooking::class)->middleware('permission:bookings.check-in');
         Route::post('/cancel', CancelBooking::class)->middleware('permission:bookings.cancel');
+        Route::get('/payments', ManagePayments::class)->middleware('permission:payments.view');
+        Route::post('/payments', ManagePayments::class)->middleware('permission:payments.record');
+        Route::post('/refunds', ManagePayments::class)->middleware('permission:payments.refund')->defaults('kind', 'refund');
+        Route::get('/transfer-proofs', ListTransferProofs::class)->middleware('permission:payments.view');
     });
 });
 
@@ -130,6 +144,7 @@ Route::prefix('public')->middleware(['tenant.required'])->group(function () {
     Route::get('/units/{unit}/availability', ShowUnitAvailability::class)->whereNumber('unit');
     Route::post('/bookings', CreateBooking::class)->middleware('throttle:guest-booking');
     Route::post('/bookings/lookup', LookUpBooking::class)->middleware('throttle:booking-lookup');
+    Route::post('/bookings/transfer-proof', SubmitTransferProof::class)->middleware('throttle:booking-lookup');
 });
 
 Route::prefix('admin/activity-logs')->middleware(['auth:sanctum', EnsureSuperAdmin::class])->name('admin.activity-logs.')->group(function () {

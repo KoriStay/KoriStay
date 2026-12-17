@@ -30,6 +30,25 @@ class PublicBookingResource extends JsonResource
             'guest_phone' => $this->guest_phone,
             'total_price' => $this->total_price,
             'expires_at' => $this->expires_at,
+            'currency_code' => $this->currency_code,
+            'transfer_proof' => $this->proof(),
         ];
+    }
+
+    /**
+     * What the guest may know about the proof they sent: whether staff still have to look at it, and why it was refused.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function proof(): ?array
+    {
+        $proof = $this->resource->relationLoaded('latestProof') ? $this->resource->latestProof : $this->resource->latestProof()->first();
+
+        return $proof ? [
+            'status' => $proof->status->value,
+            'submitted_at' => $proof->created_at,
+            'reject_reason' => $proof->reject_reason?->value,
+            'reject_message' => $proof->reject_message,
+        ] : null;
     }
 }

@@ -263,7 +263,7 @@ Batas untuk booking publik
 
 ### Filter booking
 
-Booking ERP juga memuat `unit_name`, `locale` dan `internal_note`. `GET /api/erp/bookings` menerima filter berikut, yang dapat digabung.
+Booking ERP juga memuat `unit_name`, `locale`, `internal_note`, `currency_code`, `payment` dan `transfer_proof`. `GET /api/erp/bookings` menerima filter berikut, yang dapat digabung.
 
 | Filter | Hasil |
 |---|---|
@@ -334,6 +334,108 @@ Log mencatat `booking.updated` dengan nilai lama dan baru untuk `check_in`, `che
 `name` dan `phone` diambil dari reservasi terbaru. `bookings` menghitung semua reservasi, `stays` hanya yang `confirmed`, `checked_in` atau `completed`. Urutan dari tamu dengan reservasi terbaru. Riwayat satu tamu diambil lewat `GET /api/erp/bookings?filter[guest_email]=...`.
 
 Booking dari website villa (`POST /api/public/bookings`) kini mewajibkan `guest_phone`, 6 sampai 30 karakter. Booking yang dicatat staf tetap boleh tanpa telepon.
+
+### Pembayaran manual
+
+KoriStay hanya mencatat uang yang diterima villa. Uangnya sendiri tidak lewat KoriStay. Setiap booking menyimpan `currency_code` tenant saat dipesan, dan pembayarannya memakai mata uang itu.
+
+| Method | Path relatif terhadap prefix API | Izin staf |
+|---|---|---|
+| GET | `/erp/bookings/{id}/payments` | payments.view |
+| POST | `/erp/bookings/{id}/payments` | payments.record |
+| POST | `/erp/bookings/{id}/refunds` | payments.refund |
+
+```json
+{
+  "amount": 300000,
+  "method": "cash",
+  "paid_at": "2026-12-01T10:00:00+08:00",
+  "note": "DP di villa"
+}
+```
+
+`amount` bilangan bulat tanpa desimal. `method` bernilai `cash` atau `bank_transfer`. `paid_at` opsional, tidak boleh di masa depan, tanpa nilai memakai waktu sekarang. `note` opsional untuk pembayaran dan wajib untuk refund sebagai alasannya, paling panjang 500 karakter. Respons `201` memuat entri dan ringkasan terbaru.
+
+```json
+{
+  "data": {
+    "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABH",
+    "kind": "payment",
+    "method": "cash",
+    "amount": 300000,
+    "currency_code": "IDR",
+    "status": "paid",
+    "paid_at": "2026-12-01T02:00:00.000000Z",
+    "note": "DP di villa",
+    "recorded_by": {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABD", "name": "Sarah"},
+    "created_at": "2026-12-01T03:00:00.000000Z"
+  },
+  "summary": {
+    "total_price": 1000000,
+    "currency_code": "IDR",
+    "paid": 300000,
+    "refunded": 0,
+    "balance_due": 700000,
+    "status": "partial"
+  }
+}
+```
+
+`kind` bernilai `payment` atau `refund`. `summary.status` bernilai `unpaid`, `partial`, `paid`, atau `refunded` bila semua yang dibayar sudah dikembalikan. `GET` mengembalikan seluruh entri dari yang terlama beserta `summary`. Resource booking ERP memuat ringkasan yang sama tanpa `total_price` dan `currency_code` di `data.payment`, juga pada daftar.
+
+Entri tidak dapat diubah atau dihapus. Kesalahan dikoreksi dengan entri refund. Mencatat pembayaran tidak mengubah status booking.
+
+| Keadaan | Respons |
+|---|---|
+| Pembayaran melebihi sisa tagihan | `422` pada `amount` |
+| Refund melebihi yang sudah dibayar dikurangi refund sebelumnya | `422` pada `amount` |
+| Pembayaran untuk booking `cancelled` | `409`. Refund tetap boleh |
+| Booking di luar cakupan atau milik tenant lain | `404` |
+
+Log mencatat `payment.recorded` dan `payment.refunded` dengan jumlah dan metode, tanpa isi catatan.
+
+### Bukti transfer
+
+Tamu yang memesan lewat website villa mengirim bukti transfer sebelum batas satu jam habis. Sejak itu booking tetap `pending` dan menahan tanggalnya sampai staf menjawab, tanpa batal otomatis.
+
+| Method | Path relatif terhadap prefix API | Akses |
+|---|---|---|
+| POST | `/public/bookings/transfer-proof` | Tanpa login, `X-Tenant` wajib, 10 kali per menit per pengunjung |
+| GET | `/erp/bookings/{id}/transfer-proofs` | payments.view |
+| GET | `/erp/transfer-proofs/{ulid}/file` | payments.view |
+| POST | `/erp/transfer-proofs/{ulid}/accept` | payments.record dan bookings.update |
+| POST | `/erp/transfer-proofs/{ulid}/reject` | payments.record dan bookings.update |
+
+Unggahan memakai `multipart/form-data` dengan `booking_code`, `guest_email` dan `file`. Kode dan email harus cocok, seperti pada lookup. File berupa JPG, PNG, WebP atau PDF, paling besar 5 MB. Jenisnya dibaca dari isi file. Respons `201` memakai resource booking publik.
+
+Resource booking publik kini memuat `currency_code` dan `transfer_proof`, yang bernilai null sebelum ada bukti.
+
+```json
+{
+  "transfer_proof": {
+    "status": "rejected",
+    "submitted_at": "2026-12-01T03:10:00.000000Z",
+    "reject_reason": "amount_mismatch",
+    "reject_message": "Kurang Rp100.000"
+  }
+}
+```
+
+`status` bernilai `submitted`, `accepted` atau `rejected`. Di resource booking ERP objek yang sama juga memuat `id` bukti dan `overdue`, yang bernilai true setelah bukti menunggu 24 jam. `GET /api/erp/bookings?filter[transfer_proof]=waiting` mendaftar booking yang buktinya menunggu jawaban. `data.bookings.proofs_waiting` di ringkasan dashboard memuat jumlahnya.
+
+| Keadaan saat mengunggah | Respons |
+|---|---|
+| Kode atau email tidak cocok, atau booking milik tenant lain | `404` |
+| Booking bukan dari website, atau sudah tidak `pending` | `409` |
+| Batas waktu booking sudah lewat | `409` |
+| Masih ada bukti yang menunggu jawaban | `409` |
+| File bukan gambar atau PDF, atau lebih dari 5 MB | `422` pada `file` |
+
+`POST .../accept` menerima `amount` opsional. Tanpa nilai, seluruh sisa tagihan dicatat. Bukti menjadi `accepted`, pembayaran `bank_transfer` tercatat, booking menjadi `confirmed`, dan tamu menerima email konfirmasi. `POST .../reject` mewajibkan `reason` bernilai `funds_not_received`, `amount_mismatch`, `unreadable` atau `other`, dengan `message` opsional sampai 500 karakter. Tamu menerima alasan dan pesan itu lewat email dalam bahasa booking, dan mendapat 60 menit untuk mengirim bukti baru. Lewat itu booking batal otomatis. Bukti yang sudah dijawab atau booking yang sudah tidak `pending` menghasilkan `409`.
+
+`GET .../file` mengirim file apa adanya dengan jenis yang sudah diperiksa, `X-Content-Type-Options: nosniff`, kebijakan `sandbox` dan `Cache-Control: private, no-store`. File disimpan di disk privat dan tidak punya URL publik. Tampilkan lewat Nitro, jangan sebagai halaman.
+
+Bukti yang menunggu lebih dari 24 jam mengirim satu email pengingat ke owner. Booking tidak dibatalkan karena staf terlambat. Pengingat memerlukan scheduler (`bookings:remind-transfer-proofs`, tiap jam) dan queue worker. Log mencatat `proof.submitted`, `proof.accepted` dan `proof.rejected`.
 
 ### Ketersediaan dan blok tanggal
 

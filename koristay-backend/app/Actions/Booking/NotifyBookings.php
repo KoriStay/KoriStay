@@ -7,6 +7,7 @@ use App\Enums\BookingStatus;
 use App\Enums\UserStatus;
 use App\Models\Booking;
 use App\Models\Scopes\TenantScope;
+use App\Models\User;
 use App\Notifications\GuestBookingUpdate;
 use App\Notifications\OwnerBookingRequest;
 use Illuminate\Database\Eloquent\Collection;
@@ -32,11 +33,7 @@ class NotifyBookings
      */
     public function handle(Collection $bookings): void
     {
-        $bookings = $bookings->filter(fn (Booking $booking) => $booking->source === BookingSource::VILLA_WEB)->load([
-            'tenant' => fn ($tenants) => $tenants->withTrashed(),
-            'unit' => fn ($units) => $units->withoutGlobalScope(TenantScope::class),
-            'unit.property' => fn ($properties) => $properties->withoutGlobalScope(TenantScope::class),
-        ]);
+        $bookings = $bookings->filter(fn (Booking $booking) => $booking->source === BookingSource::VILLA_WEB)->load(self::mailRelations());
 
         foreach ($bookings as $booking) {
             Notification::route('mail', $booking->guest_email)->notify((new GuestBookingUpdate($booking))->locale($booking->locale));
@@ -47,9 +44,28 @@ class NotifyBookings
         }
     }
 
+    /**
+     * What a booking email reads. Jobs run without a tenant, so these are loaded unscoped.
+     *
+     * @return array<string, \Closure>
+     */
+    public static function mailRelations(): array
+    {
+        return [
+            'tenant' => fn ($tenants) => $tenants->withTrashed(),
+            'unit' => fn ($units) => $units->withoutGlobalScope(TenantScope::class),
+            'unit.property' => fn ($properties) => $properties->withoutGlobalScope(TenantScope::class),
+        ];
+    }
+
+    public static function owner(Booking $booking): ?User
+    {
+        return $booking->tenant->users()->wherePivot('is_owner', true)->where('users.status', UserStatus::Active)->first();
+    }
+
     private function notifyOwner(Booking $booking): void
     {
-        $owner = $booking->tenant->users()->wherePivot('is_owner', true)->where('users.status', UserStatus::Active)->first();
+        $owner = self::owner($booking);
         $key = 'owner-booking-mail:'.$booking->tenant_id;
         if (! $owner || RateLimiter::tooManyAttempts($key, self::OWNER_EMAILS_PER_HOUR)) {
             return;
