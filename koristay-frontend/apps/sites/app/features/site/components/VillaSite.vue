@@ -184,6 +184,9 @@ const { form, pending, message, receipt, quote, book, availability, availability
               required
             />
           </label>
+          <p v-if="form.check_out && form.check_out <= form.check_in" role="alert">
+            {{ t('Check-out harus setelah check-in.', 'Check-out must be after check-in.') }}
+          </p>
           <p v-if="availabilityMessage" class="notice" role="status">{{ availabilityMessage }}</p>
           <p v-if="quote && availability !== 'blocked'" class="notice total">
             {{ t('Total', 'Total') }} <strong>{{ price(quote.total, quote.currency) }}</strong> ·
@@ -382,8 +385,11 @@ form,
 .receipt p {
   margin: 0;
 }
-.receipt strong {
-  white-space: nowrap;
+.receipt > p strong {
+  display: block;
+  color: var(--ks-ink);
+  font-size: 18px;
+  letter-spacing: 0.04em;
 }
 .send-proof {
   justify-content: center;
@@ -407,6 +413,20 @@ form,
   margin: 0;
   border: 0;
 }
+.booking-fields .total {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--ks-sage);
+  color: var(--ks-ink);
+}
+.booking-fields .total strong {
+  font-size: 18px;
+}
+.booking-fields button:disabled {
+  background: var(--muted);
+  cursor: not-allowed;
+}
 form label {
   display: grid;
   gap: 6px;
@@ -423,6 +443,9 @@ button {
   color: white;
 }
 @media (max-width: 720px) {
+  .receipt {
+    padding: 16px;
+  }
   .rooms,
   .detail {
     grid-template-columns: 1fr;

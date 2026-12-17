@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { useMarketingUser } from '~/features/account/composables/useMarketingUser'
 import { useMarketingLocale } from '~/features/localization/composables/useMarketingLocale'
 import { ArrowUpRight, ArrowRight } from '@lucide/vue'
+const userName = useMarketingUser()
 const { en, t } = useMarketingLocale()
 const { villaUrl, consoleUrl } = useRuntimeConfig().public
 const demoHref = computed(() => (en.value ? new URL('/en', villaUrl).href : villaUrl))
@@ -29,7 +31,12 @@ const demoHref = computed(() => (en.value ? new URL('/en', villaUrl).href : vill
         >{{ t('Buka demo villa', 'Open villa demo') }} <ArrowUpRight :size="18"
       /></a>
       <a class="login" :href="consoleUrl"
-        >{{ t('Sudah diundang? Masuk', 'Already invited? Sign in') }} <ArrowRight :size="17"
+        >{{
+          userName
+            ? t('Buka dashboard', 'Open dashboard')
+            : t('Sudah diundang? Masuk', 'Already invited? Sign in')
+        }}
+        <ArrowRight :size="17"
       /></a>
     </div>
   </section>

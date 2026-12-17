@@ -17,6 +17,10 @@ Resource API memetakan ULID ke field `id` bertipe string. Gunakan ULID juga untu
 
 Slug workspace unik secara global. Reservasi slug sistem seperti `admin`, `login`, `api` dan `workspaces`. Tautan undangan menggunakan token sekali pakai. ULID undangan saja tidak memberikan hak untuk menerimanya.
 
+## Sesi website marketing
+
+`GET /api/marketing-user` dilayani Nitro console. Hanya origin website marketing yang dikonfigurasi dapat membaca nama pengguna. Nitro memeriksa sesi melalui `GET /api/auth/me` Laravel dan mengembalikan hanya `{ "name": "Ayu" }` atau `{ "name": null }` bila sesi belum terverifikasi. Origin lain atau kosong mendapat 403. Respons bersifat privat dengan `no-store`.
+
 ## Authentication dan workspace yang tersedia
 
 Gunakan JSON dan header `Accept: application/json`. Untuk akun yang sudah login, kirim `Authorization: Bearer <token>`. Endpoint autentikasi bersifat global dan mengabaikan `X-Tenant`.

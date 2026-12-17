@@ -39,6 +39,7 @@ export default defineConfig({
         HOST: '127.0.0.1',
         PORT: '4102',
         NUXT_CONSOLE_ORIGIN: 'http://127.0.0.1:4102',
+        NUXT_PUBLIC_MARKETING_URL: 'http://127.0.0.1:4100',
         NUXT_PUBLIC_MANUAL_PAYMENTS: 'true',
         NUXT_API_BASE: 'http://127.0.0.1:4110/api',
       },

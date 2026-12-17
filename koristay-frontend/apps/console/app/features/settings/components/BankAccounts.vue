@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Landmark } from '@lucide/vue'
+import { Landmark, Plus } from '@lucide/vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { useResourceDialog } from '~/shared/composables/useResourceDialog'
@@ -115,7 +115,7 @@ defineExpose({ refresh: load })
       variant="outline"
       class="add"
       @click="edit()"
-      >Tambah rekening</UButton
+      ><Plus :size="16" />Tambah rekening</UButton
     >
     <ResourceDialog
       ref="dialog"
@@ -222,6 +222,12 @@ strong {
 }
 .add {
   justify-self: start;
+}
+.add,
+.actions button {
+  --ui-primary: var(--accent);
+  --ui-error: #a32929;
+  min-height: 40px;
 }
 .empty {
   padding: calc(1.5 * var(--ks-space)) calc(2 * var(--ks-space));

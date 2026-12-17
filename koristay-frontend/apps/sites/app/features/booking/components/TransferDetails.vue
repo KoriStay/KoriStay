@@ -48,14 +48,15 @@ async function copy(number: string) {
 <template>
   <div class="transfer" role="region" :aria-label="t('Detail transfer', 'Transfer details')">
     <!-- A refused proof can be a blurry photo of a real payment, so never ask for the full amount again. -->
-    <p v-if="rejected">
+    <p v-if="rejected && deadline">
       {{ t('Kirim bukti baru sebelum', 'Send a new receipt before') }} <strong>{{ deadline }}</strong>.
       {{
         t('Setelah itu booking batal otomatis.', 'After that, the booking is cancelled automatically.')
       }}
     </p>
-    <p v-else-if="booking.accounts.length">
-      Transfer <strong>{{ total }}</strong> {{ t('sebelum', 'before') }}
+    <p v-else-if="rejected">{{ t('Unggah bukti baru.', 'Upload a new receipt.') }}</p>
+    <p v-else-if="booking.accounts.length && deadline" class="payment">
+      Transfer <strong class="amount">{{ total }}</strong> {{ t('sebelum', 'before') }}
       <strong>{{ deadline }}</strong>{{
         t(
           ', lalu unggah buktinya. Tanpa bukti sampai waktu itu, booking batal otomatis.',
@@ -63,15 +64,27 @@ async function copy(number: string) {
         )
       }}
     </p>
-    <p v-else>
-      Total <strong>{{ total }}</strong>.
-      {{
-        t(
-          'Villa belum mencantumkan rekening transfer. Perubahan status booking dikirim ke email Anda.',
-          'The villa has not listed a bank account yet. Booking updates are sent to your email.',
-        )
-      }}
+    <p v-else-if="booking.accounts.length" class="payment">
+      Transfer <strong class="amount">{{ total }}</strong>
+      {{ t('lalu unggah buktinya.', 'then upload the receipt.') }}
     </p>
+    <template v-else>
+      <p class="payment">
+        Total <strong class="amount">{{ total }}</strong>
+        <template v-if="deadline"
+          >{{ t('Booking berlaku sampai', 'Booking expires on') }}
+          <strong>{{ deadline }}</strong>.</template
+        >
+      </p>
+      <p>
+        {{
+          t(
+            'Villa belum mencantumkan rekening transfer. Perubahan status booking dikirim ke email Anda.',
+            'The villa has not listed a bank account yet. Booking updates are sent to your email.',
+          )
+        }}
+      </p></template
+    >
     <template v-if="booking.accounts.length">
       <p v-if="rejected">
         {{
@@ -115,6 +128,21 @@ async function copy(number: string) {
   font-size: 14px;
   line-height: 1.6;
 }
+.payment {
+  margin: 0;
+  padding: 16px;
+  background: var(--ks-sage);
+  border-radius: 12px;
+  color: var(--ks-ink);
+}
+.amount {
+  display: block;
+  font-size: clamp(20px, 4vw, 26px);
+  line-height: 1.35;
+  margin: 2px 0 8px;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
 ul {
   display: grid;
   gap: 8px;
@@ -151,7 +179,7 @@ li > div > span {
 }
 button {
   min-height: 40px;
-  padding: 8px 18px;
+  padding: 8px 12px;
   border: 1px solid var(--green);
   border-radius: var(--ks-pill);
   background: white;
