@@ -43,7 +43,7 @@ function bookFromWebsite(array $overrides = []): TestResponse
 
     return test()->postJson('/api/public/bookings', [
         'unit_id' => test()->unit->id, 'check_in' => '2026-12-10', 'check_out' => '2026-12-13', 'guests' => 2,
-        'guest_name' => 'Ayu Lestari', 'guest_email' => 'ayu@example.com', ...$overrides,
+        'guest_name' => 'Ayu Lestari', 'guest_email' => 'ayu@example.com', 'guest_phone' => '+6281234567890', ...$overrides,
     ], ['X-Tenant' => 'villa-pagi', 'X-Forwarded-For' => '10.0.'.intdiv($visitor, 250).'.'.($visitor % 250 + 1)]);
 }
 
@@ -96,7 +96,7 @@ it('tells the guest about the request, the confirmation and the cancellation in 
 
 it('keeps the language staff choose and rejects other languages', function () {
     Sanctum::actingAs($this->owner);
-    $booking = ['unit_id' => $this->unit->id, 'check_in' => '2026-12-10', 'check_out' => '2026-12-12', 'guests' => 1, 'guest_name' => 'Lisa', 'guest_email' => 'lisa@example.com'];
+    $booking = ['unit_id' => $this->unit->id, 'check_in' => '2026-12-10', 'check_out' => '2026-12-12', 'guests' => 1, 'guest_name' => 'Lisa', 'guest_email' => 'lisa@example.com', 'guest_phone' => '+6281234567890'];
 
     $this->postJson('/api/erp/bookings', [...$booking, 'locale' => 'en'], ['X-Tenant' => 'villa-pagi'])
         ->assertCreated()->assertJsonPath('data.locale', 'en');

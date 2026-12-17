@@ -23,7 +23,7 @@ function bookAs(?string $forwarded, string $server = '127.0.0.1', string $tenant
     return test()->withServerVariables(['REMOTE_ADDR' => $server])->postJson('/api/public/bookings', [
         'unit_id' => Unit::withoutGlobalScopes()->whereHas('tenant', fn ($query) => $query->where('slug', $tenant))->value('id'),
         'check_in' => now()->addDays($day)->toDateString(), 'check_out' => now()->addDays($day + 1)->toDateString(),
-        'guests' => 1, 'guest_name' => 'Tamu', 'guest_email' => "tamu{$day}@example.com",
+        'guests' => 1, 'guest_name' => 'Tamu', 'guest_email' => "tamu{$day}@example.com", 'guest_phone' => '+6281234567890',
     ], array_filter(['X-Tenant' => $tenant, 'X-Forwarded-For' => $forwarded]));
 }
 

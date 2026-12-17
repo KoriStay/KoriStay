@@ -33,6 +33,7 @@ class CreateErpBooking
             'guest_email' => ['required', 'email', 'max:255'],
             'guest_phone' => ['nullable', 'string', 'max:30'],
             'locale' => ['sometimes', 'required', Rule::in(Booking::LOCALES)],
+            'internal_note' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
     }
 

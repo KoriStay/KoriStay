@@ -34,8 +34,10 @@ use App\Actions\Booking\ConfirmBooking;
 use App\Actions\Booking\CreateBooking;
 use App\Actions\Booking\CreateErpBooking;
 use App\Actions\Booking\ListBookings;
+use App\Actions\Booking\ListGuests;
 use App\Actions\Booking\LookUpBooking;
 use App\Actions\Booking\ShowBooking;
+use App\Actions\Booking\UpdateBooking;
 use App\Actions\Dashboard\ShowDashboard;
 use App\Actions\Property\AssignUnitProperty;
 use App\Actions\Property\ListProperties;
@@ -111,8 +113,11 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::get('/bookings', ListBookings::class)->middleware('permission:bookings.view');
     Route::post('/bookings', CreateErpBooking::class)->middleware('permission:bookings.create');
 
+    Route::get('/guests', ListGuests::class)->middleware('permission:bookings.view');
+
     Route::prefix('bookings/{booking}')->whereNumber('booking')->group(function () {
         Route::get('/', ShowBooking::class)->middleware('permission:bookings.view');
+        Route::patch('/', UpdateBooking::class)->middleware('permission:bookings.update');
         Route::post('/confirm', ConfirmBooking::class)->middleware('permission:bookings.update');
         Route::post('/check-in', CheckInBooking::class)->middleware('permission:bookings.check-in');
         Route::post('/complete', CompleteBooking::class)->middleware('permission:bookings.check-in');

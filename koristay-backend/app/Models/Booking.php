@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Validation\ValidationException;
 
 class Booking extends Model
@@ -57,6 +58,7 @@ class Booking extends Model
         'guests',
         'check_in',
         'check_out',
+        'internal_note',
     ];
 
     protected function casts(): array
@@ -139,6 +141,16 @@ class Booking extends Model
                 ? 'The number of guests must be at least 1.'
                 : "The number of guests must be between 1 and {$maxGuests}."],
         ]);
+    }
+
+    public function setGuestEmailAttribute(string $email): void
+    {
+        $this->attributes['guest_email'] = strtolower(trim($email));
+    }
+
+    public function occupancy(): HasOne
+    {
+        return $this->hasOne(UnitOccupancy::class);
     }
 
     public function unit(): BelongsTo
