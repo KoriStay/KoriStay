@@ -9,6 +9,12 @@ const eventLabels: Record<string, string> = {
   'block.created': 'Tanggal diblokir',
   'block.updated': 'Blok tanggal diperbarui',
   'block.deleted': 'Tanggal dibuka kembali',
+  'rate.created': 'Tarif unit ditambahkan',
+  'rate.updated': 'Tarif unit diubah',
+  'rate.deleted': 'Tarif unit dihapus',
+  'bank_account.created': 'Rekening transfer ditambahkan',
+  'bank_account.updated': 'Rekening transfer diubah',
+  'bank_account.deleted': 'Rekening transfer dihapus',
 }
 
 export function activityLabel(event: string) {

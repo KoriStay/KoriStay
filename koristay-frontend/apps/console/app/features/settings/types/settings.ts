@@ -12,3 +12,13 @@ export interface WorkspaceProfile extends SettingsInput {
   locale: string
   country_code: string | null
 }
+
+export interface BankAccountInput {
+  bank_name: string
+  account_number: string
+  account_holder: string
+}
+
+export interface BankAccount extends BankAccountInput {
+  id: string
+}

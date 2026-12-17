@@ -12,6 +12,7 @@ Hak akses ditentukan oleh identitas global, membership pada workspace yang dipil
 | Membuat role dan mengundang staf | Ya | Ya | Sesuai izin |
 | Membaca dan mengubah properti | Semua | Semua dalam tenant | Sesuai izin dan cakupan |
 | Transfer ownership dan pengaturan sensitif | Ya | Tenant sendiri | Tidak |
+| Mengubah rekening tujuan transfer tamu | Hanya melihat | Tenant sendiri | Hanya melihat, dengan `settings.view` |
 | Membaca audit | Semua | Tenant sendiri | Sesuai izin dan cakupan |
 
 ## Sumber hak akses
@@ -28,6 +29,7 @@ Nama `owner` dan `super_admin` dilindungi. Role buatan tenant tidak dapat mengub
 |---|---|
 | Unit | `units.view`, `units.create`, `units.update`, `units.delete` |
 | Booking | `bookings.view`, `bookings.create`, `bookings.update`, `bookings.cancel`, `bookings.check-in` |
+| Blok tanggal | `availability.manage` |
 | Pembayaran | `payments.view`, `payments.record`, `payments.refund` |
 | Dashboard | `dashboard.view` |
 | Properti | `properties.view`, `properties.create`, `properties.update`, `properties.delete` |
@@ -40,7 +42,7 @@ Setiap tindakan ERP harus memiliki pemeriksaan izin di backend. Staf yang dapat 
 
 ## Delegasi di API
 
-Katalog global `PermissionCatalog` berisi 28 nama izin. Endpoint tiap modul tetap mengikuti tahap implementasinya. Pembuatan tenant melengkapi katalog dan membuat role `front_desk` serta `housekeeping`. Untuk melengkapi katalog pada instalasi lama, jalankan `php artisan db:seed --class=RoleAndPermissionSeeder`. Perintah ini mempertahankan role yang sudah disesuaikan.
+Katalog global `PermissionCatalog` berisi 29 nama izin. Endpoint tiap modul tetap mengikuti tahap implementasinya. Pembuatan tenant melengkapi katalog dan membuat role `front_desk` serta `housekeeping`. Untuk melengkapi katalog pada instalasi lama, jalankan `php artisan db:seed --class=RoleAndPermissionSeeder`. Perintah ini mempertahankan role yang sudah disesuaikan.
 
 - Owner dan super admin dapat mengubah role yang dipakai bersama. Perubahan berlaku bagi seluruh pemegangnya dan undangan yang mengacu pada role itu. Hak pengundang diperiksa kembali saat penerimaan.
 - Staf dengan `roles.update` hanya boleh mengubah role tanpa penugasan dan tanpa undangan terbuka. Izin lama maupun baru harus berada dalam kewenangannya.

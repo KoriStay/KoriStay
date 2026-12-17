@@ -10,7 +10,9 @@ for (const [path, locale, submit] of [
     let body: Record<string, unknown> | undefined
     await page.route('**/api/bookings', (route) => {
       body = route.request().postDataJSON()
-      return route.fulfill({ json: { code: 'KS-DEMO23', total: 100000 } })
+      return route.fulfill({
+        json: { code: 'KS-DEMO23', total: 300000, currency: 'IDR', accounts: [] },
+      })
     })
     await page.goto('http://villa.example:4101' + path, { waitUntil: 'networkidle' })
     await page.getByLabel('Check-in').fill('2035-02-01')

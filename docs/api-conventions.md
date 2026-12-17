@@ -143,7 +143,7 @@ Pendapatan belum tersedia karena periode dan perlakuan pembatalan belum diputusk
 | `GET /api/erp/settings` | `settings.view` | Profil bisnis |
 | `PATCH /api/erp/settings` | `settings.update` | Ubah sebagian profil |
 
-`data` memuat `id`, `name`, `slug`, `email`, `phone`, `country_code`, `currency_code`, `timezone` dan `locale`. Yang dapat diubah hanya `name`, `email` dan `phone`. `email` dan `phone` menerima null. Field lain menghasilkan `422` dan tetap dikelola super admin. Profil berlaku untuk semua properti, jadi staf memerlukan cakupan `all` untuk mengubahnya. Tanpa itu hasilnya `403`. Log mencatat `tenant.updated` tanpa isi email dan telepon.
+`data` memuat `id`, `name`, `slug`, `email`, `phone`, `country_code`, `currency_code`, `timezone` dan `locale`. Yang dapat diubah hanya `name`, `email` dan `phone`. `email` dan `phone` menerima null. Field lain menghasilkan `422` dan tetap dikelola super admin. Profil berlaku untuk semua properti, jadi staf memerlukan cakupan `all` untuk mengubahnya. Tanpa itu hasilnya `403`. Log mencatat `tenant.updated` tanpa isi email dan telepon. Rekening untuk tamu diatur lewat [endpoint tersendiri](#rekening-transfer).
 
 ## Request properti
 
@@ -394,6 +394,46 @@ Entri tidak dapat diubah atau dihapus. Kesalahan dikoreksi dengan entri refund. 
 
 Log mencatat `payment.recorded` dan `payment.refunded` dengan jumlah dan metode, tanpa isi catatan.
 
+### Rekening transfer
+
+Owner mencantumkan rekening yang dituju tamu website. Daftarnya berlaku untuk seluruh workspace dan paling banyak 5 rekening.
+
+| Method | Path relatif terhadap prefix API | Akses |
+|---|---|---|
+| GET | `/erp/bank-accounts` | settings.view |
+| POST | `/erp/bank-accounts` | Khusus owner |
+| PATCH | `/erp/bank-accounts/{ulid}` | Khusus owner |
+| DELETE | `/erp/bank-accounts/{ulid}` | Khusus owner |
+
+Super admin dan staf dengan `settings.update` mendapat `403` saat mengubah, karena rekening menentukan ke mana uang tamu dikirim.
+
+```json
+{
+  "bank_name": "BCA",
+  "account_number": "7710 2238 41",
+  "account_holder": "PT Rumah Sawah"
+}
+```
+
+Kirim `account_number` sebagai teks supaya nol di depan tidak hilang. Spasi, titik dan tanda hubung dibuang, lalu tersisa 6 sampai 20 angka. `bank_name` dan `account_holder` paling panjang 100 karakter dan tidak boleh berisi alamat web. `PATCH` menerima sebagian field. Respons memuat field yang sama ditambah `id`, `created_at` dan `updated_at`. Daftarnya tanpa pagination. Rekening keenam menghasilkan `409`.
+
+Log mencatat `bank_account.created`, `bank_account.updated` dan `bank_account.deleted` dengan `bank_name` dan `account_ending`, yaitu empat angka terakhir. Nomor lengkap dan nama pemilik tidak masuk log.
+
+Resource booking publik memuat dua field untuk menampilkannya kepada tamu. Keduanya tidak ada di resource ERP.
+
+```json
+{
+  "timezone": "Asia/Makassar",
+  "bank_accounts": [
+    {"bank_name": "BCA", "account_number": "7710223841", "account_holder": "PT Rumah Sawah"}
+  ]
+}
+```
+
+`bank_accounts` terisi hanya selama transfer masih berguna: booking dari website berstatus `pending`, batas waktunya belum lewat, dan tidak ada bukti yang menunggu jawaban. Setelah bukti ditolak daftarnya terisi lagi. Selain itu, atau bila villa belum mencantumkan rekening, nilainya daftar kosong. `timezone` adalah zona waktu properti, dengan `Asia/Makassar` sebagai cadangan. Pakai untuk menampilkan `expires_at` sebagai jam villa, sama seperti di email.
+
+Email booking yang masih menunggu memuat jumlah, rekening dan batas waktunya. Email penolakan bukti memuat rekening sebagai rujukan saja. Tamu bisa jadi sudah membayar, jadi jangan meminta jumlah penuh lagi setelah bukti ditolak.
+
 ### Bukti transfer
 
 Tamu yang memesan lewat website villa mengirim bukti transfer sebelum batas satu jam habis. Sejak itu booking tetap `pending` dan menahan tanggalnya sampai staf menjawab, tanpa batal otomatis.
@@ -408,7 +448,7 @@ Tamu yang memesan lewat website villa mengirim bukti transfer sebelum batas satu
 
 Unggahan memakai `multipart/form-data` dengan `booking_code`, `guest_email` dan `file`. Kode dan email harus cocok, seperti pada lookup. File berupa JPG, PNG, WebP atau PDF, paling besar 5 MB. Jenisnya dibaca dari isi file. Respons `201` memakai resource booking publik.
 
-Resource booking publik kini memuat `currency_code` dan `transfer_proof`, yang bernilai null sebelum ada bukti.
+Resource booking publik memuat `currency_code` dan `transfer_proof`, yang bernilai null sebelum ada bukti. Rekening tujuannya dijelaskan di [rekening transfer](#rekening-transfer).
 
 ```json
 {

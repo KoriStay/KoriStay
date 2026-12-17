@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
+import type { GuestBooking } from '../../../shared/types/booking'
 
-interface PublicBooking {
+export interface PublicBooking {
   booking_code: string
   status: string
   check_in: string
@@ -8,11 +9,39 @@ interface PublicBooking {
   total_price: number
   currency_code: string
   expires_at: string | null
+  timezone: string
+  bank_accounts: { bank_name: string; account_number: string; account_holder: string }[]
   transfer_proof?: {
     status: 'submitted' | 'accepted' | 'rejected'
     reject_reason: string | null
     reject_message: string | null
   } | null
+}
+
+/** What a guest's browser may see of their booking. Contact details stay on the server. */
+export function guestBooking(data: PublicBooking): GuestBooking {
+  return {
+    code: data.booking_code,
+    status: data.status,
+    checkIn: data.check_in,
+    checkOut: data.check_out,
+    total: data.total_price,
+    currency: data.currency_code,
+    expiresAt: data.expires_at,
+    timezone: data.timezone,
+    accounts: data.bank_accounts.map((account) => ({
+      bank: account.bank_name,
+      number: account.account_number,
+      holder: account.account_holder,
+    })),
+    proof: data.transfer_proof
+      ? {
+          status: data.transfer_proof.status,
+          reason: data.transfer_proof.reject_reason,
+          message: data.transfer_proof.reject_message,
+        }
+      : null,
+  }
 }
 
 const maxFile = 5 * 1024 * 1024
@@ -86,22 +115,7 @@ export async function bookingSupport(event: H3Event, upload: boolean) {
         redirect: 'error',
       },
     )
-    return {
-      code: data.booking_code,
-      status: data.status,
-      checkIn: data.check_in,
-      checkOut: data.check_out,
-      total: data.total_price,
-      currency: data.currency_code,
-      expiresAt: data.expires_at,
-      proof: data.transfer_proof
-        ? {
-            status: data.transfer_proof.status,
-            reason: data.transfer_proof.reject_reason,
-            message: data.transfer_proof.reject_message,
-          }
-        : null,
-    }
+    return guestBooking(data)
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode
     throw createError({

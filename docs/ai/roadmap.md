@@ -47,7 +47,7 @@ Detail reservasi tersedia dari daftar dan kalender. Staf dengan izin pembaruan d
 
 ### 2C. Pembayaran manual dan verifikasi transfer
 
-Mencatat pembayaran, sisa tagihan dan refund. Tamu mengunggah bukti transfer, staf menerima atau menolaknya dengan alasan. Dimulai dengan merapikan skema booking dan pembayaran: kode mata uang, status dengan CHECK, dan waktu dengan zona.
+Mencatat pembayaran, sisa tagihan dan refund. Owner mencantumkan rekening tujuan, dan tamu melihatnya bersama jumlah dan batas waktu setelah memesan, di Cek booking dan di email. Tamu mengunggah bukti transfer, staf menerima atau menolaknya dengan alasan. Dimulai dengan merapikan skema booking dan pembayaran: kode mata uang, status dengan CHECK, dan waktu dengan zona.
 
 **Selesai bila** status bayar setiap reservasi terlihat di console dan booking yang sudah memiliki bukti transfer tidak batal otomatis.
 

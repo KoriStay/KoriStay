@@ -53,6 +53,7 @@ class NotifyBookings
     {
         return [
             'tenant' => fn ($tenants) => $tenants->withTrashed(),
+            'tenant.bankAccounts' => fn ($accounts) => $accounts->withoutGlobalScope(TenantScope::class),
             'unit' => fn ($units) => $units->withoutGlobalScope(TenantScope::class),
             'unit.property' => fn ($properties) => $properties->withoutGlobalScope(TenantScope::class),
         ];

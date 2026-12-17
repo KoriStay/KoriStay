@@ -1,5 +1,6 @@
+import type { GuestBooking } from '../../../../shared/types/booking'
 import type { PublishedSite, SiteUnit } from '../../../../shared/types/site'
-import type { BookingForm, BookingReceipt, StayQuote } from '../types/booking'
+import type { BookingForm, StayQuote } from '../types/booking'
 export function useVillaBooking(
   site: PublishedSite,
   unit: SiteUnit | undefined,
@@ -15,7 +16,7 @@ export function useVillaBooking(
   })
   const pending = ref(false)
   const message = ref('')
-  const receipt = ref<BookingReceipt>()
+  const receipt = ref<GuestBooking>()
   const availability = ref<'idle' | 'checking' | 'free' | 'blocked' | 'short' | 'error'>('idle')
   const quote = ref<StayQuote>()
   const dateRevision = ref(0)
@@ -81,7 +82,7 @@ export function useVillaBooking(
     pending.value = true
     message.value = ''
     try {
-      receipt.value = await $fetch<BookingReceipt>('/api/bookings', {
+      receipt.value = await $fetch<GuestBooking>('/api/bookings', {
         method: 'POST',
         body: { ...form, guest_phone: form.guest_phone.trim(), unit_id: unit.id, locale: t('id', 'en') },
         retry: 0,

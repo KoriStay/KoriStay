@@ -17,6 +17,8 @@ const guestBooking = {
   total_price: 100000,
   currency_code: 'IDR',
   expires_at: '2035-01-31T00:00:00Z',
+  timezone: 'Asia/Makassar',
+  bank_accounts: [{ bank_name: 'BCA', account_number: '7710223841', account_holder: 'PT Rumah Sawah' }],
 }
 let proofUploaded = false
 let paymentRecorded = false
@@ -64,7 +66,7 @@ createServer(async (req, res) => {
     })
   }
   if (path === '/api/public/bookings' && tenant === 'villa-live')
-    return respond({ data: { booking_code: 'KS-DEMO', total_price: 100000 } })
+    return respond({ data: { ...guestBooking, booking_code: 'KS-DEMO' } })
   if (tenant === 'villa-live' && path === '/api/public/bookings/lookup')
     return respond({
       data: { ...guestBooking, transfer_proof: proofUploaded ? { status: 'submitted' } : null },
@@ -81,7 +83,9 @@ createServer(async (req, res) => {
       return respond({})
     }
     proofUploaded = true
-    return respond({ data: { ...guestBooking, transfer_proof: { status: 'submitted' } } })
+    return respond({
+      data: { ...guestBooking, bank_accounts: [], transfer_proof: { status: 'submitted' } },
+    })
   }
   if (path === '/api/auth/login') {
     let body = ''

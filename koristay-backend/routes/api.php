@@ -47,6 +47,7 @@ use App\Actions\Property\AssignUnitProperty;
 use App\Actions\Property\ListProperties;
 use App\Actions\Property\ManageProperty;
 use App\Actions\Property\ManagePropertyAssignments;
+use App\Actions\Tenancy\ManageBankAccounts;
 use App\Actions\Tenancy\ManageWorkspaceSettings;
 use App\Actions\Unit\ListPublishedUnits;
 use App\Actions\Unit\ListUnits;
@@ -79,6 +80,10 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::get('/workspace', GetCurrentWorkspace::class)->name('erp.workspace');
     Route::get('/settings', ManageWorkspaceSettings::class)->middleware('permission:settings.view');
     Route::patch('/settings', ManageWorkspaceSettings::class)->middleware('permission:settings.update');
+    Route::get('/bank-accounts', ManageBankAccounts::class)->middleware('permission:settings.view');
+    Route::post('/bank-accounts', ManageBankAccounts::class)->middleware('permission:settings.update');
+    Route::patch('/bank-accounts/{account}', ManageBankAccounts::class)->whereUlid('account')->middleware('permission:settings.update');
+    Route::delete('/bank-accounts/{account}', ManageBankAccounts::class)->whereUlid('account')->middleware('permission:settings.update');
     Route::get('/dashboard', ShowDashboard::class)->middleware('permission:dashboard.view')->name('erp.dashboard');
     Route::get('/permissions', ListPermissions::class)->middleware('permission:roles.view');
     Route::get('/roles', ListRoles::class)->middleware('permission:roles.view');

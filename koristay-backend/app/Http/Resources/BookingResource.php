@@ -33,6 +33,16 @@ class BookingResource extends PublicBookingResource
     }
 
     /**
+     * Staff find the accounts in the workspace settings.
+     *
+     * @return array<string, mixed>
+     */
+    protected function transfer(): array
+    {
+        return [];
+    }
+
+    /**
      * Staff also get the identifier to open or answer the proof, and whether it has waited too long.
      *
      * @return array<string, mixed>|null

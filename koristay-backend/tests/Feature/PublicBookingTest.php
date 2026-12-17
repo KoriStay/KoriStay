@@ -65,6 +65,7 @@ it('creates a pending villa_web booking priced by the server', function () {
         ->and(array_keys($response->json('data')))->toBe([
             'booking_code', 'status', 'unit_id', 'check_in', 'check_out', 'guests',
             'guest_name', 'guest_email', 'guest_phone', 'total_price', 'expires_at', 'currency_code', 'transfer_proof',
+            'timezone', 'bank_accounts',
         ]);
 
     $booking = Booking::withoutGlobalScope(TenantScope::class)->firstWhere('booking_code', $response->json('data.booking_code'));

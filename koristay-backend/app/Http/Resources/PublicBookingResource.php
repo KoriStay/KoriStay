@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\BankAccount;
 use App\Models\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -32,6 +33,29 @@ class PublicBookingResource extends JsonResource
             'expires_at' => $this->expires_at,
             'currency_code' => $this->currency_code,
             'transfer_proof' => $this->proof(),
+            ...$this->transfer(),
+        ];
+    }
+
+    /**
+     * Where the guest sends the money, listed only while a transfer still helps. The time zone belongs to the villa,
+     * so a page can show the deadline as the villa and its emails do.
+     *
+     * @return array<string, mixed>
+     */
+    protected function transfer(): array
+    {
+        $property = $this->resource->loadMissing(['unit:id,property_id', 'unit.property:id,timezone'])->unit->property;
+
+        return [
+            'timezone' => $property?->timezone ?? Booking::LOCAL_TIMEZONE,
+            'bank_accounts' => $this->resource->awaitsTransfer()
+                ? BankAccount::query()->orderBy('id')->get()->map(fn (BankAccount $account) => [
+                    'bank_name' => $account->bank_name,
+                    'account_number' => $account->account_number,
+                    'account_holder' => $account->account_holder,
+                ])
+                : [],
         ];
     }
 
