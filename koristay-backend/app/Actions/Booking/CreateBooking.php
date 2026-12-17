@@ -9,6 +9,7 @@ use App\Http\Resources\PublicBookingResource;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\Unit;
+use App\Models\UnitOccupancy;
 use App\Support\EmailText;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
@@ -62,6 +63,11 @@ class CreateBooking
     {
         return DB::transaction(function () use ($unit, $details, $source): Booking {
             CancelExpiredPendingBookings::run($unit);
+
+            // Covers manual blocks too, which the bookings table knows nothing about.
+            if (UnitOccupancy::taken($unit->id, $details['check_in'], $details['check_out'])) {
+                throw new BookingDatesUnavailableException;
+            }
 
             $nights = (int) CarbonImmutable::parse($details['check_in'])->diffInDays($details['check_out']);
 
