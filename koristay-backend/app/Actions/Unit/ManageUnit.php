@@ -82,6 +82,9 @@ class ManageUnit
             'description' => ['nullable', 'string', 'max:10000'],
             'base_price' => [...$required, 'integer', 'min:0', 'max:999999999999'],
             'max_guests' => ['sometimes', 'required', 'integer', 'between:1,100'],
+            // Friday and Saturday nights. Null means the base price.
+            'weekend_price' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:999999999999'],
+            'min_nights' => ['sometimes', 'required', 'integer', 'between:1,365'],
             'amenities' => ['nullable', 'array', 'list', 'max:50'],
             'amenities.*' => ['string', 'max:50', 'distinct'],
             'is_published' => ['sometimes', 'required', 'boolean'],

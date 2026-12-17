@@ -74,6 +74,7 @@ class Booking extends Model
             'status' => BookingStatus::class,
             'source' => BookingSource::class,
             'expires_at' => 'datetime',
+            'nightly_rates' => 'array',
         ];
     }
 

@@ -73,7 +73,7 @@ it('lets staff with bookings.create record a confirmed erp_manual booking', func
     expect(array_keys($response->json('data')))->toBe([
         'booking_code', 'status', 'unit_id', 'check_in', 'check_out', 'guests',
         'guest_name', 'guest_email', 'guest_phone', 'total_price', 'expires_at', 'currency_code', 'transfer_proof',
-        'unit_name', 'locale', 'internal_note', 'payment', 'property_id', 'id', 'source', 'created_at', 'updated_at',
+        'unit_name', 'locale', 'internal_note', 'nightly_rates', 'payment', 'property_id', 'id', 'source', 'created_at', 'updated_at',
     ]);
 })->with(['owner', 'front_desk']);
 

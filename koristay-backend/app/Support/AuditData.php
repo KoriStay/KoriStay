@@ -25,6 +25,7 @@ final class AuditData
             'unit' => ['property_id', 'name', 'slug'],
             'block' => ['start_date', 'end_date', 'reason'],
             'payment' => ['amount', 'method'],
+            'rate' => ['kind', 'start_date', 'end_date', 'price', 'weekend_price', 'min_nights'],
             'proof' => ['status', 'reason', 'amount'],
             default => [],
         };
@@ -32,7 +33,7 @@ final class AuditData
         foreach (Arr::only($input ?? [], $fields) as $key => $value) {
             if ($value === null) {
                 $result[$key] = null;
-            } elseif (in_array($key, ['unit', 'guests', 'total_price', 'amount'], true)) {
+            } elseif (in_array($key, ['unit', 'guests', 'total_price', 'amount', 'price', 'weekend_price', 'min_nights'], true)) {
                 if (is_int($value)) {
                     $result[$key] = $value;
                 }
@@ -64,7 +65,8 @@ final class AuditData
         if (is_array($input['fields'] ?? null)) {
             $allowed = [...self::PROFILE, ...self::PROPERTY, ...self::TENANT, 'settings', 'address', 'description', 'email', 'phone', 'postal_code', 'latitude', 'longitude', 'permissions',
                 'base_price', 'max_guests', 'amenities', 'is_published', 'property_id', 'start_date', 'end_date', 'reason', 'note',
-                'unit_id', 'check_in', 'check_out', 'guests', 'guest_name', 'guest_email', 'guest_phone', 'internal_note'];
+                'unit_id', 'check_in', 'check_out', 'guests', 'guest_name', 'guest_email', 'guest_phone', 'internal_note',
+                'weekend_price', 'min_nights', 'price', 'kind'];
             $result['fields'] = array_values(array_filter($input['fields'], fn ($field) => in_array($field, $allowed, true)));
         }
 
