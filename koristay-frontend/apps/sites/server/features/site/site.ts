@@ -74,6 +74,7 @@ export async function websiteData(event: H3Event): Promise<PublishedSite> {
         en,
         capacity,
         price,
+        minNights: 1,
         image,
         description: null as string | null,
         amenities: [] as string[],
@@ -111,6 +112,7 @@ export async function websiteData(event: H3Event): Promise<PublishedSite> {
       amenities: u.amenities || [],
       capacity: u.max_guests,
       price: u.base_price,
+      minNights: u.min_nights ?? 1,
       image: photo,
     })),
   }

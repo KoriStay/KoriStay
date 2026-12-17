@@ -62,7 +62,14 @@ export default defineEventHandler(async (event) => {
     method === 'POST' &&
     (/^erp\/bookings\/[1-9]\d*\/(payments|refunds)$/.test(route) ||
       /^erp\/transfer-proofs\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/(accept|reject)$/i.test(route))
+  const unitRates = /^erp\/units\/[1-9]\d*\/rates$/.test(route)
+  const unitRate = /^erp\/unit-rates\/[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(route)
+  const unitPrice =
+    method === 'GET' ? /^erp\/units\/[1-9]\d*\/(quote|prices)$/.exec(route)?.[1] : undefined
   const allowed =
+    unitPrice ||
+    (unitRates && (method === 'GET' || (unitWrites && method === 'POST'))) ||
+    (unitWrites && unitRate && (method === 'PATCH' || method === 'DELETE')) ||
     removeStaff ||
     proofFile ||
     paymentRead ||
@@ -186,6 +193,17 @@ export default defineEventHandler(async (event) => {
     if (bookings) query['filter[status]'] = 'pending,confirmed,checked_in,completed'
     query.per_page = 100
   }
+  if (unitPrice) {
+    // Laravel prices the stay. Only the two dates are passed on.
+    const [first, last] = unitPrice === 'quote' ? ['check_in', 'check_out'] : ['from', 'to']
+    const date = /^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+    for (const key of ['page', 'per_page']) Reflect.deleteProperty(query, key)
+    for (const key of [first!, last!]) {
+      const value = params[key]
+      if (typeof value !== 'string' || !date.test(value)) throw createError({ statusCode: 400 })
+      query[key] = value
+    }
+  }
   if (proofFile) {
     const response = await fetch(config.apiBase.replace(/\/$/, '') + '/' + route, {
       headers: { ...headers, Accept: '*/*' },
@@ -246,7 +264,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
   })
-  if (removeStaff || (block && method === 'DELETE')) return sendNoContent(event)
+  if (removeStaff || ((block || unitRate) && method === 'DELETE')) return sendNoContent(event)
   if (route === 'auth/login') {
     const auth = z
       .object({

@@ -13,6 +13,7 @@ export interface PublicUnit {
   name: string
   description: string | null
   base_price: number
+  min_nights?: number
   max_guests: number
   amenities: string[] | null
 }
@@ -25,6 +26,7 @@ export interface SiteUnit {
   amenities: string[]
   capacity: number
   price: number
+  minNights: number
   image: string
 }
 export interface PublishedSite {

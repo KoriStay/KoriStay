@@ -20,7 +20,19 @@ for (const [path, locale, submit] of [
     )
     await expect(page.getByRole('button', { name: submit })).toBeDisabled()
     expect(body).toBeUndefined()
+    await page.getByLabel('Check-in').fill('2035-03-10')
+    await page.getByLabel('Check-out').fill('2035-03-11')
+    await expect(page.locator('form').getByRole('status')).toContainText(
+      locale === 'id' ? 'Minimal menginap 2 malam' : 'at least 2 nights',
+    )
+    await expect(page.getByRole('button', { name: submit })).toBeDisabled()
+    await page.getByLabel('Check-in').fill('2035-02-01')
     await page.getByLabel('Check-out').fill('2035-02-03')
+    // The total comes from Laravel, not from the unit's base price in the page.
+    await expect(page.locator('form .total')).toContainText(
+      locale === 'id' ? /300\.000 · 2 malam/ : /300\.000 · 2 nights/,
+    )
+    await expect(page.getByRole('button', { name: submit })).toBeEnabled()
     await page.locator('input[autocomplete=name]').fill('Tamu Test')
     await page.locator('input[type=email]').fill('tamu@example.org')
     await page.locator('input[type=tel]').fill('+628123456789')

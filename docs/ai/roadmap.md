@@ -10,7 +10,7 @@ Urutan pengembangan disepakati pada 16 Desember 2026. Dokumen ini menjelaskan ur
 | 2A | Kalender reservasi dan blok tanggal | 1 | Selesai |
 | 2B | Detail, perubahan reservasi, dan manajemen tamu | 2A | Selesai |
 | 2C | Pembayaran manual dan verifikasi transfer | 2B | Selesai |
-| 2D | Harga musiman dan rate management | 2B | Direncanakan |
+| 2D | Harga musiman dan rate management | 2B | Selesai |
 | 2E | Paket tenant dan pembatasan fitur | 1 | Direncanakan |
 | 2F | Pembayaran online tamu | 2C, pilihan payment gateway | Direncanakan |
 | 3A | Website Management | 2E | Direncanakan |
@@ -53,7 +53,7 @@ Mencatat pembayaran, sisa tagihan dan refund. Tamu mengunggah bukti transfer, st
 
 ### 2D. Harga musiman dan rate management
 
-Harga akhir pekan, musim dan tanggal khusus, serta minimal menginap. Harga tiap malam disimpan di booking.
+Harga akhir pekan, musim dan tanggal khusus, serta minimal menginap. Harga tiap malam disimpan di booking. Console mengatur harga per unit, formulir reservasi menampilkan kutipan dari Laravel, dan website villa menampilkan total serta minimal menginap sebelum tamu memesan. Tanggal tanpa check-out belum tersedia.
 
 **Selesai bila** perubahan harga tidak mengubah total booking lama, dan website serta ERP menghitung harga yang sama.
 

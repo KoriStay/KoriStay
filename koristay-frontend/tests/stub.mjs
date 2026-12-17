@@ -46,6 +46,23 @@ createServer(async (req, res) => {
     })
   if (path === '/api/public/units/1/availability' && tenant === 'villa-live')
     return respond({ data: { unavailable: [{ start_date: '2035-02-03', end_date: '2035-02-04' }] } })
+  if (path === '/api/public/units/1/quote' && tenant === 'villa-live') {
+    const query = new URL(req.url, 'http://stub').searchParams
+    const nights = Math.round(
+      (Date.parse(query.get('check_out')) - Date.parse(query.get('check_in'))) / 86400000,
+    )
+    // Stays arriving in March need two nights.
+    const min_nights = query.get('check_in').startsWith('2035-03') ? 2 : 1
+    return respond({
+      data: {
+        nights: Array(nights).fill({ price: 150000 }),
+        total_price: 150000 * nights,
+        currency_code: 'IDR',
+        min_nights,
+        meets_min_nights: nights >= min_nights,
+      },
+    })
+  }
   if (path === '/api/public/bookings' && tenant === 'villa-live')
     return respond({ data: { booking_code: 'KS-DEMO', total_price: 100000 } })
   if (tenant === 'villa-live' && path === '/api/public/bookings/lookup')
