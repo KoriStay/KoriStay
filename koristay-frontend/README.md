@@ -22,6 +22,19 @@ Domain demo lain meliputi `jogja.localhost:3101`, `rajaampat.localhost:3101` dan
 
 Untuk menyalakan API Laravel, antrean, log dan ketiga aplikasi ini sekaligus, jalankan `composer dev` dari `../koristay-backend`. Hentikan dengan Ctrl+C.
 
+### Mencoba alur tamu
+
+http://villa.localhost:3101 menampilkan unit tenant `kori-canggu` dari Laravel dan menerima booking ke database lokal. Alamat ini hanya ada di server dev. Hasil build tidak memuatnya dan tetap hanya menerima booking lewat HTTPS. Nyalakan semuanya dengan `composer dev`.
+
+1. Di console, masuk sebagai `owner@koricanggu.test` lalu isi Pengaturan → Rekening transfer.
+2. Pesan unit di situs villa. Kirim bukti lewat Cek booking dengan kode booking dan email yang sama.
+3. Di console, buka detail reservasi lalu terima atau tolak buktinya.
+
+- Email untuk tamu dan owner ditulis ke `koristay-backend/storage/logs/laravel.log`.
+- Satu pengunjung dan satu alamat email dibatasi 5 booking per jam. Kosongkan hitungannya dengan `php artisan cache:clear`.
+- Pembatalan otomatis setelah satu jam memerlukan `php artisan schedule:work`, yang tidak ikut dijalankan `composer dev`.
+- Untuk tenant lain, daftarkan host berakhiran `.localhost` di `NUXT_SITE_HOSTS`. Server dev membukanya lewat HTTP.
+
 ## Konfigurasi
 
 Untuk pengembangan, letakkan variabel di `apps/<aplikasi>/.env`. Untuk produksi, tetapkan variabel melalui lingkungan proses. Jalankan `npm run build` untuk ketiga aplikasi.

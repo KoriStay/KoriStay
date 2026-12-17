@@ -20,6 +20,10 @@ const previews: Record<string, SiteProfile> = {
     photo: 'pool',
   },
 }
+// A bookable villa for trying the guest flow with `composer dev`. A build leaves it out.
+const localSites: Record<string, SiteProfile> = import.meta.dev
+  ? { 'villa.localhost': previews['canggu.localhost']! }
+  : {}
 const inventory: Record<string, [string, string, string, number, number, string][]> = {
   'rumah-sawah': [
     ['villa-kolam', 'Villa Kolam Dua Kamar', 'Two-bedroom pool villa', 4, 2400000, 'terrace'],
@@ -37,11 +41,9 @@ export function resolveWebsite(event: H3Event) {
   if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(host)) throw createError({ statusCode: 404 })
   const domain = host.split(':')[0]!
   const demo = (import.meta.dev || String(config.demo) === 'true') && Object.hasOwn(previews, domain)
-  const registry: Record<string, SiteProfile> = demo
-    ? previews
-    : typeof config.siteHosts === 'object'
-      ? config.siteHosts
-      : JSON.parse(config.siteHosts || '{}')
+  const configured =
+    typeof config.siteHosts === 'object' ? config.siteHosts : JSON.parse(config.siteHosts || '{}')
+  const registry: Record<string, SiteProfile> = demo ? previews : { ...localSites, ...configured }
   const profile = Object.hasOwn(registry, domain) ? registry[domain] : undefined
   if (!profile || !/^[a-z0-9-]+$/.test(profile.tenant))
     throw createError({ statusCode: 404, statusMessage: 'Site not found' })
@@ -54,8 +56,10 @@ export function resolveWebsite(event: H3Event) {
   ) {
     throw createError({ statusCode: 500, statusMessage: 'Invalid primary domain' })
   }
-  const origin =
-    demo && domain.endsWith('localhost') ? 'http://' + host : 'https://' + (profile.primary || domain)
+  // Only demos and the development server are opened over plain HTTP, on a port of their own.
+  const local = (demo || import.meta.dev) && domain.endsWith('localhost')
+  const address = profile.primary || domain
+  const origin = local ? 'http://' + address + host.slice(domain.length) : 'https://' + address
   const template =
     profile.template && villaTemplates.includes(profile.template) ? profile.template : ('rimba' as const)
   return { ...profile, origin, demo, template }
