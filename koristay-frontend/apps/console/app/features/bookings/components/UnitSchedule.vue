@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { day } from '~/shared/utils/format'
+import type { AvailabilityBlock } from '../api/availability.api'
 import type { CalendarBooking } from '../types/booking'
 
 interface ScheduleDay {
   date: string
   number: number
   stays: CalendarBooking[]
+  blocks: AvailabilityBlock[]
 }
 const props = defineProps<{
   units: { id: number; name: string }[]
@@ -15,10 +17,15 @@ const props = defineProps<{
 defineEmits<{ select: [date: string, id: number] }>()
 const scrollArea = ref<HTMLElement>()
 const nights = computed(() =>
-  props.days.map(({ date, number, stays }) => ({
+  props.days.map(({ date, number, stays, blocks }) => ({
     date,
     number,
-    occupied: new Set(stays.filter((row) => row.check_out > date).map((row) => row.unit_id)),
+    blocked: new Set(blocks.map((block) => block.unit_id)),
+    occupied: new Set(
+      stays
+        .filter((row) => row.status !== 'completed' && row.check_out > date)
+        .map((row) => row.unit_id),
+    ),
   })),
 )
 function centerDate() {
@@ -33,7 +40,7 @@ watch(() => props.selected, centerDate, { flush: 'post' })
 <template>
   <section aria-label="Jadwal per unit">
     <h2>Jadwal per unit</h2>
-    <p>Warna hijau menandai malam dengan reservasi. Pilih malam untuk melihat agenda unit.</p>
+    <p>● Reservasi · × Diblokir. Pilih malam untuk melihat agenda unit.</p>
     <div v-if="units.length" ref="scrollArea" class="scroll">
       <table>
         <thead>
@@ -54,16 +61,24 @@ watch(() => props.selected, centerDate, { flush: 'post' })
             <th scope="row">{{ unit.name }}</th>
             <td v-for="night in nights" :key="night.date">
               <button
-                :class="{ booked: night.occupied.has(unit.id), selected: night.date === selected }"
+                :class="{
+                  booked: night.occupied.has(unit.id),
+                  blocked: night.blocked.has(unit.id),
+                  selected: night.date === selected,
+                }"
                 :aria-label="
                   unit.name +
                   ', ' +
                   day(night.date) +
-                  (night.occupied.has(unit.id) ? ', ada reservasi' : ', tanpa reservasi')
+                  (night.blocked.has(unit.id)
+                    ? ', diblokir'
+                    : night.occupied.has(unit.id)
+                      ? ', ada reservasi'
+                      : ', tanpa reservasi')
                 "
                 @click="$emit('select', night.date, unit.id)"
               >
-                {{ night.occupied.has(unit.id) ? '●' : '–' }}
+                {{ night.blocked.has(unit.id) ? '×' : night.occupied.has(unit.id) ? '●' : '–' }}
               </button>
             </td>
           </tr>
@@ -147,5 +162,9 @@ th[aria-current] {
 }
 button:focus-visible {
   outline-offset: -3px;
+}
+button.blocked {
+  color: var(--ui-error);
+  font-weight: 700;
 }
 </style>

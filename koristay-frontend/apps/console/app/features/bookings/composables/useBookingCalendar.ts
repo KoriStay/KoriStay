@@ -1,5 +1,7 @@
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { statusCode } from '~/shared/utils/errors'
+import { availabilityApi, type AvailabilityBlock } from '../api/availability.api'
+import { collectPages } from '~/shared/api/client'
 import { bookingsApi } from '../api/bookings.api'
 import { isoDate, monthStart, workspaceDate } from '../utils/calendar'
 import type { CalendarBooking } from '../types/booking'
@@ -11,6 +13,8 @@ export function useBookingCalendar(
 ) {
   const context = useWorkspaceContext()
   const api = bookingsApi(context.api)
+  const availability = availabilityApi(context.api)
+  const blocks = shallowRef<AvailabilityBlock[]>([])
   const timezone = context.access.value!.timezone
   const today = ref(workspaceDate(timezone))
   const selected = ref(today.value)
@@ -30,11 +34,20 @@ export function useBookingCalendar(
     if (!append) {
       page = 1
       rows.value = []
+      blocks.value = []
     }
     loading.value = true
     failed.value = false
     more.value = false
     try {
+      if (!append) {
+        const [calendarMonth, property, unit] = [month.value, propertyId.value, unitId.value] as const
+        const ranges = await collectPages(({ page }) =>
+          availability.list(calendarMonth, Number(page), signal, property, unit),
+        )
+        if (signal.aborted) return
+        blocks.value = ranges
+      }
       // Bound requests per interaction. A busier month continues with the load more button.
       const records = new Map(rows.value.map((row) => [row.id, row]))
       for (let i = 0; i < 5; i++) {
@@ -66,6 +79,7 @@ export function useBookingCalendar(
         date,
         number: first.getUTCDate(),
         stays,
+        blocks: blocks.value.filter((row) => row.start_date <= date && row.end_date > date),
         arrivals: stays.filter((row) => row.check_in === date).length,
         departures: stays.filter((row) => row.check_out === date).length,
         continuing: stays.filter((row) => row.check_in < date && row.check_out > date).length,

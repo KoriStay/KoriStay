@@ -7,7 +7,7 @@ Urutan pengembangan disepakati pada 16 Desember 2026. Dokumen ini menjelaskan ur
 | Phase | Modul | Bergantung pada | Status |
 | --- | --- | --- | --- |
 | 1 | Fondasi ERP | | Selesai |
-| 2A | Kalender reservasi dan blok tanggal | 1 | Berjalan |
+| 2A | Kalender reservasi dan blok tanggal | 1 | Selesai |
 | 2B | Detail, perubahan reservasi, dan manajemen tamu | 2A | Direncanakan |
 | 2C | Pembayaran manual dan verifikasi transfer | 2B | Direncanakan |
 | 2D | Harga musiman dan rate management | 2B | Direncanakan |
@@ -31,7 +31,7 @@ Status menunjukkan kemajuan modul secara keseluruhan. Sebagian fitur dapat terse
 
 Kalender bulanan, agenda harian, reservasi lintas bulan, filter properti dan unit, serta jadwal per unit sudah tersedia. Formulir reservasi membawa tanggal dan filter properti dari kalender serta memilih unit bila ditentukan.
 
-Berikutnya, tambahkan blok tanggal manual dengan alasan serta pembukaan kembali tanggal. Hari check-out tetap muncul di agenda keberangkatan. Malam pada tanggal itu dapat digunakan untuk reservasi berikutnya jika tidak ada reservasi atau blok lain.
+Kalender menampilkan blok tanggal per unit. Owner, super admin, dan staf dengan izin `availability.manage` dapat membuat, mengubah, dan menghapus blok manual. Halaman unit di website memeriksa rentang yang dipilih sebelum tamu mengirim pesanan. Hari check-out tetap muncul di agenda keberangkatan. Malam pada tanggal itu dapat digunakan untuk reservasi berikutnya jika tidak ada reservasi atau blok lain.
 
 - Booking, blok manual, dan nantinya kalender luar memakai satu tabel ketersediaan per unit. Database menolak tanggal yang bentrok dari jalur mana pun.
 - Laravel memeriksa hak akses, cakupan properti dan konflik jadwal. Console menampilkan status yang diterima dari server.

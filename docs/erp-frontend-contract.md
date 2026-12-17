@@ -46,3 +46,9 @@ Browser mengakses Nitro melalui `/api`. Nitro meneruskan token hanya ke Laravel.
 Pencarian unit, staf, undangan dan role memakai parameter `search` di server sebelum paginasi. Pilihan publikasi unit dikirim sebagai `is_published` ke Nitro dan diteruskan sebagai `filter[is_published]` ke Laravel. Nilai 0 berarti tidak tayang, 1 berarti tayang.
 
 Ringkasan memakai tanggal dari `today` untuk masing-masing zona properti. Okupansi tanpa unit ditampilkan sebagai garis datar. Jumlah menunggu mencakup semua tanggal. Pendapatan belum disertakan. Lihat [kontrak API](api-conventions.md#ringkasan-dashboard).
+
+### Blok tanggal di kalender dan website
+
+Console memakai `GET /api/erp/availability-blocks?month=YYYY-MM` dengan `unit_id` dan `property_id` opsional. Nitro menerjemahkannya ke filter Laravel dengan tanggal pertama dan terakhir bulan, lalu meneruskan mutasi blok melalui sesi console. Blok menggunakan tanggal mulai inklusif dan tanggal akhir eksklusif.
+
+Website memakai `GET /api/availability?unit=ID&from=YYYY-MM-DD&to=YYYY-MM-DD` setelah tamu memilih check-in dan check-out. Nitro menentukan tenant dari domain dan hanya mengembalikan rentang yang tidak tersedia. Rentang yang bertabrakan menonaktifkan tombol kirim. Laravel memeriksa ketersediaan kembali saat menerima pesanan.

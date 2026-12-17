@@ -2,6 +2,8 @@
 import { CalendarDays, ChevronLeft, ChevronRight, List, Plus } from '@lucide/vue'
 import SelectField from '~/components/ui/atoms/SelectField.vue'
 import type { BookingPreset } from '../types/booking'
+import AvailabilityBlockDialog from './AvailabilityBlockDialog.vue'
+import { blockReasons } from '../api/availability.api'
 import UnitSchedule from './UnitSchedule.vue'
 import { useCalendarFilters } from '../composables/useCalendarFilters'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
@@ -16,8 +18,13 @@ const { propertyId, unitId, properties, choices, visibleUnits, pending, error, r
   useCalendarFilters()
 const { timezone, today, selected, days, agenda, loading, failed, more, refresh, goToday } =
   useBookingCalendar(propertyId, unitId)
+const blockDialog = ref<InstanceType<typeof AvailabilityBlockDialog>>()
+const dailyBlocks = computed(() => days.value.find((cell) => cell.date === selected.value)?.blocks ?? [])
+const blocked = computed(() => !!unitId.value && dailyBlocks.value.length > 0)
 const occupied = computed(
-  () => !!unitId.value && agenda.value.some((row) => row.check_out > selected.value),
+  () =>
+    !!unitId.value &&
+    agenda.value.some((row) => row.status !== 'completed' && row.check_out > selected.value),
 )
 const unitOptions = computed(() => choices.value.map((unit) => ({ value: unit.id, label: unit.name })))
 function selectNight(date: string, id: number) {
@@ -90,7 +97,9 @@ defineExpose({
             v-for="cell in days"
             :key="cell.date"
             :style="{ gridColumnStart: cell.column }"
-            :aria-label="day(cell.date) + ', ' + cell.stays.length + ' reservasi'"
+            :aria-label="
+              day(cell.date) + ', ' + cell.stays.length + ' reservasi, ' + cell.blocks.length + ' blok'
+            "
             :aria-pressed="cell.date === selected"
             :aria-current="cell.date === today ? 'date' : undefined"
             @click="selected = cell.date"
@@ -100,6 +109,7 @@ defineExpose({
               <i v-if="cell.arrivals" class="arrival" />
               <i v-if="cell.continuing" class="stay" />
               <i v-if="cell.departures" class="departure" />
+              <i v-if="cell.blocks.length" class="blocked" />
             </span>
           </button>
         </div>
@@ -107,6 +117,7 @@ defineExpose({
           <span><i class="arrival" /> Kedatangan</span>
           <span><i class="stay" /> Menginap</span>
           <span><i class="departure" /> Keberangkatan</span>
+          <span><i class="blocked" /> Diblokir</span>
         </div>
         <div v-if="loading || failed || more" class="notice" role="status">
           <template v-if="loading">Memuat jadwal…</template>
@@ -138,7 +149,23 @@ defineExpose({
           <p>{{ row.booking_code }} · {{ row.unit_name }} · {{ row.guests }} tamu</p>
           <p>{{ formatDate(row.check_in) }} – {{ formatDate(row.check_out) }}</p>
         </article>
-        <div v-if="!agenda.length" class="empty">
+        <article v-for="block in dailyBlocks" :key="block.id">
+          <div class="event">
+            <span
+              ><i class="blocked" />
+              {{ block.kind === 'external' ? 'Kalender eksternal' : 'Blok tanggal' }}</span
+            >
+            <span v-if="block.reason">{{ blockReasons[block.reason] }}</span>
+          </div>
+          <strong>{{ block.unit_name }}</strong>
+          <p>{{ formatDate(block.start_date) }} – {{ formatDate(block.end_date) }}</p>
+          <p v-if="block.note">{{ block.note }}</p>
+          <div v-if="block.kind === 'block' && can('availability.manage')" class="controls">
+            <button @click="blockDialog?.open(selected, unitId, block)">Edit blok</button>
+            <button @click="blockDialog?.open(selected, unitId, block, true)">Buka tanggal</button>
+          </div>
+        </article>
+        <div v-if="!agenda.length && !dailyBlocks.length" class="empty">
           <CalendarDays :size="32" :stroke-width="1.4" />
           <p>
             {{
@@ -150,7 +177,8 @@ defineExpose({
             }}
           </p>
         </div>
-        <p v-if="occupied" class="busy-night">
+        <p v-if="blocked" class="busy-night">Unit ini diblokir untuk malam yang dipilih.</p>
+        <p v-else-if="occupied" class="busy-night">
           Unit ini sudah memiliki reservasi untuk malam yang dipilih.
         </p>
         <button
@@ -161,8 +189,28 @@ defineExpose({
         >
           <Plus :size="17" /> Tambah reservasi
         </button>
+        <button
+          v-if="
+            can('availability.manage') &&
+            visibleUnits.length &&
+            selected >= today &&
+            !occupied &&
+            !blocked
+          "
+          class="outline mt-2 w-full"
+          :disabled="loading || pending || failed || more"
+          @click="blockDialog?.open(selected, unitId)"
+        >
+          Blok tanggal
+        </button>
       </section>
     </div>
+    <AvailabilityBlockDialog
+      v-if="can('availability.manage')"
+      ref="blockDialog"
+      :units="visibleUnits"
+      @changed="refresh()"
+    />
     <UnitSchedule
       v-if="can('units.view') && !pending && !loading && !failed && !more && !error"
       :units="visibleUnits"
@@ -309,6 +357,9 @@ i {
 }
 .stay {
   background: var(--ui-info);
+}
+.blocked {
+  background: var(--ui-error);
 }
 .departure {
   background: var(--ui-warning);

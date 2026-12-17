@@ -12,12 +12,14 @@ const readRoutes = [
   'erp/roles',
   'erp/activity-logs',
   'erp/bookings',
+  'erp/availability-blocks',
   'erp/units',
   'admin/tenants',
   'admin/activity-logs',
 ]
 const writeRoutes = [
   'erp/bookings',
+  'erp/availability-blocks',
   'admin/tenants',
   'erp/properties',
   'erp/staff/invitations',
@@ -43,8 +45,10 @@ export default defineEventHandler(async (event) => {
   const resource = /^erp\/(properties|roles)\/[0-9A-HJKMNP-TV-Z]{26}$/i
   const unitWrites = String(config.public.unitWrites) === 'true'
   const removeStaff = method === 'DELETE' && /^erp\/staff\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)
+  const block = /^erp\/availability-blocks\/[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(route)
   const allowed =
     removeStaff ||
+    (block && (method === 'PATCH' || method === 'DELETE')) ||
     (unitWrites &&
       ((method === 'POST' && route === 'erp/units') ||
         ((method === 'PATCH' || method === 'DELETE') && /^erp\/units\/\d+$/.test(route)))) ||
@@ -119,9 +123,13 @@ export default defineEventHandler(async (event) => {
     query[route === 'erp/bookings' || key === 'is_published' ? 'filter[' + key + ']' : key] = value
   }
   const bookings = !write && route === 'erp/bookings'
-  const month = bookings ? params.month : undefined
+  const blocks = !write && route === 'erp/availability-blocks'
+  const month = bookings || blocks ? params.month : undefined
   if (bookings && params.sort === 'check_in') query.sort = 'check_in'
-  if ((month !== undefined || (!write && route === 'erp/units')) && params.property_id !== undefined) {
+  if (
+    (month !== undefined || blocks || (!write && route === 'erp/units')) &&
+    params.property_id !== undefined
+  ) {
     const propertyId = params.property_id
     if (typeof propertyId !== 'string' || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(propertyId))
       throw createError({ statusCode: 400 })
@@ -142,9 +150,9 @@ export default defineEventHandler(async (event) => {
     }
     const end = new Date(month + '-01')
     end.setUTCMonth(end.getUTCMonth() + 1, 0)
-    query['filter[stay_from]'] = month + '-01'
-    query['filter[stay_to]'] = end.toISOString().slice(0, 10)
-    query['filter[status]'] = 'pending,confirmed,checked_in,completed'
+    query[blocks ? 'filter[from]' : 'filter[stay_from]'] = month + '-01'
+    query[blocks ? 'filter[to]' : 'filter[stay_to]'] = end.toISOString().slice(0, 10)
+    if (bookings) query['filter[status]'] = 'pending,confirmed,checked_in,completed'
     query.per_page = 100
   }
   const result = await $fetch<Record<string, unknown>>('/' + route, {
@@ -169,7 +177,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
   })
-  if (removeStaff) return sendNoContent(event)
+  if (removeStaff || (block && method === 'DELETE')) return sendNoContent(event)
   if (route === 'auth/login') {
     const auth = z
       .object({
@@ -193,7 +201,7 @@ export default defineEventHandler(async (event) => {
     return { ok: true }
   }
   // The calendar never needs guest contact details.
-  if (typeof month === 'string') {
+  if (bookings && typeof month === 'string') {
     const rows = z
       .array(
         z.object({

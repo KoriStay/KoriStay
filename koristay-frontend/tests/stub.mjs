@@ -31,6 +31,8 @@ createServer(async (req, res) => {
       ],
       meta: { last_page: 1 },
     })
+  if (path === '/api/public/units/1/availability' && tenant === 'villa-live')
+    return respond({ data: { unavailable: [{ start_date: '2035-02-03', end_date: '2035-02-04' }] } })
   if (path === '/api/public/bookings' && tenant === 'villa-live')
     return respond({ data: { booking_code: 'KS-DEMO', total_price: 100000 } })
   if (path === '/api/auth/login') {
