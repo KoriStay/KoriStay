@@ -239,6 +239,8 @@ test('calendar filters inventory and carries the selected night and unit into th
           },
         },
       })
+    if (url.pathname === '/api/erp/availability-blocks')
+      return route.fulfill({ json: { data: [], meta: { last_page: 1, total: 0 } } })
     if (url.searchParams.has('month')) {
       queries.push(url.searchParams)
       if (url.searchParams.get('property_id') === 'b')

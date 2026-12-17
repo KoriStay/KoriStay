@@ -36,6 +36,7 @@ Browser mengakses Nitro melalui `/api`. Nitro meneruskan token hanya ke Laravel.
 | Keluarkan staf | DELETE `erp/staff/{member}` memakai ULID membership dengan izin `staff.remove`. Laravel mengembalikan 204. Akun global tetap aktif. Event `staff.removed` ditampilkan sebagai “Staf dikeluarkan dari workspace”. |
 | Properti | Daftar, tambah, ubah dan hapus. Filter server `search`, `type`, `status`. Kontak, alamat, zona waktu dan jam lokal check-in serta check-out. |
 | Reservasi | Filter server `filter[status]`, `filter[check_in_from]`, `filter[check_in_to]`. Untuk kalender gunakan `filter[stay_from]` dan `filter[stay_to]`. Setiap reservasi memuat `unit_name`. POST `erp/bookings` menerima `unit_id`, `guests`, `check_in`, `check_out`, `guest_name`, `guest_email`, `guest_phone` dan `locale` (`id` atau `en`, bahasa email untuk tamu). Laravel menentukan ketersediaan, total dan status. POST per reservasi untuk `confirm`, `check-in`, `complete` atau `cancel`. |
+| Blok tanggal | GET `erp/availability-blocks` dengan `filter[unit_id]`, `filter[property_id]`, `filter[from]`, `filter[to]` untuk ditumpuk di kalender. POST, PATCH dan DELETE memerlukan `availability.manage`. `end_date` adalah hari pertama unit tersedia lagi. Bentrok menghasilkan 409. Lihat [kontrak API](api-conventions.md#ketersediaan-dan-blok-tanggal). |
 | Staf dan role | PUT `erp/staff/{member}/roles` memakai `role_ids`. PUT `erp/staff/{member}/properties` memakai `property_access` dan `property_ids`. Role kustom menyimpan daftar nama izin dari `erp/permissions`. |
 | Undangan | POST `erp/staff/invitations` memakai `email` dan `role_id`. Kirim ulang lewat POST `/{id}/resend` dan cabut lewat DELETE `/{id}`. |
 | Aktivitas | `erp/activity-logs` atau `admin/activity-logs` memakai `event`, `from`, `to`. Tampilkan hanya konteks dan perubahan yang sudah disaring oleh Laravel. |
@@ -44,3 +45,9 @@ Browser mengakses Nitro melalui `/api`. Nitro meneruskan token hanya ke Laravel.
 Pencarian unit, staf, undangan dan role memakai parameter `search` di server sebelum paginasi. Pilihan publikasi unit dikirim sebagai `is_published` ke Nitro dan diteruskan sebagai `filter[is_published]` ke Laravel. Nilai 0 berarti tidak tayang, 1 berarti tayang.
 
 Ringkasan memakai tanggal dari `today` untuk masing-masing zona properti. Okupansi tanpa unit ditampilkan sebagai garis datar. Jumlah menunggu mencakup semua tanggal. Pendapatan belum disertakan. Lihat [kontrak API](api-conventions.md#ringkasan-dashboard).
+
+### Blok tanggal di kalender dan website
+
+Console memakai `GET /api/erp/availability-blocks?month=YYYY-MM` dengan `unit_id` dan `property_id` opsional. Nitro menerjemahkannya ke filter Laravel dengan tanggal pertama dan terakhir bulan, lalu meneruskan mutasi blok melalui sesi console. Blok menggunakan tanggal mulai inklusif dan tanggal akhir eksklusif.
+
+Website memakai `GET /api/availability?unit=ID&from=YYYY-MM-DD&to=YYYY-MM-DD` setelah tamu memilih check-in dan check-out. Nitro menentukan tenant dari domain dan hanya mengembalikan rentang yang tidak tersedia. Rentang yang bertabrakan menonaktifkan tombol kirim. Laravel memeriksa ketersediaan kembali saat menerima pesanan.

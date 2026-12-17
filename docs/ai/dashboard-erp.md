@@ -22,6 +22,8 @@ Saat pengguna keluar, console menghapus state akun dan workspace segera. Bila pe
 
 ## Kalender
 
+Blok tampil di kalender bulanan, agenda harian, dan jadwal per unit. Pengguna dengan izin `bookings.view` dapat melihatnya sesuai akses properti. Pemegang izin `availability.manage` dapat membuat, mengubah, dan menghapus blok manual. Saat blok berakhir, unit terbuka kembali pada tanggal yang tercantum di kolom Tersedia kembali.
+
 Filter properti membatasi unit yang dapat dipilih pada formulir tambah reservasi dari kalender. Memilih unit juga mengisi unit tersebut di formulir. Buka formulir dari menu Reservasi untuk melihat seluruh unit sesuai izin. Hari check-out muncul di agenda keberangkatan. Malamnya bisa dipilih bila tidak ada reservasi lain. Jadwal per unit menunggu semua halaman data bulan itu selesai dimuat.
 
 ## Ringkasan

@@ -232,6 +232,37 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
     const label = workspacePicker.getByText('Villa Kori Canggu', { exact: true })
     await expect.poll(() => label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   }
+  await page.clock.setFixedTime(new Date('2035-03-03T04:00:00Z'))
+  await page.getByRole('button', { name: 'Kalender', exact: true }).click()
+  const agenda = page.getByRole('region', { name: 'Agenda harian' })
+  await agenda.getByRole('button', { name: 'Blok tanggal' }).click()
+  await dialog.getByLabel('Unit').selectOption(String(calendar.data[0].unit_id))
+  await expect(dialog.getByLabel('Mulai blok')).toHaveValue('2035-03-03')
+  await dialog.getByLabel('Catatan (opsional)').fill('Perbaikan kolam')
+  await dialog.getByRole('button', { name: 'Simpan' }).click()
+  await expect(agenda.getByText('Perbaikan kolam')).toBeVisible()
+  const availabilityUrl =
+    site + '/api/availability?unit=' + calendar.data[0].unit_id + '&from=2035-03-03&to=2035-03-04'
+  const availability = await request.get(availabilityUrl, { headers })
+  expect(availability.ok()).toBe(true)
+  expect(await availability.json()).toEqual({
+    unavailable: [{ start_date: '2035-03-03', end_date: '2035-03-04' }],
+  })
+  await expect(
+    page.getByRole('button', { name: /Ocean Pool Villa, 3 Mar 2035, diblokir/ }),
+  ).toBeVisible()
+  await agenda.getByRole('button', { name: 'Edit blok' }).click()
+  await dialog.getByLabel('Catatan (opsional)').fill('Ganti pompa')
+  await dialog.getByRole('button', { name: 'Simpan' }).click()
+  await expect(agenda.getByText('Ganti pompa')).toBeVisible()
+  await agenda.getByRole('button', { name: 'Buka tanggal' }).click()
+  await dialog.getByRole('button', { name: 'Buka kembali tanggal' }).click()
+  await expect(agenda.getByText('Ganti pompa')).toHaveCount(0)
+  expect(await (await request.get(availabilityUrl, { headers })).json()).toEqual({ unavailable: [] })
+  await expect(
+    page.getByRole('button', { name: /Ocean Pool Villa, 3 Mar 2035, tanpa reservasi/ }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Pengaturan', exact: true }).click()
   const workspaceName = page.getByLabel('Nama workspace')
   await expect(workspaceName).toHaveValue('Villa Kori Canggu')
   await workspaceName.fill('https://example.org')

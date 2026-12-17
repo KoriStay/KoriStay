@@ -92,6 +92,13 @@ class Booking extends Model
                 $booking->ensureGuestsFitUnit();
             }
         });
+
+        // Updates that bypass the model, such as the expiry job, release the dates themselves.
+        static::saved(function (Booking $booking) {
+            if ($booking->wasRecentlyCreated || $booking->wasChanged(['status', 'unit_id', 'check_in', 'check_out'])) {
+                UnitOccupancy::syncBooking($booking);
+            }
+        });
     }
 
     /**

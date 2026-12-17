@@ -14,6 +14,12 @@ for (const [path, locale, submit] of [
     })
     await page.goto('http://villa.example:4101' + path, { waitUntil: 'networkidle' })
     await page.getByLabel('Check-in').fill('2035-02-01')
+    await page.getByLabel('Check-out').fill('2035-02-04')
+    await expect(page.locator('form').getByRole('status')).toContainText(
+      locale === 'id' ? 'Tanggal sudah terisi' : 'Dates unavailable',
+    )
+    await expect(page.getByRole('button', { name: submit })).toBeDisabled()
+    expect(body).toBeUndefined()
     await page.getByLabel('Check-out').fill('2035-02-03')
     await page.locator('input[autocomplete=name]').fill('Tamu Test')
     await page.locator('input[type=email]').fill('tamu@example.org')

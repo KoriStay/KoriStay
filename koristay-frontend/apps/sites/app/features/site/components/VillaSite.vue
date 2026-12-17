@@ -19,7 +19,8 @@ const price = (value: number) =>
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(value)
-const { form, pending, message, receipt, book } = useVillaBooking(site, unit, t)
+const { form, pending, message, receipt, book, availability, availabilityMessage, retryDates } =
+  useVillaBooking(site, unit, t)
 </script>
 
 <template>
@@ -116,24 +117,32 @@ const { form, pending, message, receipt, book } = useVillaBooking(site, unit, t)
         <strong>{{ receipt.code }}</strong> · {{ price(receipt.total) }}
       </p>
       <form v-else @submit.prevent="book">
-        <h3>{{ t('Pesan langsung', 'Book directly') }}</h3>
-        <label>Check-in<input v-model="form.check_in" required type="date" /></label>
-        <label
-          >Check-out<input v-model="form.check_out" required type="date" :min="form.check_in"
-        /></label>
-        <label
-          >{{ t('Jumlah tamu', 'Guests')
-          }}<input v-model="form.guests" type="number" required min="1" :max="unit.capacity"
-        /></label>
-        <label
-          >{{ t('Nama lengkap', 'Full name')
-          }}<input v-model="form.guest_name" autocomplete="name" required
-        /></label>
-        <label
-          >Email<input v-model="form.guest_email" autocomplete="email" type="email" required
-        /></label>
-        <p v-if="message" role="alert">{{ message }}</p>
-        <button :disabled="pending">{{ t('Kirim pemesanan', 'Submit booking') }}</button>
+        <fieldset :disabled="pending" class="booking-fields">
+          <h3>{{ t('Pesan langsung', 'Book directly') }}</h3>
+          <label>Check-in<input v-model="form.check_in" required type="date" /></label>
+          <label
+            >Check-out<input v-model="form.check_out" required type="date" :min="form.check_in"
+          /></label>
+          <label
+            >{{ t('Jumlah tamu', 'Guests')
+            }}<input v-model="form.guests" type="number" required min="1" :max="unit.capacity"
+          /></label>
+          <label
+            >{{ t('Nama lengkap', 'Full name')
+            }}<input v-model="form.guest_name" autocomplete="name" required
+          /></label>
+          <label
+            >Email<input v-model="form.guest_email" autocomplete="email" type="email" required
+          /></label>
+          <p v-if="message" role="alert">{{ message }}</p>
+          <p v-if="availabilityMessage" class="notice" role="status">{{ availabilityMessage }}</p>
+          <button v-if="availability === 'error'" type="button" @click="retryDates">
+            {{ t('Periksa ulang tanggal', 'Check dates again') }}
+          </button>
+          <button :disabled="pending || availability !== 'free'">
+            {{ t('Kirim pemesanan', 'Submit booking') }}
+          </button>
+        </fieldset>
       </form>
     </section>
     <footer>{{ site.name }} · {{ site.location }}</footer>
@@ -308,6 +317,19 @@ form,
   display: grid;
   gap: 14px;
   border: 1px solid #e0e5de;
+}
+.booking-fields {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.booking-fields .notice {
+  padding: 0;
+  margin: 0;
+  border: 0;
 }
 form label {
   display: grid;
