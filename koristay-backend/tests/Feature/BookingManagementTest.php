@@ -127,7 +127,7 @@ it('keeps an internal note for staff only', function () {
     $this->getJson("/api/erp/bookings/{$booking['id']}")->assertJsonPath('data.internal_note', 'Datang malam, sudah transfer');
     $this->getJson('/api/erp/bookings')->assertJsonPath('data.0.internal_note', 'Datang malam, sudah transfer');
     $this->postJson('/api/public/bookings/lookup', ['booking_code' => $booking['booking_code'], 'guest_email' => 'ayu@example.com'])
-        ->assertOk()->assertJsonMissingPath('data.internal_note')->assertDontSee('transfer');
+        ->assertOk()->assertJsonMissingPath('data.internal_note')->assertDontSee('sudah transfer');
     $this->postJson('/api/public/bookings', [
         'unit_id' => $this->unit, 'check_in' => '2026-12-20', 'check_out' => '2026-12-21', 'guests' => 1, 'guest_name' => 'Tamu',
         'guest_email' => 'tamu@example.com', 'guest_phone' => '+62822222222', 'internal_note' => 'dari tamu',

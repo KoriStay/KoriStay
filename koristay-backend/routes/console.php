@@ -9,4 +9,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+Schedule::command('bookings:remind-transfer-proofs')->hourly()->withoutOverlapping();
 Schedule::command('bookings:cancel-expired')->everyMinute()->withoutOverlapping();

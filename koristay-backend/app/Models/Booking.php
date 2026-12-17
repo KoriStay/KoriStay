@@ -4,9 +4,13 @@ namespace App\Models;
 
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
+use App\Enums\PaymentKind;
+use App\Enums\PaymentStatus;
 use App\Models\Concern\BelongsToTenant;
 use App\Models\Scopes\TenantScope;
+use App\Support\TenantContext;
 use Database\Factories\BookingFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -86,6 +90,14 @@ class Booking extends Model
                 $booking->booking_code = self::generateCode();
             }
 
+            // Amounts are stored in the workspace currency of the day the booking was made.
+            if (! isset($booking->currency_code)) {
+                // A tenant created in this request has not read its column defaults back yet.
+                $tenant = app(TenantContext::class)->get();
+                $booking->currency_code = ($tenant?->id === $booking->tenant_id ? $tenant->getAttributes()['currency_code'] ?? null : null)
+                    ?? Tenant::whereKey($booking->tenant_id)->value('currency_code');
+            }
+
             $booking->ensureGuestsFitUnit();
         });
 
@@ -141,6 +153,59 @@ class Booking extends Model
                 ? 'The number of guests must be at least 1.'
                 : "The number of guests must be between 1 and {$maxGuests}."],
         ]);
+    }
+
+    /**
+     * Adds what was paid and refunded, so a list does not ask per booking.
+     */
+    public function scopeWithMoney(Builder $query): void
+    {
+        $settled = fn (PaymentKind $kind) => fn (Builder $payments) => $payments->where('kind', $kind)->where('status', PaymentStatus::PAID);
+        $query->withSum(['payments as paid_sum' => $settled(PaymentKind::Payment)], 'amount')
+            ->withSum(['payments as refunded_sum' => $settled(PaymentKind::Refund)], 'amount');
+    }
+
+    /**
+     * Money received for this booking. Reads the sums a list already loaded, otherwise asks the database.
+     *
+     * @return array{paid: int, refunded: int, balance_due: int, status: string}
+     */
+    public function money(bool $fresh = false): array
+    {
+        if ($fresh || ! array_key_exists('paid_sum', $this->attributes)) {
+            $sums = self::withoutGlobalScope(TenantScope::class)->withMoney()->whereKey($this->getKey())->toBase()->first();
+            $this->attributes['paid_sum'] = $sums?->paid_sum;
+            $this->attributes['refunded_sum'] = $sums?->refunded_sum;
+            $this->syncOriginalAttributes(['paid_sum', 'refunded_sum']);
+        }
+        $paid = (int) $this->attributes['paid_sum'];
+        $refunded = (int) $this->attributes['refunded_sum'];
+        $kept = $paid - $refunded;
+
+        return [
+            'paid' => $paid,
+            'refunded' => $refunded,
+            'balance_due' => max($this->total_price - $kept, 0),
+            'status' => match (true) {
+                $paid === 0 => 'unpaid',
+                $kept === 0 => 'refunded',
+                $kept < $this->total_price => 'partial',
+                default => 'paid',
+            },
+        ];
+    }
+
+    /**
+     * The proof staff or the guest last dealt with. Lists load it up front.
+     */
+    public function latestProof(): HasOne
+    {
+        return $this->hasOne(TransferProof::class)->latestOfMany();
+    }
+
+    public function transferProofs(): HasMany
+    {
+        return $this->hasMany(TransferProof::class);
     }
 
     public function setGuestEmailAttribute(string $email): void

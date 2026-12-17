@@ -2,6 +2,8 @@
 
 namespace App\Actions\Booking;
 
+use App\Enums\BookingStatus;
+use App\Enums\ProofStatus;
 use App\Http\Resources\BookingResource;
 use App\Support\PropertyVisibility;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -34,6 +36,7 @@ class ListBookings
             'filter.stay_to' => ['nullable', 'date_format:Y-m-d'],
             'filter.search' => ['sometimes', 'string', 'max:100'],
             'filter.guest_email' => ['sometimes', 'email', 'max:255'],
+            'filter.transfer_proof' => ['sometimes', 'in:waiting'],
         ];
     }
 
@@ -45,7 +48,7 @@ class ListBookings
      */
     public function handle(int $perPage = 20): LengthAwarePaginator
     {
-        return QueryBuilder::for(PropertyVisibility::current()->bookings()->with(['unit:id,name,property_id', 'unit.property:id,ulid']))
+        return QueryBuilder::for(PropertyVisibility::current()->bookings()->withMoney()->with(['unit:id,name,property_id', 'unit.property:id,ulid', 'latestProof']))
             ->allowedFilters(
                 AllowedFilter::exact('status'),
                 AllowedFilter::exact('unit_id'),
@@ -60,6 +63,9 @@ class ListBookings
                         ->orWhereLike('guest_phone', $term)->orWhereLike('booking_code', $term));
                 }),
                 AllowedFilter::callback('guest_email', fn (Builder $query, string|array $email) => $query->where('guest_email', strtolower(trim(implode(',', (array) $email))))),
+                // Bookings whose transfer proof still needs an answer from staff.
+                AllowedFilter::callback('transfer_proof', fn (Builder $query) => $query->where('status', BookingStatus::PENDING)
+                    ->whereHas('transferProofs', fn (Builder $proofs) => $proofs->where('status', ProofStatus::Submitted))),
                 AllowedFilter::callback('stay_to', fn (Builder $query, string $date) => $query->whereDate('check_in', '<=', $date)),
             )
             ->allowedSorts('check_in', 'created_at')
