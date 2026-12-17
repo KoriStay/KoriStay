@@ -46,9 +46,9 @@ const demoHref = en ? new URL('/en', villaUrl).href : villaUrl
           <div class="ks-eyebrow">{{ detail.name }}</div>
           <h1>{{ detail.heading }}</h1>
           <p>{{ description }}</p>
-          <a
+          <NuxtLink
             class="cta"
-            :href="demo ? demoHref : feature.key === 'team' ? '/?preview=team#fitur' : '/#fitur'"
+            :to="demo ? demoHref : feature.key === 'team' ? '/?preview=team#fitur' : '/#fitur'"
             >{{
               demo
                 ? en
@@ -59,7 +59,7 @@ const demoHref = en ? new URL('/en', villaUrl).href : villaUrl
                   : 'Coba pratinjau'
             }}
             <ArrowUpRight :size="18"
-          /></a>
+          /></NuxtLink>
         </div>
         <img
           :src="'/images/' + feature.photo + '.webp'"

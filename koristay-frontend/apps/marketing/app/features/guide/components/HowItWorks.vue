@@ -98,9 +98,9 @@ const selected = computed(() => steps[current.value]!)
         </li>
       </ol>
       <div class="links">
-        <a :href="guidePaths[lang]"
+        <NuxtLink :to="guidePaths[lang]"
           >{{ t('Baca panduan lengkap', 'Read the full guide') }} <ArrowUpRight :size="18"
-        /></a>
+        /></NuxtLink>
         <a :href="consoleUrl"
           >{{ t('Masuk ke workspace', 'Open your workspace') }} <ArrowUpRight :size="18"
         /></a>

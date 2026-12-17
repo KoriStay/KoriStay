@@ -33,7 +33,7 @@ const payments = [
   <footer>
     <div class="columns">
       <div class="brand">
-        <a :href="en ? '/en' : '/'" aria-label="KoriStay"><KoriBrand /></a>
+        <NuxtLink :to="en ? '/en' : '/'" aria-label="KoriStay"><KoriBrand /></NuxtLink>
         <p>
           {{
             en
@@ -55,7 +55,7 @@ const payments = [
       </div>
       <nav id="quick-links" tabindex="-1" aria-label="Quick Links">
         <h2>Quick Links</h2>
-        <a v-for="link in links" :key="link.id" :href="link.href">{{ link.label }}</a>
+        <NuxtLink v-for="link in links" :key="link.id" :to="link.href">{{ link.label }}</NuxtLink>
         <a :href="demoUrl">{{ en ? 'Demo website' : 'Contoh website' }} <ArrowUpRight :size="15" /></a>
       </nav>
       <section>

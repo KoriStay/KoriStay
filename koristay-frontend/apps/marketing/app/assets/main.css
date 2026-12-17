@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* Keep smooth scrolling for section links without animating the previous page's offset. */
+html:has(.marketing):not(:has(:target)) {
+  scroll-behavior: auto;
+}
+
 .ks-title {
   font-size: var(--ks-heading);
   font-weight: 500;

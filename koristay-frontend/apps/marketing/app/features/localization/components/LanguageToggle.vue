@@ -1,25 +1,26 @@
 <script setup lang="ts">
 import type { LocalePaths } from '../types/locale'
+// Vue Router treats the two locale aliases as the same route. Force the target path to render.
 defineProps<{ paths: LocalePaths; en: boolean }>()
 </script>
 
 <template>
   <div class="language-toggle" :aria-label="en ? 'Page language' : 'Bahasa halaman'" role="group">
-    <a
-      :href="paths.id"
+    <NuxtLink
+      :to="{ path: paths.id, force: true }"
       hreflang="id"
       lang="id"
       :aria-current="!en ? 'page' : undefined"
       aria-label="Bahasa Indonesia"
-      >ID</a
+      >ID</NuxtLink
     >
-    <a
-      :href="paths.en"
+    <NuxtLink
+      :to="{ path: paths.en, force: true }"
       hreflang="en"
       lang="en"
       :aria-current="en ? 'page' : undefined"
       aria-label="English"
-      >EN</a
+      >EN</NuxtLink
     >
   </div>
 </template>

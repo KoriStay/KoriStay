@@ -87,9 +87,9 @@ const styles = {
     </article>
     <div class="end">
       <h2>{{ en ? 'Compare villa management plans' : 'Bandingkan paket KoriStay' }}</h2>
-      <a class="ks-button" :href="pricingPaths[lang]"
+      <NuxtLink class="ks-button" :to="pricingPaths[lang]"
         >{{ en ? 'View pricing' : 'Lihat harga' }} <ArrowRight :size="17"
-      /></a>
+      /></NuxtLink>
     </div>
   </div>
 </template>
