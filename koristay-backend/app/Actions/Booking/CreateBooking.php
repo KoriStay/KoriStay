@@ -46,7 +46,8 @@ class CreateBooking
             'guests' => ['required', 'integer', 'min:1'],
             'guest_name' => ['required', 'string', 'max:255', EmailText::NO_WEB_ADDRESS],
             'guest_email' => ['required', 'email', 'max:255'],
-            'guest_phone' => ['nullable', 'string', 'max:30'],
+            // Staff call the guest when a transfer or an arrival needs sorting out.
+            'guest_phone' => ['required', 'string', 'min:6', 'max:30'],
             'locale' => ['sometimes', 'required', Rule::in(Booking::LOCALES)],
         ];
     }

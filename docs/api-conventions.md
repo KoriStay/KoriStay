@@ -263,7 +263,7 @@ Batas untuk booking publik
 
 ### Filter booking
 
-Booking ERP juga memuat `unit_name` dan `locale`. `GET /api/erp/bookings` menerima filter berikut, yang dapat digabung.
+Booking ERP juga memuat `unit_name`, `locale` dan `internal_note`. `GET /api/erp/bookings` menerima filter berikut, yang dapat digabung.
 
 | Filter | Hasil |
 |---|---|
@@ -278,6 +278,62 @@ Daftar unit, staf, undangan dan role menerima `search` (1–100 karakter, tidak 
 
 Gunakan Eloquent API Resource dengan field eksplisit dan pembungkus `data`. Untuk daftar, terapkan scope sebelum pagination. Sertakan `links` dan `meta`. Default 20 hasil per halaman, `per_page` 1–100, urutan stabil berdasarkan ID internal.
 
+
+`filter[search]` mencari pada nama tamu, email, telepon dan kode booking, tanpa membedakan huruf besar dan kecil, paling panjang 100 karakter. `filter[guest_email]` mengembalikan semua booking satu tamu dan dipakai untuk riwayat menginapnya. Email tamu disimpan dalam huruf kecil.
+
+### Mengubah reservasi
+
+| Method | Path relatif terhadap prefix API | Izin staf |
+|---|---|---|
+| PATCH | `/erp/bookings/{id}` | bookings.update |
+| GET | `/erp/guests` | bookings.view |
+
+`PATCH /api/erp/bookings/{id}` mengubah reservasi di tempat, jadi kode booking tamu tidak berubah. Kirim hanya field yang berubah: `check_in`, `check_out`, `unit_id`, `guests`, `guest_name`, `guest_email`, `guest_phone`, `locale` dan `internal_note`. Field lain seperti `status` dan `total_price` diabaikan. Respons memakai resource booking ERP.
+
+```json
+{
+  "check_in": "2026-12-11",
+  "check_out": "2026-12-14",
+  "unit_id": 15,
+  "internal_note": "Datang malam, sudah transfer"
+}
+```
+
+Saat tanggal atau unit berubah, total dihitung ulang dari harga unit saat ini dikali jumlah malam, dan tanggal lama langsung dibuka. Perubahan lain tidak menyentuh total. `internal_note` hanya untuk staf, paling panjang 2000 karakter, dapat diisi juga saat `POST /api/erp/bookings`, dan tidak pernah muncul di respons publik.
+
+| Keadaan | Respons |
+|---|---|
+| Tanggal atau unit tujuan sudah terisi booking atau blok | `409`, `errors.check_in` |
+| Reservasi `completed` atau `cancelled`, selain mengubah `internal_note` | `409` |
+| Reservasi `pending` dari website yang batas waktunya sudah lewat | `409` |
+| Mengubah `check_in` setelah tamu check-in | `422` pada `check_in` |
+| `check_out` tidak setelah `check_in` | `422` pada `check_out` |
+| Unit tujuan di luar cakupan atau milik tenant lain | `422` pada `unit_id` |
+| Jumlah tamu melebihi kapasitas unit | `422` pada `guests` |
+| Reservasi di luar cakupan atau milik tenant lain | `404` |
+
+Log mencatat `booking.updated` dengan nilai lama dan baru untuk `check_in`, `check_out`, `unit`, `guests` dan `total_price`, serta nama field yang berubah. Nama, email, telepon tamu dan isi catatan tidak masuk log. Tamu tidak dikirimi email saat reservasi diubah.
+
+`GET /api/erp/guests` mendaftar tamu dari reservasi yang boleh dilihat pengguna, satu baris per email, dengan pagination dan `search` pada nama, email atau telepon. Tamu tidak mempunyai akun maupun ID.
+
+```json
+{
+  "data": [
+    {
+      "email": "ayu@example.com",
+      "name": "Ayu Lestari",
+      "phone": "+62811111111",
+      "bookings": 3,
+      "stays": 2,
+      "last_check_in": "2026-12-10"
+    }
+  ]
+}
+```
+
+`name` dan `phone` diambil dari reservasi terbaru. `bookings` menghitung semua reservasi, `stays` hanya yang `confirmed`, `checked_in` atau `completed`. Urutan dari tamu dengan reservasi terbaru. Riwayat satu tamu diambil lewat `GET /api/erp/bookings?filter[guest_email]=...`.
+
+Booking dari website villa (`POST /api/public/bookings`) kini mewajibkan `guest_phone`, 6 sampai 30 karakter. Booking yang dicatat staf tetap boleh tanpa telepon.
 
 ### Ketersediaan dan blok tanggal
 

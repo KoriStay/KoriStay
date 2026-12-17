@@ -165,7 +165,7 @@ it('scopes units, booking details, filters, creation and every status change to 
         $this->postJson($path.'/'.$outside->id.'/'.$action)->assertNotFound();
     }
     $this->postJson($path.'/'.$booking->id.'/confirm')->assertOk()->assertJsonPath('data.status', 'confirmed');
-    $data = ['guest_name' => 'Guest', 'guests' => 1, 'guest_email' => 'guest@example.org', 'check_in' => '2025-01-01', 'check_out' => '2025-01-03'];
+    $data = ['guest_name' => 'Guest', 'guests' => 1, 'guest_email' => 'guest@example.org', 'guest_phone' => '+6281234567890', 'check_in' => '2025-01-01', 'check_out' => '2025-01-03'];
     foreach ([$hidden, $unmapped] as $unit) {
         $this->postJson($path, ['unit_id' => $unit->id] + $data)->assertJsonValidationErrors('unit_id');
     }
@@ -199,7 +199,7 @@ it('enforces the tenant of the property at database level', function () {
 
 it('uses the property local date for public check-in around midnight', function () {
     $this->travelTo('2026-12-01 16:30:00');
-    $data = ['guest_name' => 'Guest', 'guests' => 1, 'guest_email' => 'guest@example.org', 'check_in' => '2026-12-01', 'check_out' => '2026-12-03'];
+    $data = ['guest_name' => 'Guest', 'guests' => 1, 'guest_email' => 'guest@example.org', 'guest_phone' => '+6281234567890', 'check_in' => '2026-12-01', 'check_out' => '2026-12-03'];
     foreach (['Asia/Jakarta' => 201, 'Asia/Makassar' => 422] as $zone => $expected) {
         $location = Property::factory()->for($this->tenant)->create(['timezone' => $zone, 'status' => 'active']);
         $unit = Unit::factory()->for($this->tenant)->for($location)->create();

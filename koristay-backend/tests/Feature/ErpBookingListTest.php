@@ -130,7 +130,7 @@ it('sorts by check in or creation time when asked', function () {
 
 it('rejects unknown filters and sorts', function (string $query) {
     $this->getJson("/api/erp/bookings{$query}")->assertStatus(400);
-})->with(['?filter[guest_email]=x', '?sort=total_price']);
+})->with(['?filter[guest_name]=x', '?sort=total_price']);
 
 it('rejects a date filter that is not a date', function (string $filter) {
     $this->getJson("/api/erp/bookings?filter[{$filter}]=yesterday")

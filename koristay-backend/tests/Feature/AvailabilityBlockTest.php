@@ -59,7 +59,7 @@ function postStay(array $overrides = [], string $path = '/api/erp/bookings'): Te
 {
     return test()->postJson($path, [
         'unit_id' => test()->unit, 'check_in' => '2026-12-10', 'check_out' => '2026-12-13', 'guests' => 2,
-        'guest_name' => 'Tamu', 'guest_email' => 'tamu@example.com', ...$overrides,
+        'guest_name' => 'Tamu', 'guest_email' => 'tamu@example.com', 'guest_phone' => '+6281234567890', ...$overrides,
     ]);
 }
 

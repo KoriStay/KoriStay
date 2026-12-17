@@ -32,11 +32,14 @@ class ListBookings
             'filter.check_in_to' => ['nullable', 'date_format:Y-m-d'],
             'filter.stay_from' => ['nullable', 'date_format:Y-m-d'],
             'filter.stay_to' => ['nullable', 'date_format:Y-m-d'],
+            'filter.search' => ['sometimes', 'string', 'max:100'],
+            'filter.guest_email' => ['sometimes', 'email', 'max:255'],
         ];
     }
 
     /**
-     * Filters: status (comma separated), unit_id, property_id, check_in_from, check_in_to, stay_from, stay_to.
+     * Filters: status (comma separated), unit_id, property_id, check_in_from, check_in_to, stay_from, stay_to,
+     * search (guest name, email, phone or booking code) and guest_email (one guest's bookings).
      * The stay filters keep every booking present in the range, including its check out day.
      * Sorts: check_in, created_at (prefix "-" for descending). Default: latest check in first.
      */
@@ -50,6 +53,13 @@ class ListBookings
                 AllowedFilter::callback('check_in_from', fn (Builder $query, string $date) => $query->whereDate('check_in', '>=', $date)),
                 AllowedFilter::callback('check_in_to', fn (Builder $query, string $date) => $query->whereDate('check_in', '<=', $date)),
                 AllowedFilter::callback('stay_from', fn (Builder $query, string $date) => $query->whereDate('check_out', '>=', $date)),
+                // The package splits a value on commas, so both filters put it back together.
+                AllowedFilter::callback('search', function (Builder $query, string|array $term) {
+                    $term = '%'.implode(',', (array) $term).'%';
+                    $query->where(fn (Builder $bookings) => $bookings->whereLike('guest_name', $term)->orWhereLike('guest_email', $term)
+                        ->orWhereLike('guest_phone', $term)->orWhereLike('booking_code', $term));
+                }),
+                AllowedFilter::callback('guest_email', fn (Builder $query, string|array $email) => $query->where('guest_email', strtolower(trim(implode(',', (array) $email))))),
                 AllowedFilter::callback('stay_to', fn (Builder $query, string $date) => $query->whereDate('check_in', '<=', $date)),
             )
             ->allowedSorts('check_in', 'created_at')
