@@ -62,6 +62,11 @@ class Tenant extends Model
         return $this->hasMany(ActivityLog::class);
     }
 
+    public function bankAccounts(): HasMany
+    {
+        return $this->hasMany(BankAccount::class)->orderBy('id');
+    }
+
     public function roles(): HasMany
     {
         return $this->hasMany(Role::class);

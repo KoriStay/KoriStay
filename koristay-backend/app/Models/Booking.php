@@ -197,6 +197,16 @@ class Booking extends Model
     }
 
     /**
+     * Whether the guest should still transfer. A proof that waits for staff clears expires_at, and after the hold ends
+     * the dates can go to someone else. Marketplace bookings are only paid through the gateway.
+     */
+    public function awaitsTransfer(): bool
+    {
+        return $this->source === BookingSource::VILLA_WEB && $this->status === BookingStatus::PENDING
+            && $this->expires_at !== null && $this->expires_at->isFuture();
+    }
+
+    /**
      * The proof staff or the guest last dealt with. Lists load it up front.
      */
     public function latestProof(): HasOne

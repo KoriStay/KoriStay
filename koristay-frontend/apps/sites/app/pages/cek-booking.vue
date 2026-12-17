@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import TransferDetails from '~/features/booking/components/TransferDetails.vue'
 import { usePublishedSite } from '~/features/site/composables/usePublishedSite'
+import type { GuestBooking } from '../../shared/types/booking'
 const { data: site, error } = await usePublishedSite()
 if (!site.value) throw createError({ statusCode: error.value?.statusCode || 502 })
 if (site.value.demo || String(useRuntimeConfig().public.manualPayments) !== 'true')
@@ -10,25 +12,11 @@ const t = (id: string, en: string) => (locale.value === 'en' ? en : id)
 const home = computed(() => (locale.value === 'en' ? '/en' : '/'))
 useSeoMeta({ title: () => t('Cek booking', 'Check booking'), robots: 'noindex, nofollow' })
 const form = reactive({ booking_code: '', guest_email: '' })
-const result = shallowRef<BookingResult>()
+const result = shallowRef<GuestBooking>()
 const verified = shallowRef<typeof form>()
 const pending = ref(false)
 const issue = ref('')
 const file = shallowRef<File>()
-interface BookingResult {
-  code: string
-  status: string
-  checkIn: string
-  checkOut: string
-  total: number
-  currency: string
-  expiresAt: string | null
-  proof: {
-    status: 'submitted' | 'accepted' | 'rejected'
-    reason: string | null
-    message: string | null
-  } | null
-}
 const messages = computed<Record<string, string>>(() => ({
   funds_not_received: t('Dana belum diterima.', 'The transfer has not arrived.'),
   amount_mismatch: t('Nominal transfer tidak sesuai.', 'The transfer amount does not match.'),
@@ -61,7 +49,7 @@ async function lookup() {
   issue.value = ''
   const credentials = { ...form }
   try {
-    result.value = await $fetch<BookingResult>('/api/booking-status', {
+    result.value = await $fetch<GuestBooking>('/api/booking-status', {
       method: 'POST',
       body: credentials,
       retry: 0,
@@ -99,7 +87,7 @@ async function upload() {
   pending.value = true
   issue.value = ''
   try {
-    result.value = await $fetch<BookingResult>('/api/transfer-proof', { method: 'POST', body, retry: 0 })
+    result.value = await $fetch<GuestBooking>('/api/transfer-proof', { method: 'POST', body, retry: 0 })
     file.value = undefined
   } catch (error) {
     issue.value =
@@ -169,6 +157,7 @@ async function upload() {
         </p>
         <p v-if="result.proof.message">{{ result.proof.message }}</p>
       </template>
+      <TransferDetails v-if="canUpload" :booking="result" />
       <form v-if="canUpload" class="upload" @submit.prevent="upload">
         <label>
           {{ t('Bukti transfer', 'Transfer receipt') }}

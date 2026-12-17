@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Enums\BookingStatus;
+use App\Models\BankAccount;
 use App\Models\Booking;
 use App\Models\Scopes\TenantScope;
 use App\Support\EmailText;
@@ -40,6 +41,13 @@ trait BookingMail
     private ?CarbonImmutable $deadline;
 
     /**
+     * Where the guest can still transfer to. The default keeps messages readable that were queued without it.
+     *
+     * @var array<int, array{bank: string, number: string, holder: string}>
+     */
+    private array $accounts = [];
+
+    /**
      * Copies plain values, because a queue worker has no tenant to reload the booking with.
      */
     public function __construct(Booking $booking)
@@ -56,8 +64,13 @@ trait BookingMail
         $this->guests = $booking->guests;
         $this->checkIn = $booking->check_in->toImmutable();
         $this->checkOut = $booking->check_out->toImmutable();
-        $this->total = $booking->tenant->currency_code.' '.number_format($booking->total_price, 0, ',', '.');
+        $this->total = $booking->currency_code.' '.number_format($booking->total_price, 0, ',', '.');
         $this->deadline = $booking->expires_at?->toImmutable()->setTimezone($property?->timezone ?? Booking::LOCAL_TIMEZONE);
+        $this->accounts = $booking->awaitsTransfer() ? $booking->tenant->bankAccounts->map(fn (BankAccount $account) => [
+            'bank' => EmailText::plain($account->bank_name),
+            'number' => $account->account_number,
+            'holder' => EmailText::plain($account->account_holder),
+        ])->all() : [];
     }
 
     public function via(object $notifiable): array
@@ -75,6 +88,15 @@ trait BookingMail
     private function stay(string $locale): string
     {
         return $this->checkIn->locale($locale)->isoFormat('D MMMM YYYY').' – '.$this->checkOut->locale($locale)->isoFormat('D MMMM YYYY');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function accountLines(string $locale): array
+    {
+        return array_map(fn (array $account) => "{$account['bank']} {$account['number']} "
+            .($locale === 'en' ? 'in the name of' : 'a.n.')." {$account['holder']}", $this->accounts);
     }
 
     private function deadline(string $locale): string

@@ -5,6 +5,7 @@ import { useWorkspaceContext } from '~/features/workspace/context'
 import { statusCode } from '~/shared/utils/errors'
 import { settingsApi } from '../api/settings.api'
 import type { SettingsInput, WorkspaceProfile } from '../types/settings'
+import BankAccounts from './BankAccounts.vue'
 
 const props = defineProps<{ reloadIdentity: () => Promise<void> }>()
 const context = useWorkspaceContext()
@@ -15,6 +16,7 @@ const editable = computed(
     (context.can('settings.update') && context.access.value?.property_access === 'all'),
 )
 const profile = shallowRef<WorkspaceProfile>()
+const bankAccounts = ref<InstanceType<typeof BankAccounts>>()
 const draft = reactive({ name: '', email: '', phone: '' })
 const inputs = [
   { key: 'name', label: 'Nama workspace', type: 'text', max: 255 },
@@ -102,7 +104,7 @@ async function refresh() {
     if (syncFailed.value) await syncName()
     return
   }
-  await request(false)
+  await Promise.all([request(false), bankAccounts.value?.refresh()])
 }
 onMounted(refresh)
 onBeforeUnmount(() => lifetime.abort())
@@ -168,6 +170,7 @@ defineExpose({ refresh, loading })
       </dl>
       <p>Hubungi admin platform untuk mengubah informasi ini.</p>
     </section>
+    <BankAccounts ref="bankAccounts" />
   </div>
 </template>
 

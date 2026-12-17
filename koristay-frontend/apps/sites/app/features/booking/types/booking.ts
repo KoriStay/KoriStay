@@ -6,10 +6,6 @@ export interface BookingForm {
   guest_phone: string
   guests: number
 }
-export interface BookingReceipt {
-  code: string
-  total: number
-}
 export interface StayQuote {
   total: number
   currency: string

@@ -6,6 +6,7 @@ const readRoutes = [
   'erp/staff/invitations',
   'erp/workspace',
   'erp/settings',
+  'erp/bank-accounts',
   'erp/dashboard',
   'erp/properties',
   'erp/staff',
@@ -21,6 +22,7 @@ const readRoutes = [
 const writeRoutes = [
   'erp/bookings',
   'erp/availability-blocks',
+  'erp/bank-accounts',
   'admin/tenants',
   'erp/properties',
   'erp/staff/invitations',
@@ -47,6 +49,7 @@ export default defineEventHandler(async (event) => {
   const unitWrites = String(config.public.unitWrites) === 'true'
   const removeStaff = method === 'DELETE' && /^erp\/staff\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)
   const block = /^erp\/availability-blocks\/[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(route)
+  const bankAccount = /^erp\/bank-accounts\/[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(route)
   const bookingDetail = /^erp\/bookings\/[1-9]\d*$/.test(route)
   const paymentRoute = String(config.public.manualPayments) === 'true'
   const proofFile =
@@ -75,7 +78,7 @@ export default defineEventHandler(async (event) => {
     paymentRead ||
     paymentWrite ||
     (bookingDetail && (method === 'GET' || method === 'PATCH')) ||
-    (block && (method === 'PATCH' || method === 'DELETE')) ||
+    ((block || bankAccount) && (method === 'PATCH' || method === 'DELETE')) ||
     (unitWrites &&
       ((method === 'POST' && route === 'erp/units') ||
         ((method === 'PATCH' || method === 'DELETE') && /^erp\/units\/\d+$/.test(route)))) ||
@@ -264,7 +267,8 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
   })
-  if (removeStaff || ((block || unitRate) && method === 'DELETE')) return sendNoContent(event)
+  if (removeStaff || ((block || unitRate || bankAccount) && method === 'DELETE'))
+    return sendNoContent(event)
   if (route === 'auth/login') {
     const auth = z
       .object({

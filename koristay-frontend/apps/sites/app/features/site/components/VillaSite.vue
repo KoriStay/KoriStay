@@ -3,6 +3,7 @@ import { MapPin, Users, ArrowUpRight, ArrowLeft, ChevronDown, ArrowDown } from '
 import { usePublishedSite } from '../composables/usePublishedSite'
 import { useVillaMetadata } from '../composables/useVillaMetadata'
 import { useVillaBooking } from '../../booking/composables/useVillaBooking'
+import TransferDetails from '../../booking/components/TransferDetails.vue'
 const props = defineProps<{ slug?: string }>()
 const { data, error } = await usePublishedSite()
 if (!data.value)
@@ -118,13 +119,20 @@ const { form, pending, message, receipt, quote, book, availability, availability
           )
         }}
       </p>
-      <p v-else-if="receipt" role="status" class="notice">
-        {{ t('Pemesanan menunggu konfirmasi. Simpan kode ini', 'Booking pending. Save this code') }}
-        <strong>{{ receipt.code }}</strong> · {{ price(receipt.total) }}
-        <a v-if="manualPayments" :href="bookingStatusPath">{{
-          t('Cek booking dan unggah bukti', 'Check booking and upload receipt')
-        }}</a>
-      </p>
+      <div v-else-if="receipt" class="notice receipt">
+        <p role="status">
+          {{ t('Pemesanan menunggu konfirmasi. Simpan kode ini', 'Booking pending. Save this code') }}
+          <strong>{{ receipt.code }}</strong><template v-if="!manualPayments">
+            · {{ price(receipt.total, receipt.currency) }}</template
+          >
+        </p>
+        <template v-if="manualPayments">
+          <TransferDetails :booking="receipt" />
+          <a class="send-proof" :href="bookingStatusPath">{{
+            t('Cek booking dan unggah bukti', 'Check booking and upload receipt')
+          }}</a>
+        </template>
+      </div>
       <form v-else @submit.prevent="book">
         <fieldset :disabled="pending" class="booking-fields">
           <h3>{{ t('Pesan langsung', 'Book directly') }}</h3>
@@ -341,6 +349,21 @@ form,
   display: grid;
   gap: 14px;
   border: 1px solid #e0e5de;
+}
+.receipt p {
+  margin: 0;
+}
+.receipt strong {
+  white-space: nowrap;
+}
+.send-proof {
+  justify-content: center;
+  border-radius: 36px;
+  background: #205638;
+  color: white;
+  padding: 13px 22px;
+  font-size: 14px;
+  font-weight: 500;
 }
 .booking-fields {
   display: grid;

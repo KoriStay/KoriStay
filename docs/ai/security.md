@@ -35,6 +35,7 @@ Route dikelompokkan di `routes/api.php`: `auth/*`, `admin/*` untuk super admin, 
 - Akun demo dan kata sandi umum hanya dibuat di environment `local` dan `testing`.
 - Teks bebas dari tamu atau tenant yang masuk email melewati `EmailText`. Jangan menaruh teks tamu di email untuk alamat yang belum terverifikasi.
 - Token undangan disimpan sebagai hash, sekali pakai, berlaku 72 jam. Email dikirim setelah transaksi berhasil.
+- Rekening tujuan transfer hanya diubah owner, karena menentukan ke mana uang tamu dikirim. Super admin dan staf hanya melihat. Log memuat nama bank dan empat angka terakhir.
 - Tindakan sensitif dicatat ke `activity_logs` dalam transaksi yang sama. Password, token, hash, kontak, data tamu dan isi `settings` tidak boleh masuk log.
 - Endpoint autentikasi dan undangan memakai throttle. Pertahankan saat mengubah route.
 

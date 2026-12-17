@@ -58,6 +58,12 @@ final class WorkspaceAccess
         return $this->actor->is_super_admin || $this->member?->is_owner;
     }
 
+    /** Narrower than full(): a platform administrator does not count as the owner of the business. */
+    public function owner(): bool
+    {
+        return (bool) $this->member?->is_owner;
+    }
+
     public function ensureGrantable(array $permissions): void
     {
         abort_if(! $this->full() && array_diff($permissions, $this->permissions), 403);

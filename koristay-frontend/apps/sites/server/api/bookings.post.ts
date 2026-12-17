@@ -1,3 +1,5 @@
+import { guestBooking, type PublicBooking } from '../features/booking/support'
+
 export default defineEventHandler(async (event) => {
   const site = resolveWebsite(event)
   if (
@@ -9,7 +11,7 @@ export default defineEventHandler(async (event) => {
   }
   const { unit_id, check_in, check_out, guest_name, guest_email, guest_phone, guests, locale } =
     await readBody(event)
-  return $fetch<{ data: { booking_code: string; total_price: number } }>('/public/bookings', {
+  return $fetch<{ data: PublicBooking }>('/public/bookings', {
     baseURL: useRuntimeConfig(event).apiBase,
     method: 'POST',
     retry: 0,
@@ -20,7 +22,7 @@ export default defineEventHandler(async (event) => {
     },
     body: { unit_id, check_in, check_out, guest_name, guest_email, guest_phone, guests, locale },
   })
-    .then(({ data }) => ({ code: data.booking_code, total: data.total_price }))
+    .then(({ data }) => guestBooking(data))
     .catch((error) => {
       throw createError({
         statusCode: [409, 422, 429].includes(error.statusCode) ? error.statusCode : 502,

@@ -49,6 +49,7 @@ test('rename keeps the second workspace active and sends only editable fields', 
         },
       })
     }
+    if (req.url().endsWith('/erp/bank-accounts')) return route.fulfill({ json: { data: [] } })
     if (!req.url().endsWith('/erp/settings') || slug !== 'selatan')
       return route.fulfill({ status: 403, json: {} })
     if (req.method() === 'PATCH') {
@@ -133,6 +134,7 @@ for (const role of ['selected', 'viewer', 'owner', 'admin']) {
           },
         })
       if (url.endsWith('/erp/settings')) return route.fulfill({ json: { data: initial } })
+      if (url.endsWith('/erp/bank-accounts')) return route.fulfill({ json: { data: [] } })
       return route.fulfill({ status: 403, json: {} })
     })
     if (role === 'viewer') await page.setViewportSize({ width: 375, height: 800 })
@@ -182,6 +184,7 @@ test('draft survives both refresh controls and a delayed save refreshes identity
         },
       })
     }
+    if (path === '/api/erp/bank-accounts') return route.fulfill({ json: { data: [] } })
     if (path !== '/api/erp/settings') return route.fulfill({ status: 403, json: {} })
     if (req.method() === 'PATCH') {
       await pending

@@ -51,6 +51,11 @@ class GuestProofRejected extends Notification implements ShouldBeEncrypted, Shou
             : "Silakan kirim bukti baru sebelum {$deadline}. Setelah itu booking batal otomatis.")
             ->line(($english ? 'Booking code: ' : 'Kode booking: ').$this->code)
             ->line('Total: '.$this->total)
+            // The guest may have paid already, so the accounts are a reference and not a request to pay again.
+            ->lines($this->accounts ? [
+                $english ? 'Villa accounts, in case you still need to transfer:' : 'Rekening villa, bila Anda masih perlu transfer:',
+                ...$this->accountLines($english ? 'en' : 'id'),
+            ] : [])
             ->salutation($this->villa);
 
         return $this->contact ? $mail->replyTo($this->contact, $this->villa) : $mail;
