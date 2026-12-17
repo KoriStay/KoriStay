@@ -7,6 +7,7 @@ use App\Actions\Access\ManageStaffInvitations;
 use App\Actions\Access\ManageStaffRoles;
 use App\Actions\Access\RemoveStaff;
 use App\Actions\Admin\ArchiveTenant;
+use App\Actions\Admin\ChangeTenantPlan;
 use App\Actions\Admin\ChangeTenantStatus;
 use App\Actions\Admin\CreateTenant;
 use App\Actions\Admin\ListTenants;
@@ -153,11 +154,14 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
 });
 
 Route::prefix('public')->middleware(['tenant.required'])->group(function () {
-    Route::get('/units', ListPublishedUnits::class);
-    Route::get('/units/{unit}/availability', ShowUnitAvailability::class)->whereNumber('unit');
-    Route::get('/units/{unit}/prices', ShowUnitPrices::class)->whereNumber('unit')->name('public.units.prices');
-    Route::get('/units/{unit}/quote', ShowUnitPrices::class)->whereNumber('unit')->name('public.units.quote');
-    Route::post('/bookings', CreateBooking::class)->middleware('throttle:guest-booking');
+    Route::middleware('tenant.guests')->group(function () {
+        Route::get('/units', ListPublishedUnits::class);
+        Route::get('/units/{unit}/availability', ShowUnitAvailability::class)->whereNumber('unit');
+        Route::get('/units/{unit}/prices', ShowUnitPrices::class)->whereNumber('unit')->name('public.units.prices');
+        Route::get('/units/{unit}/quote', ShowUnitPrices::class)->whereNumber('unit')->name('public.units.quote');
+        Route::post('/bookings', CreateBooking::class)->middleware('throttle:guest-booking');
+    });
+    // A guest who already booked can still check the booking and send a transfer proof after the plan has ended.
     Route::post('/bookings/lookup', LookUpBooking::class)->middleware('throttle:booking-lookup');
     Route::post('/bookings/transfer-proof', SubmitTransferProof::class)->middleware('throttle:booking-lookup');
 });
@@ -174,6 +178,7 @@ Route::prefix('admin/tenants')->middleware(['auth:sanctum', EnsureSuperAdmin::cl
     Route::prefix('{tenant}')->whereUlid('tenant')->group(function () {
         Route::get('/', ShowTenant::class)->name('show');
         Route::patch('/', UpdateTenant::class)->name('update');
+        Route::put('/plan', ChangeTenantPlan::class)->name('plan');
         Route::delete('/', ArchiveTenant::class)->name('archive');
         Route::post('/restore', ArchiveTenant::class)->name('restore');
         Route::post('/suspend', ChangeTenantStatus::class)->name('suspend');

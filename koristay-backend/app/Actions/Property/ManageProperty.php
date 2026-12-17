@@ -8,6 +8,7 @@ use App\Enums\PropertyType;
 use App\Http\Resources\PropertyResource;
 use App\Models\Property;
 use App\Support\EmailText;
+use App\Support\PlanUsage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,7 @@ class ManageProperty
             $scope = $access->visibility();
             if ($property === null) {
                 abort_unless($scope->all(), 403);
+                PlanUsage::ensureRoom($access->tenant, 'properties');
                 $model = new Property;
             } else {
                 $model = $scope->properties()->where('ulid', $property)->lockForUpdate()->firstOrFail();

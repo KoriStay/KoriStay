@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TenantPlan;
 use App\Enums\TenantStatus;
 use App\Models\Concern\HasPublicUlid;
 use Database\Factories\TenantFactory;
@@ -16,7 +17,9 @@ class Tenant extends Model
     /** @use HasFactory<TenantFactory> */
     use HasFactory, HasPublicUlid, SoftDeletes;
 
-    protected $attributes = ['timezone' => 'Asia/Makassar', 'status' => 'pending_activation'];
+    public const TRIAL_DAYS = 30;
+
+    protected $attributes = ['timezone' => 'Asia/Makassar', 'status' => 'pending_activation', 'plan' => 'starter', 'is_trial' => true];
 
     protected $fillable = [
         'name',
@@ -37,9 +40,18 @@ class Tenant extends Model
     {
         return [
             'status' => TenantStatus::class,
+            'plan' => TenantPlan::class,
+            'is_trial' => 'boolean',
+            'plan_ends_on' => 'date',
             'settings' => 'array',
             'theme_config' => 'array',
         ];
+    }
+
+    /** The plan works through its last day at the workspace. Staff keep serving existing bookings after it. */
+    public function planEnded(): bool
+    {
+        return $this->plan_ends_on !== null && $this->plan_ends_on->toDateString() < now($this->timezone)->toDateString();
     }
 
     public function memberships(): HasMany
@@ -50,6 +62,11 @@ class Tenant extends Model
     public function properties(): HasMany
     {
         return $this->hasMany(Property::class);
+    }
+
+    public function units(): HasMany
+    {
+        return $this->hasMany(Unit::class);
     }
 
     public function invitations(): HasMany

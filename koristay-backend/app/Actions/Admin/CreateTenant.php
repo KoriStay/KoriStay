@@ -3,12 +3,15 @@
 namespace App\Actions\Admin;
 
 use App\Actions\Tenancy\SeedDefaultRoles;
+use App\Enums\TenantPlan;
 use App\Http\Resources\AdminTenantResource;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -19,14 +22,19 @@ class CreateTenant
 
     public function rules(): array
     {
-        return [...TenantProfile::rules(), 'owner_email' => ['required', 'string', 'email', 'max:255']];
+        return [
+            ...TenantProfile::rules(),
+            'plan' => ['sometimes', 'required', Rule::enum(TenantPlan::class)],
+            'owner_email' => ['required', 'string', 'email', 'max:255'],
+        ];
     }
 
     public function handle(User $admin, array $profile, string $email): Tenant
     {
         return DB::transaction(function () use ($admin, $profile, $email) {
             try {
-                $tenant = Tenant::create($profile);
+                $tenant = new Tenant(Arr::except($profile, 'plan'));
+                $tenant->forceFill(Arr::only($profile, 'plan'))->save();
             } catch (UniqueConstraintViolationException) {
                 throw ValidationException::withMessages(['slug' => ['This workspace slug is already in use.']]);
             }

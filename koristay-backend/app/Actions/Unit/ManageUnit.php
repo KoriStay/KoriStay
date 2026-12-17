@@ -6,6 +6,7 @@ use App\Actions\Access\WorkspaceAccess;
 use App\Http\Resources\UnitResource;
 use App\Models\Unit;
 use App\Support\EmailText;
+use App\Support\PlanUsage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
@@ -24,7 +25,12 @@ class ManageUnit
 
         return WorkspaceAccess::change($request, $ability, function (WorkspaceAccess $access) use ($request, $unit, $delete) {
             $scope = $access->visibility();
-            $model = $unit === null ? new Unit : $scope->units()->with('property')->lockForUpdate()->findOrFail($unit);
+            if ($unit === null) {
+                PlanUsage::ensureRoom($access->tenant, 'units');
+                $model = new Unit;
+            } else {
+                $model = $scope->units()->with('property')->lockForUpdate()->findOrFail($unit);
+            }
 
             if ($delete) {
                 WorkspaceAccess::only($request, []);

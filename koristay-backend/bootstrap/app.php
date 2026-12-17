@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureTenantResolved;
+use App\Http\Middleware\EnsureTenantTakesGuests;
 use App\Http\Middleware\EnsureUserBelongsToTenant;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant.required' => EnsureTenantResolved::class,
             'tenant.member' => EnsureUserBelongsToTenant::class,
+            'tenant.guests' => EnsureTenantTakesGuests::class,
             'permission' => PermissionMiddleware::class,
         ]);
     })

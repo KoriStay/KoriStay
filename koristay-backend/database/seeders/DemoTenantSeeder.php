@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\TenantPlan;
 use App\Models\Role;
 use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
@@ -45,7 +46,7 @@ class DemoTenantSeeder extends Seeder
             'password' => Hash::make('password'),
             'email_verified_at' => now(),
         ]);
-        $this->seedMembership($canggu, $ownerCanggu);
+        $this->seedMembership($canggu, $ownerCanggu, TenantPlan::Professional);
         $this->seedStaff($canggu, 'staf@koricanggu.test', 'Putu Canggu');
 
         Unit::withoutGlobalScopes()->firstOrCreate(
@@ -75,7 +76,7 @@ class DemoTenantSeeder extends Seeder
             'password' => Hash::make('password'),
             'email_verified_at' => now(),
         ]);
-        $this->seedMembership($ubud, $ownerUbud);
+        $this->seedMembership($ubud, $ownerUbud, TenantPlan::Starter);
 
         Unit::withoutGlobalScopes()->firstOrCreate(
             ['tenant_id' => $ubud->id, 'slug' => 'valley-bamboo-suite'],
@@ -117,7 +118,7 @@ class DemoTenantSeeder extends Seeder
         setPermissionsTeamId($previous);
     }
 
-    private function seedMembership(Tenant $tenant, User $owner): void
+    private function seedMembership(Tenant $tenant, User $owner, TenantPlan $plan): void
     {
         app(RoleAndPermissionSeeder::class)->seedTenantRoles($tenant);
         $members = TenantMember::withoutGlobalScope(TenantScope::class)->where('tenant_id', $tenant->id);
@@ -130,6 +131,7 @@ class DemoTenantSeeder extends Seeder
             'is_owner' => true,
             'property_access' => 'all',
         ]);
-        $tenant->forceFill(['status' => 'active'])->save();
+        // Not a trial, so the demo villas keep working in a database that is older than a month.
+        $tenant->forceFill(['status' => 'active', 'plan' => $plan, 'is_trial' => false])->save();
     }
 }
