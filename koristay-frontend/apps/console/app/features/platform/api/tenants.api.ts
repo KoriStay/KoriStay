@@ -1,5 +1,6 @@
 import type { ConsoleApi } from '~/shared/api/client'
 import type { CollectionQuery, PaginatedResponse } from '~/shared/types/api'
+import type { PlanInput } from '~/features/plans/types/plan'
 import type { Tenant, TenantInput, TenantAction } from '../types/tenant'
 export function tenantsApi(api: ConsoleApi) {
   return {
@@ -22,6 +23,8 @@ export function tenantsApi(api: ConsoleApi) {
         body,
         signal,
       }),
+    plan: (id: string, body: PlanInput, signal?: AbortSignal) =>
+      api.request('admin/tenants/' + id + '/plan', { method: 'PUT', body: { ...body }, signal }),
     invitation: (id: string, invitation: string, resend: boolean, signal?: AbortSignal) =>
       api.request(
         'admin/tenants/' + id + '/owner-invitations/' + invitation + (resend ? '/resend' : ''),

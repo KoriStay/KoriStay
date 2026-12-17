@@ -1,3 +1,5 @@
+import type { PlanName, WorkspacePlan } from '~/features/plans/types/plan'
+
 export interface TenantOwner {
   id: string
   name: string
@@ -20,6 +22,7 @@ export interface Tenant {
   owner: TenantOwner | null
   owner_invitation: OwnerInvitation | null
   archived_at: string | null
+  plan?: WorkspacePlan
 }
 export interface TenantInput {
   name: string
@@ -29,6 +32,7 @@ export interface TenantInput {
   phone: string
   country_code: string
   owner_email?: string
+  plan?: PlanName
 }
 export type TenantAction =
   'restore' | 'suspend' | 'reactivate' | 'archive' | 'transfer-ownership' | 'owner-invitations'

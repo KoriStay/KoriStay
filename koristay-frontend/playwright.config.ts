@@ -22,6 +22,12 @@ export default defineConfig({
         NUXT_API_BASE: 'http://127.0.0.1:4110/api',
         NUXT_SITE_HOSTS: JSON.stringify({
           'villa.example': { name: 'Villa Live', tenant: 'villa-live', location: 'Bali', photo: 'pool' },
+          'closed.example': {
+            name: 'Villa Tutup',
+            tenant: 'villa-closed',
+            location: 'Bali',
+            photo: 'pool',
+          },
           'alias.example': { tenant: 'villa-live', primary: 'villa.example' },
         }),
       },

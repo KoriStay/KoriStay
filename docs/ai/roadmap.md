@@ -11,7 +11,7 @@ Urutan pengembangan disepakati pada 16 Desember 2026. Dokumen ini menjelaskan ur
 | 2B | Detail, perubahan reservasi, dan manajemen tamu | 2A | Selesai |
 | 2C | Pembayaran manual dan verifikasi transfer | 2B | Selesai |
 | 2D | Harga musiman dan rate management | 2B | Selesai |
-| 2E | Paket tenant dan pembatasan fitur | 1 | Direncanakan |
+| 2E | Paket tenant dan pembatasan fitur | 1 | Selesai |
 | 2F | Pembayaran online tamu | 2C, pilihan payment gateway | Direncanakan |
 | 3A | Website Management | 2E | Direncanakan |
 | 3B | Visual Website Editor | 3A | Direncanakan |
@@ -59,7 +59,7 @@ Harga akhir pekan, musim dan tanggal khusus, serta minimal menginap. Harga tiap 
 
 ### 2E. Paket tenant dan pembatasan fitur
 
-Penanda paket per tenant dengan batas properti, unit, staf dan fitur. Penagihan otomatis menyusul di Phase 6.
+Penanda paket per tenant dengan batas properti, unit, dan staf, serta coba gratis 30 hari. Batas fitur editor mengikuti 3A dan 3B, karena editornya belum ada. Penagihan otomatis menyusul di Phase 6.
 
 **Selesai bila** batas ditegakkan Laravel, bukan hanya disembunyikan di console, dan penurunan paket tidak menghapus data.
 

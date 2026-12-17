@@ -1,3 +1,5 @@
+import type { WorkspacePlan } from '~/features/plans/types/plan'
+
 export interface WorkspaceAccess {
   id: string
   name: string
@@ -11,6 +13,7 @@ export interface WorkspaceAccess {
   is_super_admin: boolean
   property_access: 'all' | 'selected'
   property_ids: string[] | null
+  plan?: WorkspacePlan
 }
 
 export interface WorkspaceSection {

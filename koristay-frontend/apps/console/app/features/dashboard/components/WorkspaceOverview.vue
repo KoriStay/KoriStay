@@ -14,6 +14,7 @@ import {
 } from '@lucide/vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import type { WorkspaceSection } from '~/features/workspace/types/workspace'
+import { usePlan } from '~/features/plans/composables/usePlan'
 import { useDashboard } from '../composables/useDashboard'
 import { statusLabels } from '~/shared/utils/format'
 import DailyOperations from './DailyOperations.vue'
@@ -24,6 +25,7 @@ const context = useWorkspaceContext()
 const workspace = context.workspace
 const access = context.access
 const can = context.can
+const { plan, obstacle } = usePlan()
 const choices = computed(() => props.choices)
 const { dashboard, overview, loading, problems, metrics, boards, total, refresh } = useDashboard(choices)
 const metricIcons: Record<string, typeof House> = {
@@ -49,7 +51,9 @@ defineExpose({ refresh, loading })
         ><Plus :size="16" />Buat tenant</UButton
       >
       <UButton
-        v-else-if="can('properties.create') && access?.property_access === 'all'"
+        v-else-if="
+          can('properties.create') && access?.property_access === 'all' && !obstacle('properties')
+        "
         class="primary"
         @click="emit('create', 'properties')"
         ><Plus :size="16" />Tambah properti</UButton
@@ -58,7 +62,10 @@ defineExpose({ refresh, loading })
   </section>
   <div v-if="workspace && can('bookings.view')" class="quick">
     <button @click="emit('go', 'calendar')"><CalendarDays :size="17" /> Kalender reservasi</button>
-    <button v-if="can('bookings.create') && can('units.view')" @click="emit('create', 'bookings')">
+    <button
+      v-if="can('bookings.create') && can('units.view') && !plan?.ended"
+      @click="emit('create', 'bookings')"
+    >
       <Plus :size="17" /> Tambah reservasi
     </button>
   </div>

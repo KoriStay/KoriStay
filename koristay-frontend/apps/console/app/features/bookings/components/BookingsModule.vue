@@ -5,6 +5,7 @@ import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import BookingDetailsDialog from './BookingDetailsDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
+import PlanButton from '~/features/plans/components/PlanButton.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { useCollection } from '~/shared/composables/useCollection'
 import { useResourceDialog } from '~/shared/composables/useResourceDialog'
@@ -158,8 +159,11 @@ function save() {
   >
     <template #actions
       ><UButton v-if="guest" variant="outline" @click="clearGuest">Semua reservasi</UButton>
-      <UButton v-if="context.can('bookings.create') && context.can('units.view')" @click="edit()"
-        >Tambah reservasi</UButton
+      <PlanButton
+        v-if="context.can('bookings.create') && context.can('units.view')"
+        resource="bookings"
+        @click="edit()"
+        >Tambah reservasi</PlanButton
       ></template
     >
     <template #default="{ row }"

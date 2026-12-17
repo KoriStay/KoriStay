@@ -15,6 +15,7 @@ const eventLabels: Record<string, string> = {
   'bank_account.created': 'Rekening transfer ditambahkan',
   'bank_account.updated': 'Rekening transfer diubah',
   'bank_account.deleted': 'Rekening transfer dihapus',
+  'tenant.plan_changed': 'Paket workspace diubah',
 }
 
 export function activityLabel(event: string) {

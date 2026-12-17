@@ -9,12 +9,14 @@ import UnitSchedule from './UnitSchedule.vue'
 import { useCalendarFilters } from '../composables/useCalendarFilters'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
+import { usePlan } from '~/features/plans/composables/usePlan'
 import { day, formatDate } from '~/shared/utils/format'
 import { useBookingCalendar } from '../composables/useBookingCalendar'
 import { monthStart } from '../utils/calendar'
 
 defineEmits<{ create: [preset: BookingPreset]; list: [] }>()
 const { can } = useWorkspaceContext()
+const { plan } = usePlan()
 const { propertyId, unitId, properties, choices, visibleUnits, pending, error, reload } =
   useCalendarFilters()
 const { timezone, today, selected, days, agenda, loading, failed, more, refresh, goToday } =
@@ -186,7 +188,7 @@ defineExpose({
         </p>
         <button
           v-else-if="selected >= today && can('bookings.create') && can('units.view')"
-          :disabled="loading || pending || failed || more"
+          :disabled="loading || pending || failed || more || plan?.ended"
           class="create"
           @click="$emit('create', { date: selected, unitId, propertyId })"
         >

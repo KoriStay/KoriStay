@@ -71,7 +71,7 @@ Lihat [audit marketing](../marketing-audit.md) untuk hasil pengujian dan hal yan
 
 - Data pratinjau di landing page adalah ilustrasi lokal.
 - Profil domain situs villa dikonfigurasi manual lewat `NUXT_SITE_HOSTS`. Belum ada endpoint Laravel untuk memetakan host ke situs terbitan.
-- Harga paket di beranda dan halaman Harga adalah usulan awal. Belum ada penagihan atau penegakan kuota.
+- Harga paket di beranda dan halaman Harga masih berlabel pratinjau. Laravel sudah menegakkan kuota dan masa berlakunya, tetapi pembayaran langganan dicatat super admin secara manual.
 - Ikon kontak di footer belum bertautan. Logo metode pembayaran hanya tampilan.
 - Sesi console disimpan terenkripsi di disk server Nitro (`NUXT_SESSION_DIR`). Beberapa replika memerlukan penyimpanan bersama.
 

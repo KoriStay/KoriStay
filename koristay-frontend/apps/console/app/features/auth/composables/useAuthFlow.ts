@@ -168,9 +168,11 @@ export function useAuthFlow() {
           ? 'Terlalu banyak percobaan. Coba lagi sebentar.'
           : status === 502
             ? 'Layanan Laravel belum terhubung.'
-            : action === 'login'
-              ? 'Periksa email dan kata sandi Anda.'
-              : 'Permintaan gagal. Periksa kembali data dan kode Anda.'
+            : status === 402
+              ? 'Tim workspace ini sudah penuh atau paketnya berakhir. Hubungi pengundang Anda.'
+              : action === 'login'
+                ? 'Periksa email dan kata sandi Anda.'
+                : 'Permintaan gagal. Periksa kembali data dan kode Anda.'
     } finally {
       busy.value = false
     }

@@ -36,5 +36,7 @@ export interface PublishedSite {
   origin: string
   demo: boolean
   template: VillaTemplate
+  // Laravel refuses guests while a workspace is inactive or its plan has ended.
+  closed?: boolean
   units: SiteUnit[]
 }
