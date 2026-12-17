@@ -260,3 +260,33 @@ for (const width of [320, 390, 803, 1440]) {
     await expect(page).toHaveURL(/\/en\/pricing\/?$/)
   })
 }
+
+for (const width of [390, 1440]) {
+  test('marketing keeps the same navigation across pages at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(host + '/harga/', { waitUntil: 'networkidle' })
+    const header = page.locator('.marketing > header')
+    const original = await header.elementHandle()
+    const documents: string[] = []
+    page.on('request', (request) => {
+      if (request.resourceType() === 'document') documents.push(request.url())
+    })
+    for (const [label, path] of [
+      ['FAQ', '/faq'],
+      ['Fitur', '/fitur'],
+      ['Beranda', '/'],
+    ] as const) {
+      if (width === 390) await header.getByRole('button', { name: 'Menu' }).click()
+      await header.locator('nav').getByRole('link', { name: label, exact: true }).click()
+      await expect.poll(() => new URL(page.url()).pathname).toBe(path)
+      await expect(header.locator('nav [aria-current]')).toHaveText(label)
+      await expect(page.locator('main h1')).toBeVisible()
+      expect(documents).toEqual([])
+      expect(await original?.evaluate((element) => element.isConnected)).toBe(true)
+    }
+    await header.getByRole('link', { name: 'English' }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(header.locator('nav [aria-current]')).toHaveText('Home')
+    expect(documents).toEqual([])
+  })
+}

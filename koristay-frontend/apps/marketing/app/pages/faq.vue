@@ -105,7 +105,7 @@ function clearSearch() {
         <section v-for="group in results" :id="group.id" :key="group.id">
           <h2>{{ group.title }}</h2>
           <FaqList :questions="group.items" />
-          <a class="more" :href="group.href">{{ group.link }} <ArrowRight :size="17" /></a>
+          <NuxtLink class="more" :to="group.href">{{ group.link }} <ArrowRight :size="17" /></NuxtLink>
         </section>
       </div>
     </div>

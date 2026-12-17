@@ -2,6 +2,7 @@
 import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import BookingPayments from '~/features/payments/components/BookingPayments.vue'
+import StayPrice from '~/features/units/components/StayPrice.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { unitsApi } from '~/features/units/api/units.api'
@@ -188,7 +189,15 @@ defineExpose({ open })
         </div>
         <div>
           <dt>Total reservasi</dt>
-          <dd>{{ money.format(booking.total_price) }}</dd>
+          <dd v-if="booking.nightly_rates?.length">
+            <StayPrice
+              :nights="booking.nightly_rates"
+              :total="booking.total_price"
+              :currency="booking.currency_code"
+              label=""
+            />
+          </dd>
+          <dd v-else>{{ money.format(booking.total_price) }}</dd>
         </div>
         <div>
           <dt>Sumber</dt>
@@ -251,7 +260,8 @@ defineExpose({ open })
           >Check-out<input v-model="form.check_out" type="date" :min="minCheckout" required
         /></label>
         <p class="col-span-full">
-          Perubahan unit atau tanggal akan menghitung ulang harga sesuai tarif unit saat ini.
+          Malam yang tetap di unit yang sama mempertahankan harganya. Malam baru memakai tarif saat ini,
+          dan pindah unit menghitung ulang semua malam.
         </p>
       </template>
       <label class="col-span-full">

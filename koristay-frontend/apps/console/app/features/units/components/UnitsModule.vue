@@ -10,6 +10,7 @@ import type { CollectionFilter } from '~/shared/types/api'
 
 import { DoorOpen } from '@lucide/vue'
 import { unitsApi } from '../api/units.api'
+import UnitRatesDialog from './UnitRatesDialog.vue'
 import { propertiesApi } from '~/features/properties/api/properties.api'
 import type { Property } from '~/features/properties/types/property'
 import type { Unit, UnitInput } from '../types/unit'
@@ -48,6 +49,7 @@ const filters: CollectionFilter[] = [
 defineExpose({ refresh: reload, loading, create: () => edit() })
 
 const options = ref<Property[]>([])
+const rates = ref<InstanceType<typeof UnitRatesDialog>>()
 const unitWrites = String(useRuntimeConfig().public.unitWrites) === 'true'
 const draft = computed(() => mode.value === 'form' && !unitWrites)
 const form = reactive({
@@ -57,6 +59,8 @@ const form = reactive({
   property_id: '',
   max_guests: 1,
   base_price: 0,
+  weekend_price: '' as number | '',
+  min_nights: 1,
   is_published: '0',
   amenities: '',
 })
@@ -68,6 +72,8 @@ async function edit(row?: Unit) {
     property_id: '',
     max_guests: row?.max_guests || 1,
     base_price: row?.base_price ?? 0,
+    weekend_price: row?.weekend_price ?? '',
+    min_nights: row?.min_nights ?? 1,
     is_published: row?.is_published ? '1' : '0',
     amenities: row?.amenities?.join(', ') || '',
   })
@@ -94,6 +100,8 @@ function save() {
       slug: form.slug,
       description: form.description,
       base_price: Number(form.base_price),
+      weekend_price: form.weekend_price === '' ? null : Number(form.weekend_price),
+      min_nights: Number(form.min_nights),
       max_guests: Number(form.max_guests),
       is_published: form.is_published === '1',
       amenities: form.amenities
@@ -140,6 +148,10 @@ function save() {
         <b>{{ money.format(row.base_price) }}</b> / malam<small
           >{{ row.max_guests }} tamu ·
           {{ row.property_id ? 'Terhubung ke properti' : 'Tanpa properti' }}</small
+        ><small
+          ><template v-if="row.weekend_price !== null"
+            >Akhir pekan {{ money.format(row.weekend_price) }} · </template
+          >Minimal {{ row.min_nights }} malam</small
         >
         <details v-if="row.description || row.amenities?.length">
           <summary>Informasi unit</summary>
@@ -154,6 +166,7 @@ function save() {
           variant="ghost"
           @click="begin('remove', 'Hapus unit', row)"
           >Hapus</UButton
+        ><UButton variant="outline" @click="rates?.open(row)">Atur harga</UButton
         ><UButton v-if="context.can('units.update')" variant="outline" @click="edit(row)">Ubah</UButton
         ><UButton v-if="context.full() && !row.property_id" variant="outline" @click="assign(row)"
           >Kaitkan properti</UButton
@@ -161,6 +174,7 @@ function save() {
       </footer></template
     >
   </ModuleFrame>
+  <UnitRatesDialog ref="rates" :writable="unitWrites && context.can('units.update')" />
   <ResourceDialog
     ref="dialog"
     :title="title"
@@ -219,6 +233,23 @@ function save() {
           required
           type="number"
           min="0"
+      /></label>
+      <label
+        >Tarif akhir pekan (Rp, opsional)<input
+          v-model="form.weekend_price"
+          name="weekend_price"
+          max="999999999999"
+          type="number"
+          min="0"
+      /></label>
+      <label
+        >Minimal menginap (malam)<input
+          v-model="form.min_nights"
+          name="min_nights"
+          max="365"
+          required
+          type="number"
+          min="1"
       /></label>
       <label
         >Publikasi<SelectField

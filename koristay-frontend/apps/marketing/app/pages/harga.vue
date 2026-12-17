@@ -93,10 +93,12 @@ const rows = [
         </p>
       </div>
       <div class="actions">
-        <a :href="featurePath(lang)"
+        <NuxtLink :to="featurePath(lang)"
           >{{ en ? 'Explore features' : 'Jelajahi fitur' }}<ArrowRight :size="17"
-        /></a>
-        <a :href="guidePaths[lang]">{{ en ? 'How it works' : 'Cara kerja' }}<ArrowRight :size="17" /></a>
+        /></NuxtLink>
+        <NuxtLink :to="guidePaths[lang]"
+          >{{ en ? 'How it works' : 'Cara kerja' }}<ArrowRight :size="17"
+        /></NuxtLink>
       </div>
     </section>
   </div>

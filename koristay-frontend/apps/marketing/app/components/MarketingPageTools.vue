@@ -61,7 +61,7 @@ useSchemaOrg([
     <nav aria-label="Breadcrumb">
       <template v-for="(crumb, index) in crumbs" :key="crumb.item">
         <ChevronRight v-if="index" :size="14" aria-hidden="true" />
-        <a v-if="index < crumbs.length - 1" :href="crumb.item">{{ crumb.name }}</a>
+        <NuxtLink v-if="index < crumbs.length - 1" :to="crumb.item">{{ crumb.name }}</NuxtLink>
         <span v-else aria-current="page">{{ crumb.name }}</span>
       </template>
     </nav>

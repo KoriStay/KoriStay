@@ -15,13 +15,13 @@ const manualPayments = String(useRuntimeConfig().public.manualPayments) === 'tru
 const bookingStatusPath = computed(() => (en.value ? '/en' : '') + '/cek-booking')
 const guests = ref(1)
 const matches = computed(() => site.units.filter((unit) => unit.capacity >= guests.value))
-const price = (value: number) =>
+const price = (value: number, currency = 'IDR') =>
   new Intl.NumberFormat('id-ID', {
     style: 'currency',
-    currency: 'IDR',
+    currency,
     maximumFractionDigits: 0,
   }).format(value)
-const { form, pending, message, receipt, book, availability, availabilityMessage, retryDates } =
+const { form, pending, message, receipt, quote, book, availability, availabilityMessage, retryDates } =
   useVillaBooking(site, unit, t)
 </script>
 
@@ -54,7 +54,7 @@ const { form, pending, message, receipt, book, availability, availabilityMessage
             )
           }}
         </p>
-        <p v-else>{{ price(unit.price) }} / {{ t('malam', 'night') }}</p>
+        <p v-else>{{ t('Mulai', 'From') }} {{ price(unit.price) }} / {{ t('malam', 'night') }}</p>
       </div>
     </section>
     <section v-if="!unit" id="units" class="body">
@@ -104,6 +104,9 @@ const { form, pending, message, receipt, book, availability, availabilityMessage
         <a :href="home + '#units'"><ArrowLeft :size="17" />{{ t('Semua villa', 'All stays') }}</a>
         <h2>{{ name }}</h2>
         <p>{{ t('Kapasitas hingga', 'Up to') }} {{ unit.capacity }} {{ t('tamu', 'guests') }}</p>
+        <p v-if="unit.minNights > 1">
+          {{ t('Minimal menginap', 'Minimum stay') }} {{ unit.minNights }} {{ t('malam', 'nights') }}
+        </p>
         <p v-if="unit.description" lang="id">{{ unit.description }}</p>
         <p>{{ unit.amenities.map((x: string) => x.replaceAll('_', ' ')).join(' · ') }}</p>
       </div>
@@ -153,6 +156,10 @@ const { form, pending, message, receipt, book, availability, availabilityMessage
             />
           </label>
           <p v-if="availabilityMessage" class="notice" role="status">{{ availabilityMessage }}</p>
+          <p v-if="quote && availability !== 'blocked'" class="notice total">
+            {{ t('Total', 'Total') }} <strong>{{ price(quote.total, quote.currency) }}</strong> ·
+            {{ quote.nights }} {{ t('malam', quote.nights === 1 ? 'night' : 'nights') }}
+          </p>
           <button v-if="availability === 'error'" type="button" @click="retryDates">
             {{ t('Periksa ulang tanggal', 'Check dates again') }}
           </button>

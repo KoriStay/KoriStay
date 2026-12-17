@@ -16,9 +16,9 @@ const questions = computed(() =>
     <div>
       <div class="ks-eyebrow">FAQ</div>
       <h2 id="faq-title" class="ks-title">{{ t('Pertanyaan umum.', 'Common questions.') }}</h2>
-      <a :href="faqPaths[lang]"
+      <NuxtLink :to="faqPaths[lang]"
         >{{ t('Lihat semua FAQ', 'Browse all FAQs') }} <ArrowRight :size="17"
-      /></a>
+      /></NuxtLink>
     </div>
     <FaqList :questions="questions" />
   </section>

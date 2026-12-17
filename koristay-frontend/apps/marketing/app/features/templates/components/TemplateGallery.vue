@@ -45,9 +45,9 @@ const demoUrl = computed(() => templateDemo(villaUrl, selected.value, lang.value
         <span><MapPin :size="15" />{{ profile.location }}</span>
       </div>
       <div class="actions">
-        <a class="catalog" :href="templatePaths[lang] + '#' + selected"
+        <NuxtLink class="catalog" :to="templatePaths[lang] + '#' + selected"
           >{{ t('Semua template', 'All templates') }} <ArrowRight :size="17"
-        /></a>
+        /></NuxtLink>
         <a :href="demoUrl" target="_blank" rel="noopener"
           >{{ t('Buka demo', 'Open demo') }} <ArrowUpRight :size="17"
         /></a>

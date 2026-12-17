@@ -38,6 +38,14 @@ function updateNavigation() {
   })
   activeSection.value = atBottom ? 'faq' : (currentSection?.id ?? '')
 }
+watch(
+  () => route.path,
+  () => {
+    menu.value = false
+    if (props.home) updateNavigation()
+  },
+  { flush: 'post' },
+)
 onMounted(() => {
   ready.value = true
   updateNavigation()
@@ -52,8 +60,8 @@ onUnmounted(() => {
 
 <template>
   <header :class="{ scrolled: !home || scrolled }" @keydown.esc="closeMenu" @focusout="dismissMenu">
-    <a
-      :href="home ? '#beranda' : en ? '/en' : '/'"
+    <NuxtLink
+      :to="home ? '#beranda' : en ? '/en' : '/'"
       class="mark"
       :aria-label="en ? 'KoriStay home' : 'Beranda KoriStay'"
       @click="menu = false"
@@ -77,21 +85,22 @@ onUnmounted(() => {
       :class="{ open: menu }"
       :aria-label="en ? 'Main navigation' : 'Navigasi utama'"
     >
-      <a
+      <NuxtLink
         v-for="link in links"
         :key="link.id"
-        :href="link.href"
+        :to="link.href"
         :aria-current="
           home
             ? activeSection === link.id
               ? 'location'
               : undefined
-            : route.path === link.href || (link.id !== 'beranda' && route.path.startsWith(link.href + '/'))
+            : route.path === link.href ||
+                (link.id !== 'beranda' && route.path.startsWith(link.href + '/'))
               ? 'page'
               : undefined
         "
         @click="menu = false"
-        >{{ link.label }}</a
+        >{{ link.label }}</NuxtLink
       >
     </nav>
     <div class="header-actions">

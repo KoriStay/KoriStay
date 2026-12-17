@@ -13,6 +13,8 @@ import type { CollectionFilter } from '~/shared/types/api'
 import { ArrowRight } from '@lucide/vue'
 import { bookingsApi } from '../api/bookings.api'
 import { unitsApi } from '~/features/units/api/units.api'
+import StayPrice from '~/features/units/components/StayPrice.vue'
+import { useStayQuote } from '~/features/units/composables/useStayQuote'
 import type { Unit } from '~/features/units/types/unit'
 import type { Booking, BookingInput, BookingTransition, BookingPreset } from '../types/booking'
 import { collectPages } from '~/shared/api/client'
@@ -87,6 +89,16 @@ const capacity = computed(
 )
 const firstCheckout = computed(() =>
   form.check_in ? new Date(Date.parse(form.check_in) + 86400000).toISOString().slice(0, 10) : undefined,
+)
+const { quote, state: quoteState } = useStayQuote(
+  context.api,
+  () => ({
+    unitId: Number(form.unit_id) || undefined,
+    checkIn: form.check_in,
+    checkOut: form.check_out,
+    enabled: mode.value === 'form' && context.can('units.view'),
+  }),
+  context.expired,
 )
 function edit(preset?: BookingPreset) {
   Object.assign(form, {
@@ -276,6 +288,20 @@ function save() {
         Catatan internal (opsional)
         <textarea v-model="form.internal_note" maxlength="2000" rows="3" />
       </label>
+      <p v-if="quoteState === 'loading'" role="status">Menghitung harga…</p>
+      <div v-else-if="quote" class="col-span-full grid gap-1">
+        <StayPrice
+          :nights="quote.nights"
+          :total="quote.total_price"
+          :currency="quote.currency_code"
+          label="Perkiraan total"
+        />
+        <p v-if="!quote.meets_min_nights">
+          Tamu website wajib menginap minimal {{ quote.min_nights }} malam untuk tanggal kedatangan ini.
+          Staf tetap dapat mencatat reservasi ini.
+        </p>
+      </div>
+      <p v-else-if="quoteState === 'error'">Harga belum dapat dihitung.</p>
       <p>Ketersediaan dan total harga diperiksa saat reservasi dibuat.</p>
     </template>
   </ResourceDialog>

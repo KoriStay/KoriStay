@@ -1,4 +1,5 @@
 import type { PaymentSummary, TransferProof } from '~/features/payments/types/payment'
+import type { StayNight } from '~/features/units/types/unit'
 
 export type BookingStatus = 'pending' | 'confirmed' | 'checked_in' | 'completed' | 'cancelled'
 export type BookingLocale = 'id' | 'en'
@@ -19,6 +20,8 @@ export interface Booking {
   guest_phone: string | null
   locale: BookingLocale
   total_price: number
+  currency_code?: string
+  nightly_rates?: StayNight[] | null
   internal_note: string | null
   expires_at: string | null
   payment?: PaymentSummary

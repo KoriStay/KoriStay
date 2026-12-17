@@ -100,16 +100,16 @@ const steps = [
           </h2>
           <p>{{ step.text }}</p>
           <p>{{ step.tip }}</p>
-          <a
+          <NuxtLink
             v-if="step.feature"
-            :href="
+            :to="
               featurePath(
                 lang,
                 features.find((f) => f.key === step.feature),
               )
             "
             >{{ step.link }} <ArrowRight :size="17"
-          /></a>
+          /></NuxtLink>
         </section>
         <div class="start">
           <h2>{{ en ? 'Already invited?' : 'Sudah dapat undangan?' }}</h2>

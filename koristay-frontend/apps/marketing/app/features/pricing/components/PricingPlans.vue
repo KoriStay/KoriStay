@@ -75,9 +75,9 @@ const annual = ref(false)
         }}</small>
       </div>
       <div class="actions">
-        <a :href="detail ? '#comparison' : pricingPaths.id"
+        <NuxtLink :to="detail ? '#comparison' : pricingPaths.id"
           >{{ en ? 'Compare plans' : 'Bandingkan paket' }} <ArrowUpRight :size="17"
-        /></a>
+        /></NuxtLink>
         <a v-if="!detail" href="#template">Lihat template <ArrowUpRight :size="17" /></a>
       </div>
     </div>

@@ -10,3 +10,10 @@ export interface BookingReceipt {
   code: string
   total: number
 }
+export interface StayQuote {
+  total: number
+  currency: string
+  nights: number
+  minNights: number
+  allowed: boolean
+}
