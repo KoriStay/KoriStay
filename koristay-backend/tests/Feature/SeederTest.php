@@ -25,14 +25,14 @@ function seededCounts(): array
 it('seeds the demo data', function () {
     $this->seed();
 
-    expect(seededCounts())->toBe(['permissions' => 28, 'roles' => 4, 'tenants' => 2, 'users' => 5]);
+    expect(seededCounts())->toBe(['permissions' => 29, 'roles' => 4, 'tenants' => 2, 'users' => 5]);
 });
 
 it('can run the seeders again without errors or duplicates', function () {
     $this->seed();
     $this->seed();
 
-    expect(seededCounts())->toBe(['permissions' => 28, 'roles' => 4, 'tenants' => 2, 'users' => 5]);
+    expect(seededCounts())->toBe(['permissions' => 29, 'roles' => 4, 'tenants' => 2, 'users' => 5]);
 });
 
 it('seeds a super admin who can open the platform administration', function () {
@@ -49,5 +49,5 @@ it('keeps accounts with a known password off every server', function (string $en
     $this->app->detectEnvironment(fn () => $environment);
     $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
 
-    expect(User::count())->toBe(0)->and(Tenant::count())->toBe(0)->and(Permission::count())->toBe(28);
+    expect(User::count())->toBe(0)->and(Tenant::count())->toBe(0)->and(Permission::count())->toBe(29);
 })->with(['production', 'staging', 'demo']);

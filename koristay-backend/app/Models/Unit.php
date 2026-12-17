@@ -43,4 +43,9 @@ class Unit extends Model
     {
         return $this->hasMany(Booking::class);
     }
+
+    public function occupancies(): HasMany
+    {
+        return $this->hasMany(UnitOccupancy::class);
+    }
 }

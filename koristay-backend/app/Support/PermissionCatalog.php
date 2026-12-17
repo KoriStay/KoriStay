@@ -20,6 +20,7 @@ final class PermissionCatalog
         'bookings.update',
         'bookings.cancel',
         'bookings.check-in',
+        'availability.manage',
 
         // Payments
         'payments.view',

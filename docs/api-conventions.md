@@ -276,6 +276,81 @@ Daftar unit, staf, undangan dan role menerima `search` (1–100 karakter, tidak 
 
 Gunakan Eloquent API Resource dengan field eksplisit dan pembungkus `data`. Untuk daftar, terapkan scope sebelum pagination. Sertakan `links` dan `meta`. Default 20 hasil per halaman, `per_page` 1–100, urutan stabil berdasarkan ID internal.
 
+
+### Ketersediaan dan blok tanggal
+
+Booking yang masih menahan tanggal (`pending`, `confirmed`, `checked_in`), blok manual dan nantinya kalender luar disimpan sebagai rentang di satu tabel, `unit_occupancies`. PostgreSQL menolak dua rentang yang bertabrakan pada unit yang sama, dari jalur mana pun. Rentang booking dibuat, digeser dan dilepas otomatis mengikuti status booking. Tanggal akhir tidak ikut terisi, sama seperti `check_out`, jadi rentang lain boleh mulai pada hari itu.
+
+| Method | Path relatif terhadap prefix API | Izin staf |
+|---|---|---|
+| GET | `/erp/availability-blocks` | bookings.view |
+| POST | `/erp/availability-blocks` | availability.manage |
+| PATCH | `/erp/availability-blocks/{ulid}` | availability.manage |
+| DELETE | `/erp/availability-blocks/{ulid}` | availability.manage |
+| GET | `/public/units/{unit}/availability` | Tanpa login, `X-Tenant` wajib |
+
+`availability.manage` adalah izin baru. Owner dan super admin memilikinya. Role bawaan belum memuatnya.
+
+```json
+{
+  "unit_id": 12,
+  "start_date": "2026-12-10",
+  "end_date": "2026-12-13",
+  "reason": "maintenance",
+  "note": "Ganti pompa kolam"
+}
+```
+
+Contoh di atas menutup malam 10, 11 dan 12 Desember. `end_date` adalah hari pertama unit tersedia lagi. `reason` bernilai `maintenance`, `owner_use` atau `other`. `note` opsional, maksimal 500 karakter. Satu blok paling lama 366 malam. `PATCH` menerima `start_date`, `end_date`, `reason` dan `note`. Unit blok tidak dapat diganti. Hapus blok lalu buat yang baru.
+
+```json
+{
+  "data": {
+    "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABG",
+    "kind": "block",
+    "unit_id": 12,
+    "unit_name": "Kamar Taman",
+    "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+    "start_date": "2026-12-10",
+    "end_date": "2026-12-13",
+    "reason": "maintenance",
+    "note": "Ganti pompa kolam",
+    "created_at": "2026-12-01T03:00:00.000000Z",
+    "updated_at": "2026-12-01T03:00:00.000000Z"
+  }
+}
+```
+
+`kind` bernilai `block` untuk blok manual dan `external` untuk rentang dari kalender luar, yang hanya dapat dibaca. Daftar menerima `filter[unit_id]`, `filter[property_id]`, `filter[from]` dan `filter[to]`. Kedua batas tanggal termasuk, jadi untuk kalender kirim tanggal pertama dan terakhir yang ditampilkan. Hasil mengikuti cakupan properti pengguna dan diurutkan menurut tanggal mulai.
+
+| Keadaan | Respons |
+|---|---|
+| Tanggal bertabrakan dengan booking atau blok lain | `409`, `errors.start_date` |
+| Booking pada malam yang diblok, dari website maupun ERP | `409`, `errors.check_in` |
+| Unit di luar cakupan atau milik tenant lain | `422` pada `unit_id` |
+| Blok di luar cakupan, milik tenant lain, atau bukan blok manual | `404` |
+| Tanggal akhir tidak setelah tanggal mulai, atau lebih dari 366 malam | `422` pada `end_date` |
+
+Booking yang dibatalkan, selesai atau kedaluwarsa langsung membuka tanggalnya. Log aktivitas mencatat `block.created`, `block.updated` dan `block.deleted` dengan tanggal dan alasan, tanpa isi catatan.
+
+`GET /api/public/units/{unit}/availability?from=2026-12-01&to=2026-12-31` dipakai website villa sebelum tamu memesan. Kedua parameter wajib dan rentangnya paling panjang 400 hari. Unit yang tidak tayang menghasilkan `404`.
+
+```json
+{
+  "data": {
+    "unit_id": 12,
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "unavailable": [
+      {"start_date": "2026-12-10", "end_date": "2026-12-13"},
+      {"start_date": "2026-12-20", "end_date": "2026-12-22"}
+    ]
+  }
+}
+```
+
+Respons hanya memuat rentang, tanpa penyebab, tamu maupun catatan. Booking `pending` ikut tercantum sampai dikonfirmasi atau kedaluwarsa.
+
 ## Respons yang diharapkan
 
 | HTTP | Penggunaan |

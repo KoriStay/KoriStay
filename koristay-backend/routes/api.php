@@ -25,6 +25,8 @@ use App\Actions\Auth\RegisterViaInvitation;
 use App\Actions\Auth\ResendVerification;
 use App\Actions\Auth\ResetUserPassword;
 use App\Actions\Auth\VerifyUserEmail;
+use App\Actions\Availability\ManageAvailabilityBlocks;
+use App\Actions\Availability\ShowUnitAvailability;
 use App\Actions\Booking\CancelBooking;
 use App\Actions\Booking\CheckInBooking;
 use App\Actions\Booking\CompleteBooking;
@@ -102,6 +104,10 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::post('/units', ManageUnit::class)->middleware('permission:units.create');
     Route::patch('/units/{unit}', ManageUnit::class)->whereNumber('unit')->middleware('permission:units.update');
     Route::delete('/units/{unit}', ManageUnit::class)->whereNumber('unit')->middleware('permission:units.delete');
+    Route::get('/availability-blocks', ManageAvailabilityBlocks::class)->middleware('permission:bookings.view');
+    Route::post('/availability-blocks', ManageAvailabilityBlocks::class)->middleware('permission:availability.manage');
+    Route::patch('/availability-blocks/{block}', ManageAvailabilityBlocks::class)->whereUlid('block')->middleware('permission:availability.manage');
+    Route::delete('/availability-blocks/{block}', ManageAvailabilityBlocks::class)->whereUlid('block')->middleware('permission:availability.manage');
     Route::get('/bookings', ListBookings::class)->middleware('permission:bookings.view');
     Route::post('/bookings', CreateErpBooking::class)->middleware('permission:bookings.create');
 
@@ -116,6 +122,7 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
 
 Route::prefix('public')->middleware(['tenant.required'])->group(function () {
     Route::get('/units', ListPublishedUnits::class);
+    Route::get('/units/{unit}/availability', ShowUnitAvailability::class)->whereNumber('unit');
     Route::post('/bookings', CreateBooking::class)->middleware('throttle:guest-booking');
     Route::post('/bookings/lookup', LookUpBooking::class)->middleware('throttle:booking-lookup');
 });

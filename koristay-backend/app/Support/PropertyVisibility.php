@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\Property;
 use App\Models\TenantMember;
 use App\Models\Unit;
+use App\Models\UnitOccupancy;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -64,6 +65,16 @@ final class PropertyVisibility
         if ($this->restricted) {
             // Tenant-wide and multi-location changes cannot be safely shown in a single location.
             $query->whereIn('property_id', $this->properties()->select('id'));
+        }
+
+        return $query;
+    }
+
+    public function occupancies(): Builder
+    {
+        $query = UnitOccupancy::query();
+        if ($this->restricted) {
+            $query->whereIn('unit_id', $this->units()->select('id'));
         }
 
         return $query;
