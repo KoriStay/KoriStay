@@ -8,6 +8,8 @@ Console ada di `koristay-frontend/apps/console`. Sebelum mengubah Laravel, baca 
 
 `POST /api/auth/logout` dikirim dari origin console dengan JSON kosong. Respons sukses atau 401 mengakhiri alur keluar. Saat koneksi terputus, browser menyimpan penanda `ks.logout.pending` tanpa data akun, token atau workspace. Console menunda `GET /api/auth/me` sampai percobaan keluar selesai. Penanda memakai localStorage dengan cookie cadangan jika penulisan gagal. Hanya server yang dapat mencabut sesi. Lihat [kontrak autentikasi Laravel](api-conventions.md).
 
+Navbar marketing memanggil `GET /api/marketing-user` di Nitro console dengan kredensial browser setelah halaman aktif dan saat tab kembali terlihat. Atur `NUXT_PUBLIC_MARKETING_URL` pada console sesuai origin marketing dan `NUXT_PUBLIC_CONSOLE_URL` saat build marketing. Gunakan origin satu situs agar cookie sesi HttpOnly SameSite=Lax ikut terkirim. Nama pengguna hanya ada di memori halaman. HTML statis tetap menampilkan tautan masuk.
+
 ## Integrasi unit
 
 CRUD unit aktif secara default di console dan Nitro. Pada instalasi Laravel lama tanpa CRUD, gunakan `NUXT_PUBLIC_UNIT_WRITES=false` untuk menutup tiga operasi tulis dan menampilkan pratinjau formulir. Pengaitan unit lama tetap tersedia. Laravel memeriksa izin dan cakupan properti untuk setiap operasi.

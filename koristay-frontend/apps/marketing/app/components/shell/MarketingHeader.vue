@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMarketingSession } from '~/features/account/composables/useMarketingUser'
 import LanguageToggle from '~/features/localization/components/LanguageToggle.vue'
 import type { LocalePaths } from '~/features/localization/types/locale'
 import { ArrowUpRight, Menu, X } from '@lucide/vue'
@@ -9,6 +10,7 @@ const props = defineProps<{
   en: boolean
 }>()
 const { consoleUrl } = useRuntimeConfig().public
+const userName = useMarketingSession()
 const route = useRoute()
 const ready = ref(false)
 const menu = ref(false)
@@ -105,7 +107,14 @@ onUnmounted(() => {
     </nav>
     <div class="header-actions">
       <LanguageToggle v-if="languagePaths" :paths="languagePaths" :en="en" />
-      <a class="login" :href="consoleUrl">{{ en ? 'Log in' : 'Masuk' }} <ArrowUpRight :size="18" /></a>
+      <a class="login" :class="{ account: userName }" :href="consoleUrl" :title="userName || undefined">
+        <template v-if="userName">
+          <span class="avatar" aria-hidden="true">{{ Array.from(userName)[0]?.toUpperCase() }}</span>
+          <span class="name" dir="auto">{{ userName }}</span>
+        </template>
+        <template v-else>{{ en ? 'Log in' : 'Masuk' }}</template>
+        <ArrowUpRight :size="18" aria-hidden="true" />
+      </a>
     </div>
   </header>
 </template>
@@ -298,6 +307,30 @@ nav a:is(:hover, [aria-current])::after {
   }
   .login {
     padding: 10px 12px;
+  }
+}
+.login.account {
+  gap: 8px;
+  padding: 6px 14px 6px 6px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--green);
+  color: white;
+  font-weight: 600;
+}
+.name {
+  max-width: clamp(62px, calc(46vw - 405px), 142px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 860px) {
+  .name {
+    max-width: clamp(50px, calc(92vw - 270px), 142px);
   }
 }
 @media (scripting: none) {

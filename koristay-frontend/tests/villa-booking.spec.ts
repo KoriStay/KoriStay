@@ -16,6 +16,11 @@ for (const [path, locale, submit] of [
     })
     await page.goto('http://villa.example:4101' + path, { waitUntil: 'networkidle' })
     await page.getByLabel('Check-in').fill('2035-02-01')
+    await page.getByLabel('Check-out').fill('2035-02-01')
+    await expect(page.getByRole('alert')).toContainText(
+      locale === 'id' ? 'Check-out harus setelah check-in.' : 'Check-out must be after check-in.',
+    )
+    await expect(page.getByRole('button', { name: submit })).toBeDisabled()
     await page.getByLabel('Check-out').fill('2035-02-04')
     await expect(page.locator('form').getByRole('status')).toContainText(
       locale === 'id' ? 'Tanggal sudah terisi' : 'Dates unavailable',
