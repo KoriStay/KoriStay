@@ -12,7 +12,7 @@ final class AuditData
 
     private const PROPERTY = ['code', 'type', 'city', 'province', 'check_in_time', 'check_out_time'];
 
-    private const TENANT = ['currency_code', 'locale'];
+    private const TENANT = ['currency_code', 'locale', 'plan', 'is_trial', 'plan_ends_on'];
 
     public static function values(string $event, ?array $input): ?array
     {
@@ -47,7 +47,7 @@ final class AuditData
                 if (is_string($value) && Str::isUlid($value)) {
                     $result[$key] = $value;
                 }
-            } elseif ($key === 'archived' ? is_bool($value) : is_string($value)) {
+            } elseif (in_array($key, ['archived', 'is_trial'], true) ? is_bool($value) : is_string($value)) {
                 $result[$key] = $value;
             }
         }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, ArrowUpRight } from '@lucide/vue'
 
-import { plans, pricingPaths, paidMonths, rupiah } from '~/features/pricing/data/pricing'
+import { plans, pricingPaths, paidMonths, rupiah, trialDays } from '~/features/pricing/data/pricing'
 const { detail = false, en = false } = defineProps<{ detail?: boolean; en?: boolean }>()
 const annual = ref(false)
 </script>
@@ -21,6 +21,11 @@ const annual = ref(false)
       }}
     </p>
     <p v-else>Kelola villa tanpa biaya tambahan per unit selama masih dalam batas paket.</p>
+    <p class="trial">
+      {{
+        en ? `Try any plan free for ${trialDays} days.` : `Coba gratis ${trialDays} hari di semua paket.`
+      }}
+    </p>
     <div class="period" role="group" :aria-label="en ? 'Billing period' : 'Periode langganan'">
       <button type="button" :aria-pressed="!annual" @click="annual = false">
         {{ en ? 'Monthly' : 'Bulanan' }}
@@ -133,6 +138,11 @@ small {
 }
 p {
   font-size: var(--ks-body);
+}
+.trial {
+  margin-top: 12px;
+  color: var(--green);
+  font-weight: 500;
 }
 .period {
   width: fit-content;

@@ -4,6 +4,7 @@ import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
+import PlanButton from '~/features/plans/components/PlanButton.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { useCollection } from '~/shared/composables/useCollection'
 import { useResourceDialog } from '~/shared/composables/useResourceDialog'
@@ -22,6 +23,9 @@ const { result, page, loading, message, failed, load } = useCollection<StaffInvi
   context.expired,
 )
 const reload = () => load()
+async function changed() {
+  await Promise.all([reload(), context.reloadPlan()])
+}
 const {
   dialog,
   item,
@@ -32,7 +36,7 @@ const {
   ready,
   edit: begin,
   save: commit,
-} = useResourceDialog<StaffInvitation>(reload, context.expired)
+} = useResourceDialog<StaffInvitation>(changed, context.expired)
 const filters: CollectionFilter[] = []
 defineExpose({ refresh: reload, loading, create: () => edit() })
 
@@ -73,8 +77,11 @@ function save() {
     @refresh="reload"
   >
     <template #actions
-      ><UButton v-if="context.can('staff.invite') && context.can('roles.view')" @click="edit"
-        >Undang staf</UButton
+      ><PlanButton
+        v-if="context.can('staff.invite') && context.can('roles.view')"
+        resource="staff"
+        @click="edit"
+        >Undang staf</PlanButton
       ></template
     >
     <template #default="{ row }"

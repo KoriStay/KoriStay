@@ -25,7 +25,7 @@ export function useVillaMetadata(site: PublishedSite, unit: SiteUnit | undefined
     ogImage: site.origin + photo + '.webp',
     ogUrl: canonical,
     ogType: 'website',
-    robots: site.demo ? 'noindex' : 'index, follow',
+    robots: site.demo || site.closed ? 'noindex' : 'index, follow',
   })
   useHead({
     htmlAttrs: { lang: en.value ? 'en' : 'id' },

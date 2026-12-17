@@ -16,6 +16,9 @@ import { teamApi } from '~/features/team/api/team.api'
 import { createConsoleApi, collectPages } from '~/shared/api/client'
 import { zones } from '~/features/properties/data/options'
 import { day } from '~/shared/utils/format'
+import type { PlanName } from '~/features/plans/types/plan'
+import PlanFields from '~/features/plans/components/PlanFields.vue'
+import { planLabels, planNames, planPeriod, planUsage, trialDays } from '~/features/plans/utils/plan'
 
 const context = useWorkspaceContext()
 const api = tenantsApi(context.api)
@@ -56,7 +59,10 @@ const form = reactive({
   phone: '',
   owner_email: '',
   new_owner_id: '',
+  plan: 'starter' as PlanName,
 })
+const planDraft = ref({ plan: 'starter' as PlanName, is_trial: false, ends_on: '' })
+const planOptions = planNames.map((value) => ({ value, label: planLabels[value] }))
 const warnings: Record<string, string> = {
   archive: 'Akses workspace dihentikan dan semua undangan terbuka dicabut.',
   restore: 'Workspace akan dipulihkan. Undangan yang dicabut tetap tidak berlaku.',
@@ -76,7 +82,13 @@ function edit(action: string, label: string, row?: Tenant) {
     phone: row?.phone || '',
     owner_email: '',
     new_owner_id: '',
+    plan: 'starter',
   })
+  planDraft.value = {
+    plan: row?.plan?.name ?? 'starter',
+    is_trial: row?.plan?.is_trial ?? false,
+    ends_on: row?.plan?.ends_on ?? '',
+  }
   options.value = []
   return begin(action, label, row, async (signal) => {
     if (action === 'transfer-ownership' && row)
@@ -96,9 +108,15 @@ function save() {
           email: form.email,
           phone: form.phone,
           country_code: 'ID',
-          ...(!item.value ? { owner_email: form.owner_email } : {}),
+          ...(!item.value ? { owner_email: form.owner_email, plan: form.plan } : {}),
         },
         item.value?.id,
+        signal,
+      )
+    if (mode.value === 'plan')
+      return api.plan(
+        item.value!.id,
+        { ...planDraft.value, ends_on: planDraft.value.ends_on || null },
         signal,
       )
     if (mode.value === 'resend' || mode.value === 'revoke')
@@ -152,12 +170,18 @@ function save() {
           >Undangan hingga {{ day(row.owner_invitation.expires_at) }}</small
         >
       </div>
+      <div v-if="row.plan">
+        {{ planLabels[row.plan.name] }}<small>{{ planPeriod(row.plan) }}</small
+        ><small>{{ planUsage(row.plan) }}</small>
+      </div>
       <StatusBadge :status="row.archived_at ? 'archived' : row.status" />
       <footer>
         <UButton v-if="row.archived_at" @click="edit('restore', 'Pulihkan tenant', row)"
           >Pulihkan</UButton
         ><template v-else
           ><UButton variant="outline" @click="edit('form', 'Ubah tenant', row)">Ubah</UButton
+          ><UButton v-if="row.plan" variant="outline" @click="edit('plan', 'Paket tenant', row)"
+            >Paket</UButton
           ><UButton
             v-if="!row.owner && !row.owner_invitation"
             @click="edit('owner-invitations', 'Undang owner', row)"
@@ -228,6 +252,18 @@ function save() {
     <label v-if="(mode === 'form' && !item) || mode === 'owner-invitations'"
       >Email owner<input v-model="form.owner_email" type="email" name="owner_email" required
     /></label>
+    <template v-if="mode === 'form' && !item"
+      ><label
+        >Paket<SelectField v-model="form.plan" :options="planOptions" name="plan" required
+      /></label>
+      <p>Coba gratis {{ trialDays }} hari mulai saat owner menerima undangan.</p></template
+    >
+    <PlanFields
+      v-if="mode === 'plan' && item?.plan"
+      v-model="planDraft"
+      :current="item.plan"
+      :waiting="item.status === 'pending_activation'"
+    />
     <label v-if="mode === 'transfer-ownership'"
       >Owner baru<SelectField
         v-model="form.new_owner_id"

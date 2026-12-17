@@ -3,6 +3,7 @@ import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
+import PlanButton from '~/features/plans/components/PlanButton.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { useCollection } from '~/shared/composables/useCollection'
 import { useResourceDialog } from '~/shared/composables/useResourceDialog'
@@ -24,6 +25,9 @@ const { result, page, loading, message, failed, load } = useCollection<Unit>(
   context.expired,
 )
 const reload = () => load()
+async function changed() {
+  await Promise.all([reload(), context.reloadPlan()])
+}
 const {
   dialog,
   item,
@@ -34,7 +38,7 @@ const {
   ready,
   edit: begin,
   save: commit,
-} = useResourceDialog<Unit>(reload, context.expired)
+} = useResourceDialog<Unit>(changed, context.expired)
 const filters: CollectionFilter[] = [
   {
     key: 'is_published',
@@ -133,8 +137,11 @@ function save() {
     @refresh="reload"
   >
     <template #actions
-      ><UButton v-if="context.can('units.create') && context.can('properties.view')" @click="edit()"
-        >Tambah unit</UButton
+      ><PlanButton
+        v-if="context.can('units.create') && context.can('properties.view')"
+        resource="units"
+        @click="edit()"
+        >Tambah unit</PlanButton
       ></template
     >
     <template #default="{ row }"

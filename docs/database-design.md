@@ -51,6 +51,8 @@ Akun boleh ada tanpa membership. Penghapusan tenant tidak boleh menghapus identi
 | country_code, currency_code | char(2)? ISO 3166-1 alpha-2, char(3) ISO 4217 |
 | timezone, locale | varchar(64) zona IANA, varchar(10) |
 | status | pending_activation (awal), active, suspended |
+| plan, is_trial | starter (awal), professional, business, boolean default true |
+| plan_ends_on | date?, hari terakhir yang masih berlaku menurut timezone tenant |
 | settings, deleted_at | jsonb?, timestamptz? |
 
 Pertahankan kolom lama `custom_domain` dan `theme_config` sampai pembahasan website. Jangan memakai JSON untuk menyimpan hak akses atau ownership.

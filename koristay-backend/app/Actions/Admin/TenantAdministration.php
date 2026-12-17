@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\PlanUsage;
 use App\Support\TenantContext;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,10 +15,10 @@ use Illuminate\Support\Facades\DB;
 
 class TenantAdministration
 {
-    // The platform has no selected workspace. Load only ownership data and pending invitations.
+    // The platform has no selected workspace. Load only ownership data, pending invitations and how full the plan is.
     public static function query(): Builder
     {
-        return Tenant::query()->with([
+        return Tenant::query()->withCount(PlanUsage::counts())->with([
             'memberships' => fn ($query) => $query->withoutGlobalScope(TenantScope::class)->where('is_owner', true)
                 ->select(['id', 'tenant_id', 'user_id'])->with('user:id,ulid,name,email'),
             'invitations' => fn ($query) => $query->withoutGlobalScope(TenantScope::class)->where('type', InvitationType::Owner)

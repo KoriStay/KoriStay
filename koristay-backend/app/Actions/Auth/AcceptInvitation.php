@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Models\TenantInvitation;
 use App\Models\TenantMember;
 use App\Models\User;
+use App\Support\PlanUsage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -38,6 +39,10 @@ class AcceptInvitation
             }
 
             $owner = $invite->type === InvitationType::Owner;
+            if (! $owner) {
+                // The plan may have changed since the invitation, which already holds a place of its own.
+                PlanUsage::ensureRoom($tenant, 'staff', held: 1);
+            }
             $member?->propertyMembers()->delete();
             $user->roles()->detach();
             $user->permissions()->detach();
@@ -51,14 +56,19 @@ class AcceptInvitation
             ])->save();
 
             if ($owner) {
-                $tenant->forceFill(['status' => TenantStatus::Active])->save();
+                $tenant->status = TenantStatus::Active;
+                // The free trial starts once the owner can use it, not while the invitation waits.
+                if ($tenant->is_trial && $tenant->plan_ends_on === null) {
+                    $tenant->plan_ends_on = now($tenant->timezone)->addDays(Tenant::TRIAL_DAYS)->toDateString();
+                }
+                $tenant->save();
             } else {
                 $user->assignRole($invite->role);
             }
             $invite->forceFill(['accepted_at' => now()])->save();
             ActivityLog::record($owner ? 'tenant.activated' : 'staff.joined', $user, $invite, $tenant->id,
                 old: $owner ? ['status' => TenantStatus::PendingActivation->value] : [],
-                new: $owner ? ['status' => TenantStatus::Active->value] : ['property_access' => 'selected', 'role_ids' => [$invite->role->ulid], 'property_ids' => []]);
+                new: $owner ? array_filter(['status' => TenantStatus::Active->value, 'plan_ends_on' => $tenant->plan_ends_on?->toDateString()]) : ['property_access' => 'selected', 'role_ids' => [$invite->role->ulid], 'property_ids' => []]);
 
             return ['id' => $tenant->ulid, 'slug' => $tenant->slug, 'name' => $tenant->name, 'is_owner' => $owner];
         });

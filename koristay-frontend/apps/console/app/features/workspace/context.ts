@@ -10,6 +10,8 @@ export interface WorkspaceContext {
   api: ConsoleApi
   can: (permission: string) => boolean
   full: () => boolean
+  /** Call this after adding or removing something the plan counts. */
+  reloadPlan: () => Promise<void>
   expired: () => void
 }
 

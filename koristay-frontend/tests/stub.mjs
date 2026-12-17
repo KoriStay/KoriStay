@@ -32,6 +32,10 @@ createServer(async (req, res) => {
   }
   if (path === '/visitors') return respond(visitors.splice(0))
   if (path.startsWith('/api/')) visitors.push(req.headers['x-forwarded-for'])
+  if (path === '/api/public/units' && tenant === 'villa-closed') {
+    res.statusCode = 403
+    return respond({ message: 'Your organization is not active or unavailable.' })
+  }
   if (path === '/api/public/units' && tenant === 'villa-live')
     return respond({
       data: [
@@ -140,6 +144,15 @@ createServer(async (req, res) => {
       res.setHeader('Content-Type', 'application/pdf')
       return res.end('%PDF-1.4')
     }
+  }
+  if (tenant === 'plan-full' && path === '/api/erp/units') {
+    res.statusCode = 402
+    return respond({ message: 'The starter plan has no room for more units.' })
+  }
+  if (req.method === 'PUT' && path === '/api/admin/tenants/' + proofId + '/plan') {
+    let body = ''
+    for await (const chunk of req) body += chunk
+    return respond({ data: { id: proofId, received: JSON.parse(body) } })
   }
   if (path === '/api/erp/workspace') return respond({ data: { permissions: ['properties.view'] } })
   if (path === '/api/erp/properties')

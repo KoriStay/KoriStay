@@ -64,9 +64,9 @@ test('marketing pages have unique metadata, reciprocal language links and visibl
       )
       if (id === '/faq') {
         const faq = nodes.find((n: { '@type': string[] }) => n['@type'].includes('FAQPage'))
-        expect(faq.mainEntity).toHaveLength(12)
+        expect(faq.mainEntity).toHaveLength(13)
         const details = page.locator('main details')
-        await expect(details).toHaveCount(12)
+        await expect(details).toHaveCount(13)
         await expect(page.getByRole('searchbox')).toHaveCount(0)
         for (const [i, ref] of faq.mainEntity.entries()) {
           const question = nodes.find((node: Record<string, string>) => node['@id'] === ref['@id'])
@@ -246,11 +246,11 @@ for (const width of [320, 390, 803, 1440]) {
         en ? 'No results' : 'Tidak ada hasil',
       )
       await field.press('Escape')
-      await expect(items).toHaveCount(12)
+      await expect(items).toHaveCount(13)
       await field.fill('check-in')
       await expect(items).toHaveCount(1)
       await page.getByRole('button', { name: en ? 'Clear search' : 'Hapus pencarian' }).click()
-      await expect(items).toHaveCount(12)
+      await expect(items).toHaveCount(13)
       await page.locator('main nav a[href="#website"]').click()
       await expect(page.locator('#website h2')).toBeInViewport()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

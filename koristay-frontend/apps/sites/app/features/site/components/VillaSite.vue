@@ -10,7 +10,11 @@ if (!data.value)
   throw createError({ statusCode: error.value?.statusCode || 502, statusMessage: 'Site unavailable' })
 const site = data.value
 const unit = site.units.find((unit) => unit.slug === props.slug)
-if (props.slug && !unit) throw createError({ statusCode: 404, statusMessage: 'Unit not found' })
+// Search engines keep the pages of a site that says it is only closed for now.
+if (site.closed) {
+  const event = useRequestEvent()
+  if (event) setResponseStatus(event, 503)
+} else if (props.slug && !unit) throw createError({ statusCode: 404, statusMessage: 'Unit not found' })
 const { en, t, path, english, home, name, photo } = useVillaMetadata(site, unit)
 const manualPayments = String(useRuntimeConfig().public.manualPayments) === 'true' && !site.demo
 const bookingStatusPath = computed(() => (en.value ? '/en' : '') + '/cek-booking')
@@ -40,14 +44,17 @@ const { form, pending, message, receipt, quote, book, availability, availability
         <a :href="en ? path : english" :hreflang="en ? 'id' : 'en'" class="lang">{{
           en ? 'ID' : 'EN'
         }}</a>
-        <a class="pill" :href="home + '#units'"
+        <a v-if="!site.closed" class="pill" :href="home + '#units'"
           >{{ t('Pilihan villa', 'Our stays') }} <ArrowDown :size="16"
         /></a>
       </header>
       <div class="headline">
         <span><MapPin :size="16" /> {{ site.location }}</span>
         <h1>{{ name }}</h1>
-        <p v-if="!unit">
+        <p v-if="site.closed">
+          {{ t('Pemesanan online sedang ditutup.', 'Online booking is currently closed.') }}
+        </p>
+        <p v-else-if="!unit">
           {{
             t(
               'Pilih villa dan pesan langsung dengan tim kami.',
@@ -58,7 +65,21 @@ const { form, pending, message, receipt, quote, book, availability, availability
         <p v-else>{{ t('Mulai', 'From') }} {{ price(unit.price) }} / {{ t('malam', 'night') }}</p>
       </div>
     </section>
-    <section v-if="!unit" id="units" class="body">
+    <section v-if="site.closed" class="body closed">
+      <template v-if="manualPayments">
+        <h2>{{ t('Sudah punya booking?', 'Already have a booking?') }}</h2>
+        <p>
+          {{
+            t(
+              'Lihat status booking dan kirim bukti transfer.',
+              'See your booking status and send your transfer receipt.',
+            )
+          }}
+        </p>
+        <a :href="bookingStatusPath">{{ t('Cek booking', 'Check booking') }}</a>
+      </template>
+    </section>
+    <section v-else-if="!unit" id="units" class="body">
       <a v-if="manualPayments" :href="bookingStatusPath">{{ t('Cek booking', 'Check booking') }}</a>
       <div class="line">
         <h2>{{ t('Pilihan menginap', 'Our stays') }}</h2>
@@ -279,6 +300,14 @@ h1 {
 }
 .body {
   padding: 64px 0 90px;
+}
+.closed {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.closed a {
+  text-decoration: underline;
 }
 .line,
 h3 {

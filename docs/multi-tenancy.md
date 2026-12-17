@@ -36,6 +36,7 @@ Route platform memeriksa hak super admin secara terpisah. Saat super admin memil
 | Membership suspended atau removed | Hanya akses ke tenant terkait yang dihentikan |
 | Tenant pending_activation | Hanya proses aktivasi dan administrasi platform tersedia |
 | Tenant suspended | Akses ERP anggota ditangguhkan sampai super admin mengaktifkan kembali |
+| Paket tenant berakhir | Website villa dan penambahan data tertutup. Staf tetap masuk dan mengurus reservasi yang ada. Lihat [paket tenant](api-conventions.md#paket-tenant) |
 
 Status publikasi website di luar Phase 1. Penutupan website saja tidak boleh menutup ERP.
 

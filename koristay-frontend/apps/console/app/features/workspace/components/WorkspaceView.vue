@@ -4,6 +4,7 @@ import type { BookingPreset } from '~/features/bookings/types/booking'
 import type { Component } from 'vue'
 import { storeToRefs } from 'pinia'
 import ConsoleShell from '~/components/shell/ConsoleShell.vue'
+import PlanNotice from '~/features/plans/components/PlanNotice.vue'
 import WorkspaceOverview from '~/features/dashboard/components/WorkspaceOverview.vue'
 import { authApi } from '~/features/auth/api/auth.api'
 import { useAuthStore } from '~/features/auth/stores/auth.store'
@@ -74,6 +75,7 @@ provide(workspaceContextKey, {
   access,
   full,
   can,
+  reloadPlan,
   expired: () => emit('expired'),
 })
 const visibleSpaces = computed(() => {
@@ -114,6 +116,7 @@ const listeners = computed(() =>
 const moduleProps = computed(() => (active.value === 'bookings' ? { guestEmail: guestEmail.value } : {}))
 let disposed = false
 let controller: AbortController | undefined
+const lifetime = new AbortController()
 async function reloadIdentity() {
   if (disposed || version !== store.revision) return
   controller?.abort()
@@ -134,6 +137,16 @@ async function reloadIdentity() {
     if (request.signal.aborted) return
     if (statusCode(error) === 401) emit('expired')
     throw error
+  }
+}
+async function reloadPlan() {
+  try {
+    const { data } = await workspaceApi(api).access(lifetime.signal)
+    const current = access.value
+    if (!lifetime.signal.aborted && current)
+      store.setAccess(workspace, version, { ...current, plan: data.plan })
+  } catch {
+    // The totals only explain a closed button. Laravel checks the plan on every request.
   }
 }
 async function open() {
@@ -214,6 +227,7 @@ onMounted(open)
 onBeforeUnmount(() => {
   disposed = true
   controller?.abort()
+  lifetime.abort()
 })
 </script>
 
@@ -233,6 +247,7 @@ onBeforeUnmount(() => {
     @invite="emit('invite')"
     @refresh="refresh"
   >
+    <PlanNotice v-if="ready && workspace" />
     <WorkspaceOverview
       v-if="ready && active === 'overview'"
       ref="content"

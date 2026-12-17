@@ -2,6 +2,7 @@
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
+import PlanButton from '~/features/plans/components/PlanButton.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { useCollection } from '~/shared/composables/useCollection'
 import { useResourceDialog } from '~/shared/composables/useResourceDialog'
@@ -20,6 +21,9 @@ const { result, page, loading, message, failed, load } = useCollection<Property>
   context.expired,
 )
 const reload = () => load()
+async function changed() {
+  await Promise.all([reload(), context.reloadPlan()])
+}
 const {
   dialog,
   item,
@@ -30,7 +34,7 @@ const {
   ready,
   edit: begin,
   save: commit,
-} = useResourceDialog<Property>(reload, context.expired)
+} = useResourceDialog<Property>(changed, context.expired)
 const filters: CollectionFilter[] = [
   {
     key: 'status',
@@ -118,10 +122,11 @@ function save() {
     @refresh="reload"
   >
     <template #actions
-      ><UButton
+      ><PlanButton
         v-if="context.can('properties.create') && context.access.value?.property_access === 'all'"
+        resource="properties"
         @click="edit()"
-        >Tambah properti</UButton
+        >Tambah properti</PlanButton
       ></template
     >
     <template #default="{ row }"

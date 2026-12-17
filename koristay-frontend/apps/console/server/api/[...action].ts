@@ -43,6 +43,7 @@ export default defineEventHandler(async (event) => {
   const write = method !== 'GET'
   const memberPath = /^erp\/staff\/[0-9A-HJKMNP-TV-Z]{26}\/(properties|roles)$/i
   const tenant = /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}$/i
+  const tenantPlan = /^admin\/tenants\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/plan$/i
   const invitation =
     /^(erp\/staff\/invitations|admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations)\/[0-9A-HJKMNP-TV-Z]{26}$/i
   const resource = /^erp\/(properties|roles)\/[0-9A-HJKMNP-TV-Z]{26}$/i
@@ -93,7 +94,8 @@ export default defineEventHandler(async (event) => {
         /^erp\/bookings\/\d+\/(confirm|check-in|complete|cancel)$/.test(route))) ||
     (method === 'PATCH' && (route === 'erp/settings' || resource.test(route) || tenant.test(route))) ||
     (method === 'DELETE' && (resource.test(route) || tenant.test(route) || invitation.test(route))) ||
-    (method === 'PUT' && (memberPath.test(route) || /^erp\/units\/\d+\/property$/.test(route)))
+    (method === 'PUT' &&
+      (memberPath.test(route) || tenantPlan.test(route) || /^erp\/units\/\d+\/property$/.test(route)))
   if (!allowed) {
     throw createError({ statusCode: 404 })
   }
@@ -249,7 +251,9 @@ export default defineEventHandler(async (event) => {
     timeout: 10000,
     redirect: 'error',
   }).catch(async (err) => {
-    const statusCode = [401, 403, 404, 409, 422, 429].includes(err.statusCode) ? err.statusCode : 502
+    const statusCode = [401, 402, 403, 404, 409, 422, 429].includes(err.statusCode)
+      ? err.statusCode
+      : 502
     if ((statusCode === 401 || route === 'auth/logout') && id && session) {
       await dropSession(id)
       deleteCookie(event, key, { path: '/', secure })
