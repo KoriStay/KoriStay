@@ -191,3 +191,18 @@ test('the booking form shows the price Laravel quotes for the stay', async ({ pa
     2,
   )
 })
+
+test('saved rate changes are not reported as failed when the list cannot reload', async ({ page }) => {
+  const calls: { method: string; path: string; body: unknown }[] = []
+  await mock(page, ['units.view', 'units.update'], calls)
+  await page.goto(host)
+  await page.getByRole('button', { name: 'Unit', exact: true }).click()
+  await page.getByRole('button', { name: 'Atur harga' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Harga unit' })
+  await dialog.getByRole('button', { name: 'Ubah' }).click()
+  await page.route('**/api/erp/units/12/rates', (route) => route.fulfill({ status: 503, json: {} }))
+  await dialog.getByRole('button', { name: 'Simpan tarif' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Perubahan tersimpan')
+  await expect(dialog.getByRole('button', { name: 'Simpan tarif' })).toHaveCount(0)
+  expect(calls.map((call) => call.method)).toEqual(['PATCH'])
+})

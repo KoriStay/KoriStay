@@ -6,6 +6,7 @@ use App\Enums\BookingSource;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Support\PropertyVisibility;
+use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -39,6 +40,8 @@ class CreateErpBooking
 
     public function asController(ActionRequest $request): JsonResponse
     {
+        // Without this a villa could keep working from the console after its plan ended. Existing bookings stay open to staff.
+        abort_if(app(TenantContext::class)->get()->planEnded(), 402, 'The plan of this workspace has ended.');
         $validated = $request->validated();
 
         $unit = PropertyVisibility::current()->units()->with('property:id,ulid')->find($validated['unit_id']);

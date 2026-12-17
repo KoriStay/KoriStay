@@ -6,6 +6,7 @@ import { statusCode } from '~/shared/utils/errors'
 import { settingsApi } from '../api/settings.api'
 import type { SettingsInput, WorkspaceProfile } from '../types/settings'
 import BankAccounts from './BankAccounts.vue'
+import PlanCard from '~/features/plans/components/PlanCard.vue'
 
 const props = defineProps<{ reloadIdentity: () => Promise<void> }>()
 const context = useWorkspaceContext()
@@ -104,9 +105,9 @@ async function refresh() {
     if (syncFailed.value) await syncName()
     return
   }
-  await Promise.all([request(false), bankAccounts.value?.refresh()])
+  await Promise.all([request(false), bankAccounts.value?.refresh(), context.reloadPlan()])
 }
-onMounted(refresh)
+onMounted(() => request(false))
 onBeforeUnmount(() => lifetime.abort())
 defineExpose({ refresh, loading })
 </script>
@@ -171,6 +172,7 @@ defineExpose({ refresh, loading })
       <p>Hubungi admin platform untuk mengubah informasi ini.</p>
     </section>
     <BankAccounts ref="bankAccounts" />
+    <PlanCard />
   </div>
 </template>
 

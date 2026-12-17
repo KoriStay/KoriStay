@@ -17,6 +17,10 @@ Resource API memetakan ULID ke field `id` bertipe string. Gunakan ULID juga untu
 
 Slug workspace unik secara global. Reservasi slug sistem seperti `admin`, `login`, `api` dan `workspaces`. Tautan undangan menggunakan token sekali pakai. ULID undangan saja tidak memberikan hak untuk menerimanya.
 
+## Sesi website marketing
+
+`GET /api/marketing-user` dilayani Nitro console. Hanya origin website marketing yang dikonfigurasi dapat membaca nama pengguna. Nitro memeriksa sesi melalui `GET /api/auth/me` Laravel dan mengembalikan hanya `{ "name": "Ayu" }` atau `{ "name": null }` bila sesi belum terverifikasi. Origin lain atau kosong mendapat 403. Respons bersifat privat dengan `no-store`.
+
 ## Authentication dan workspace yang tersedia
 
 Gunakan JSON dan header `Accept: application/json`. Untuk akun yang sudah login, kirim `Authorization: Bearer <token>`. Endpoint autentikasi bersifat global dan mengabaikan `X-Tenant`.
@@ -87,12 +91,20 @@ X-Tenant: bali-luxury
     "roles": ["Villa Manager"],
     "permissions": ["properties.view"],
     "property_access": "selected",
-    "property_ids": ["01JQ8K9Z7V4M2T6W3N5X8Y1ABC"]
+    "property_ids": ["01JQ8K9Z7V4M2T6W3N5X8Y1ABC"],
+    "plan": {
+      "name": "starter",
+      "is_trial": true,
+      "ends_on": "2027-01-16",
+      "ended": false,
+      "limits": {"properties": 1, "units": 3, "staff": 3},
+      "usage": {"properties": null, "units": null, "staff": null}
+    }
   }
 }
 ```
 
-Untuk akses `all`, `property_ids` bernilai null. Untuk `selected`, array kosong berarti tidak ada penugasan. Daftar izin menunjukkan tindakan yang tersedia. Cakupan properti membatasi data yang dapat dibaca dan diubah untuk setiap tindakan. Hak owner dan super admin ditandai secara khusus dan daftar role operasional untuk keduanya kosong.
+`plan` dijelaskan di [paket tenant](#paket-tenant). Untuk akses `all`, `property_ids` bernilai null. Untuk `selected`, array kosong berarti tidak ada penugasan. Daftar izin menunjukkan tindakan yang tersedia. Cakupan properti membatasi data yang dapat dibaca dan diubah untuk setiap tindakan. Hak owner dan super admin ditandai secara khusus dan daftar role operasional untuk keduanya kosong.
 
 `timezone`, `currency_code` dan `locale` berasal dari profil tenant. Harga unit dan total booking disimpan sebagai bilangan bulat dalam mata uang tersebut.
 
@@ -614,6 +626,7 @@ Respons hanya memuat rentang, tanpa penyebab, tamu maupun catatan. Booking `pend
 |---|---|
 | 200 / 201 / 204 | Berhasil membaca atau memperbarui, membuat, atau menghapus tanpa body |
 | 401 | Token autentikasi tidak tersedia atau tidak valid |
+| 402 | Paket workspace sudah penuh atau berakhir. Lihat [paket tenant](#paket-tenant) |
 | 403 | Akses workspace atau tindakan ditolak |
 | 404 | Resource tidak ditemukan dalam cakupan pengguna |
 | 422 | Input gagal validasi |
@@ -628,9 +641,10 @@ Gunakan Bearer token super admin aktif dengan email terverifikasi. Backend menga
 | Metode dan path | Perilaku |
 |---|---|
 | `GET /` | Filter `search` untuk nama atau slug, `status`, `page` dan `per_page`. Gunakan `archived=1` untuk daftar arsip saja. |
-| `POST /` | Membuat tenant, role `front_desk` dan `housekeeping` serta undangan owner dalam satu transaksi. |
+| `POST /` | Membuat tenant, role `front_desk` dan `housekeeping` serta undangan owner dalam satu transaksi. `plan` opsional, bawaannya `starter`. |
 | `GET /{tenant}` | Profil, owner dan undangan owner yang masih terbuka. |
 | `PATCH /{tenant}` | Ubah nama, slug atau profil tanpa mengubah status dan owner. |
+| `PUT /{tenant}/plan` | Tetapkan [paket tenant](#paket-tenant). |
 | `DELETE /{tenant}` | Arsipkan tenant dan cabut semua undangan terbuka. |
 | `POST /{tenant}/restore` | Pulihkan tenant tanpa menghidupkan kembali undangan. |
 | `POST /{tenant}/suspend` | Tangguhkan tenant aktif. |
@@ -651,6 +665,37 @@ Contoh body minimal untuk membuat tenant
 ```
 
 Profil opsional mencakup `email`, `phone`, `country_code`, `currency_code`, `timezone` dan `locale`. Respons `201` berisi `data.id`, status `pending_activation` dan `data.owner_invitation.id`. Token hanya dikirim lewat email. Tenant aktif setelah owner menerima undangan melalui `POST /api/auth/invitations/accept`. Jika status atau owner berubah sebelum permintaan diproses, muat ulang detail tenant setelah respons `409`.
+
+## Paket tenant
+
+| Paket | Properti | Unit | Staf |
+|---|---|---|---|
+| `starter` | 1 | 3 | 3 |
+| `professional` | 5 | 15 | 15 |
+| `business` | 15 | 50 | Tanpa batas |
+
+Angka berasal dari `App\Enums\TenantPlan` dan harus sama dengan `koristay-frontend/layers/shared/plans.ts`, yang dipakai halaman Harga dan console. Properti yang diarsipkan tidak dihitung. Staf mencakup anggota aktif selain owner dan undangan yang masih berlaku.
+
+Tenant baru mendapat coba gratis 30 hari, dihitung sejak owner menerima undangan. Paket berlaku sampai akhir hari `ends_on` menurut zona waktu workspace. `ends_on` null berarti belum ada tanggal akhir.
+
+Laravel menolak penambahan dengan `402` bila kuota penuh atau paket berakhir. Ini berlaku untuk `POST /erp/properties`, `POST /erp/units`, undangan staf termasuk kirim ulang, dan penerimaan undangan staf. Super admin di dalam workspace mengikuti batas yang sama. Turun ke paket yang lebih kecil tidak menghapus atau mengunci data. Yang berlebih tetap dapat dibaca, diubah dan dipesan.
+
+| Setelah paket berakhir | Hasil |
+|---|---|
+| Daftar unit, ketersediaan, harga dan booking baru dari website | `403` dengan pesan yang sama seperti workspace nonaktif |
+| `POST /public/bookings/lookup` dan `/transfer-proof` | Tetap terbuka |
+| `POST /erp/bookings` | `402` |
+| Login, reservasi yang sudah ada, pembayaran, laporan dan pengaturan di ERP | Tetap terbuka |
+
+`GET /erp/workspace` dan administrasi tenant memuat blok `plan`. `limits` null berarti tanpa batas. Di `GET /erp/workspace`, isi `usage` null bila pengguna tidak memiliki izin melihat modulnya, atau hanya memegang sebagian properti untuk jumlah properti dan unit. Field `plan` hanya untuk penjelasan di antarmuka.
+
+Pembayaran langganan masih di luar sistem. Super admin mencatat hasilnya lewat `PUT /api/admin/tenants/{tenant}/plan`. Ketiga field wajib dikirim.
+
+```json
+{"plan": "professional", "is_trial": false, "ends_on": "2027-12-16"}
+```
+
+Masa coba pada tenant yang sudah aktif wajib memiliki `ends_on`. Untuk tenant yang menunggu aktivasi, kirim null agar 30 hari dihitung saat owner bergabung. Perubahan tercatat sebagai `tenant.plan_changed`.
 
 ## Role dan undangan staf
 

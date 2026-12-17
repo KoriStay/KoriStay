@@ -45,10 +45,10 @@ a {
   border-radius: var(--ks-pill);
 }
 a[aria-current] {
-  background: var(--ks-sage);
-  color: var(--green);
+  background: #bce9c8;
+  color: #10492c;
 }
-a:hover {
+a:not([aria-current]):hover {
   background: var(--ks-sage);
   color: var(--green);
 }

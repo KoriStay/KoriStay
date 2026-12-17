@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Actions\Admin\TenantAdministration;
 use App\Models\Tenant;
+use App\Support\PlanUsage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -31,6 +32,7 @@ class AdminTenantResource extends JsonResource
             'currency_code' => $this->currency_code,
             'timezone' => $this->timezone,
             'locale' => $this->locale,
+            'plan' => PlanUsage::describe($this->resource, PlanUsage::of($this->resource)),
             'owner' => $owner ? ['id' => $owner->ulid, 'name' => $owner->name, 'email' => $owner->email] : null,
             'owner_invitation' => $invitation ? [
                 'id' => $invitation->ulid, 'email' => $invitation->email,

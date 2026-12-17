@@ -98,9 +98,11 @@ export async function websiteData(event: H3Event): Promise<PublishedSite> {
       query: { page, per_page: 100 },
       timeout: 6000,
       retry: 0,
-    }).catch(() => {
+    }).catch((error) => {
+      if (error.statusCode === 403) return null
       throw createError({ statusCode: 502, statusMessage: 'Inventory unavailable' })
     })
+    if (!result) return { ...base, closed: true, units: [] }
     units.push(...result.data)
     if (page >= result.meta.last_page) break
     page++

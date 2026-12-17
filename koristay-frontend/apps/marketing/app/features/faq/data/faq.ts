@@ -1,4 +1,4 @@
-import { plans, paidMonths, rupiah, pricingPaths } from '~/features/pricing/data/pricing'
+import { plans, paidMonths, rupiah, pricingPaths, trialDays } from '~/features/pricing/data/pricing'
 import { guidePaths } from '~/features/guide/data/guide'
 import { featurePath } from '~/features/product-features/data/features'
 import { templatePaths } from '~/features/templates/data/templateCatalog'
@@ -124,6 +124,14 @@ export function faqGroups(lang: 'id' | 'en') {
           answer: en
             ? `Each plan has a flat rate within its property, unit and staff limits. In the current preview, Starter costs ${monthly} per month or ${annual} per year. Prices may change before launch.`
             : `Harga tetap selama jumlah properti, unit, dan staf masih dalam batas paket. Dalam pratinjau saat ini, Starter seharga ${monthly} per bulan atau ${annual} per tahun. Harga bisa berubah sebelum peluncuran.`,
+        },
+        {
+          question: en
+            ? 'Can I try KoriStay before subscribing?'
+            : 'Bisakah mencoba KoriStay sebelum berlangganan?',
+          answer: en
+            ? `Yes. Every plan starts with ${trialDays} free days, counted from the day the owner accepts the invitation. If you do not continue, your villa website stops taking new bookings. Your data stays, and bookings you already have can still be managed.`
+            : `Bisa. Setiap paket dimulai dengan ${trialDays} hari gratis sejak pemilik menerima undangan. Jika tidak dilanjutkan, website villa berhenti menerima pemesanan baru. Data Anda tetap tersimpan dan reservasi yang sudah ada tetap bisa dikelola.`,
         },
         {
           question: en

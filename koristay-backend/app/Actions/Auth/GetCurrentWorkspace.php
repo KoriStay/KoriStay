@@ -4,6 +4,7 @@ namespace App\Actions\Auth;
 
 use App\Enums\PropertyAccess;
 use App\Models\Property;
+use App\Support\PlanUsage;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,13 @@ class GetCurrentWorkspace
             ->orderBy('id')
             ->pluck('ulid');
 
+        // Totals cover every property, so staff only get the ones they could count in their own lists.
+        $usage = [];
+        foreach (PlanUsage::of($tenant->loadCount(PlanUsage::counts())) as $resource => $used) {
+            $visible = $permissions->contains($resource.'.view') && ($resource === 'staff' || $access === PropertyAccess::All);
+            $usage[$resource] = $visible ? $used : null;
+        }
+
         return response()->json(['data' => [
             'id' => $tenant->ulid,
             'name' => $tenant->name,
@@ -43,6 +51,7 @@ class GetCurrentWorkspace
             'permissions' => $permissions->unique()->sort()->values(),
             'property_access' => $access->value,
             'property_ids' => $propertyIds,
+            'plan' => PlanUsage::describe($tenant, $usage),
         ]]);
     }
 }

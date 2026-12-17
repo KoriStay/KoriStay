@@ -8,6 +8,8 @@ Console ada di `koristay-frontend/apps/console`. Sebelum mengubah Laravel, baca 
 
 `POST /api/auth/logout` dikirim dari origin console dengan JSON kosong. Respons sukses atau 401 mengakhiri alur keluar. Saat koneksi terputus, browser menyimpan penanda `ks.logout.pending` tanpa data akun, token atau workspace. Console menunda `GET /api/auth/me` sampai percobaan keluar selesai. Penanda memakai localStorage dengan cookie cadangan jika penulisan gagal. Hanya server yang dapat mencabut sesi. Lihat [kontrak autentikasi Laravel](api-conventions.md).
 
+Navbar marketing memanggil `GET /api/marketing-user` di Nitro console dengan kredensial browser setelah halaman aktif dan saat tab kembali terlihat. Atur `NUXT_PUBLIC_MARKETING_URL` pada console sesuai origin marketing dan `NUXT_PUBLIC_CONSOLE_URL` saat build marketing. Gunakan origin satu situs agar cookie sesi HttpOnly SameSite=Lax ikut terkirim. Nama pengguna hanya ada di memori halaman. HTML statis tetap menampilkan tautan masuk.
+
 ## Integrasi unit
 
 CRUD unit aktif secara default di console dan Nitro. Pada instalasi Laravel lama tanpa CRUD, gunakan `NUXT_PUBLIC_UNIT_WRITES=false` untuk menutup tiga operasi tulis dan menampilkan pratinjau formulir. Pengaitan unit lama tetap tersedia. Laravel memeriksa izin dan cakupan properti untuk setiap operasi.
@@ -45,6 +47,7 @@ Browser mengakses Nitro melalui `/api`. Nitro meneruskan token hanya ke Laravel.
 | Undangan | POST `erp/staff/invitations` memakai `email` dan `role_id`. Kirim ulang lewat POST `/{id}/resend` dan cabut lewat DELETE `/{id}`. |
 | Aktivitas | `erp/activity-logs` atau `admin/activity-logs` memakai `event`, `from`, `to`. Tampilkan hanya konteks dan perubahan yang sudah disaring oleh Laravel. |
 | Tenant | `admin/tenants` mendukung pencarian, status, arsip, pembuatan dengan `owner_email`, ubah profil, suspend, aktifkan, arsip dan pulihkan. Undangan owner di `/{id}/owner-invitations`. Transfer mengirim `current_owner_id` dan `new_owner_id` dari **user**, berbeda dengan ID membership. |
+| Paket | Blok `plan` dari `erp/workspace` menjelaskan tombol yang tertutup dan pemberitahuan masa berlaku. Muat ulang setelah menambah atau menghapus properti, unit, staf atau undangan. Laravel tetap memutuskan dan menjawab 402. Super admin mengubah paket lewat PUT `admin/tenants/{id}/plan`. Angka batas di `layers/shared/plans.ts` harus sama dengan Laravel. Lihat [paket tenant](api-conventions.md#paket-tenant). |
 
 Pencarian unit, staf, undangan dan role memakai parameter `search` di server sebelum paginasi. Pilihan publikasi unit dikirim sebagai `is_published` ke Nitro dan diteruskan sebagai `filter[is_published]` ke Laravel. Nilai 0 berarti tidak tayang, 1 berarti tayang.
 
@@ -53,5 +56,7 @@ Ringkasan memakai tanggal dari `today` untuk masing-masing zona properti. Okupan
 ### Blok tanggal di kalender dan website
 
 Console memakai `GET /api/erp/availability-blocks?month=YYYY-MM` dengan `unit_id` dan `property_id` opsional. Nitro menerjemahkannya ke filter Laravel dengan tanggal pertama dan terakhir bulan, lalu meneruskan mutasi blok melalui sesi console. Blok menggunakan tanggal mulai inklusif dan tanggal akhir eksklusif.
+
+Bila Laravel menolak daftar unit dengan 403, `GET /api/site` mengembalikan `closed: true` tanpa unit. Halaman villa lalu tampil sebagai sedang ditutup dengan status 503, dan halaman Cek booking tetap terbuka.
 
 Website memakai `GET /api/availability?unit=ID&from=YYYY-MM-DD&to=YYYY-MM-DD` setelah tamu memilih check-in dan check-out. Nitro menentukan tenant dari domain dan hanya mengembalikan rentang yang tidak tersedia. Rentang yang bertabrakan menonaktifkan tombol kirim. Laravel memeriksa ketersediaan kembali saat menerima pesanan.

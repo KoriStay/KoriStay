@@ -22,6 +22,9 @@ const { result, page, loading, message, failed, load } = useCollection<Staff>(
   context.expired,
 )
 const reload = () => load()
+async function changed() {
+  await Promise.all([reload(), context.reloadPlan()])
+}
 const {
   dialog,
   item,
@@ -32,7 +35,7 @@ const {
   ready,
   edit: begin,
   save: commit,
-} = useResourceDialog<Staff>(reload, context.expired)
+} = useResourceDialog<Staff>(changed, context.expired)
 const filters: CollectionFilter[] = []
 defineExpose({ refresh: reload, loading })
 

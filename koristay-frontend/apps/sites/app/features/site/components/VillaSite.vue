@@ -10,7 +10,11 @@ if (!data.value)
   throw createError({ statusCode: error.value?.statusCode || 502, statusMessage: 'Site unavailable' })
 const site = data.value
 const unit = site.units.find((unit) => unit.slug === props.slug)
-if (props.slug && !unit) throw createError({ statusCode: 404, statusMessage: 'Unit not found' })
+// Search engines keep the pages of a site that says it is only closed for now.
+if (site.closed) {
+  const event = useRequestEvent()
+  if (event) setResponseStatus(event, 503)
+} else if (props.slug && !unit) throw createError({ statusCode: 404, statusMessage: 'Unit not found' })
 const { en, t, path, english, home, name, photo } = useVillaMetadata(site, unit)
 const manualPayments = String(useRuntimeConfig().public.manualPayments) === 'true' && !site.demo
 const bookingStatusPath = computed(() => (en.value ? '/en' : '') + '/cek-booking')
@@ -40,14 +44,17 @@ const { form, pending, message, receipt, quote, book, availability, availability
         <a :href="en ? path : english" :hreflang="en ? 'id' : 'en'" class="lang">{{
           en ? 'ID' : 'EN'
         }}</a>
-        <a class="pill" :href="home + '#units'"
+        <a v-if="!site.closed" class="pill" :href="home + '#units'"
           >{{ t('Pilihan villa', 'Our stays') }} <ArrowDown :size="16"
         /></a>
       </header>
       <div class="headline">
         <span><MapPin :size="16" /> {{ site.location }}</span>
         <h1>{{ name }}</h1>
-        <p v-if="!unit">
+        <p v-if="site.closed">
+          {{ t('Pemesanan online sedang ditutup.', 'Online booking is currently closed.') }}
+        </p>
+        <p v-else-if="!unit">
           {{
             t(
               'Pilih villa dan pesan langsung dengan tim kami.',
@@ -58,7 +65,21 @@ const { form, pending, message, receipt, quote, book, availability, availability
         <p v-else>{{ t('Mulai', 'From') }} {{ price(unit.price) }} / {{ t('malam', 'night') }}</p>
       </div>
     </section>
-    <section v-if="!unit" id="units" class="body">
+    <section v-if="site.closed" class="body closed">
+      <template v-if="manualPayments">
+        <h2>{{ t('Sudah punya booking?', 'Already have a booking?') }}</h2>
+        <p>
+          {{
+            t(
+              'Lihat status booking dan kirim bukti transfer.',
+              'See your booking status and send your transfer receipt.',
+            )
+          }}
+        </p>
+        <a :href="bookingStatusPath">{{ t('Cek booking', 'Check booking') }}</a>
+      </template>
+    </section>
+    <section v-else-if="!unit" id="units" class="body">
       <a v-if="manualPayments" :href="bookingStatusPath">{{ t('Cek booking', 'Check booking') }}</a>
       <div class="line">
         <h2>{{ t('Pilihan menginap', 'Our stays') }}</h2>
@@ -163,6 +184,9 @@ const { form, pending, message, receipt, quote, book, availability, availability
               required
             />
           </label>
+          <p v-if="form.check_out && form.check_out <= form.check_in" role="alert">
+            {{ t('Check-out harus setelah check-in.', 'Check-out must be after check-in.') }}
+          </p>
           <p v-if="availabilityMessage" class="notice" role="status">{{ availabilityMessage }}</p>
           <p v-if="quote && availability !== 'blocked'" class="notice total">
             {{ t('Total', 'Total') }} <strong>{{ price(quote.total, quote.currency) }}</strong> ·
@@ -277,6 +301,14 @@ h1 {
 .body {
   padding: 64px 0 90px;
 }
+.closed {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.closed a {
+  text-decoration: underline;
+}
 .line,
 h3 {
   justify-content: space-between;
@@ -353,8 +385,11 @@ form,
 .receipt p {
   margin: 0;
 }
-.receipt strong {
-  white-space: nowrap;
+.receipt > p strong {
+  display: block;
+  color: var(--ks-ink);
+  font-size: 18px;
+  letter-spacing: 0.04em;
 }
 .send-proof {
   justify-content: center;
@@ -378,6 +413,20 @@ form,
   margin: 0;
   border: 0;
 }
+.booking-fields .total {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--ks-sage);
+  color: var(--ks-ink);
+}
+.booking-fields .total strong {
+  font-size: 18px;
+}
+.booking-fields button:disabled {
+  background: var(--muted);
+  cursor: not-allowed;
+}
 form label {
   display: grid;
   gap: 6px;
@@ -394,6 +443,9 @@ button {
   color: white;
 }
 @media (max-width: 720px) {
+  .receipt {
+    padding: 16px;
+  }
   .rooms,
   .detail {
     grid-template-columns: 1fr;

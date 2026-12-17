@@ -19,6 +19,9 @@ class TenantFactory extends Factory
             'name' => 'Villa '.fake()->unique()->lastName(),
             'slug' => fake()->unique()->slug(2),
             'status' => 'active',
+            // Roomy enough for every test that is not about plans.
+            'plan' => 'business',
+            'is_trial' => false,
         ];
     }
 }

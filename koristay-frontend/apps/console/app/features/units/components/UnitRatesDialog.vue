@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CalendarDays, Plus } from '@lucide/vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import type { DialogHandle } from '~/shared/composables/useResourceDialog'
@@ -113,7 +114,12 @@ async function submit() {
     mode.value = undefined
     await load(signal)
   } catch (error) {
-    if (!signal.aborted) handle(error, 'Tarif tidak tersimpan. Periksa tanggal dan harga.')
+    if (signal.aborted) return
+    if (mode.value) handle(error, 'Tarif tidak tersimpan. Periksa tanggal dan harga.')
+    else {
+      ready.value = false
+      handle(error, 'Perubahan tersimpan. Buka kembali harga unit untuk memuat daftar terbaru.')
+    }
   } finally {
     if (!signal.aborted) busy.value = false
   }
@@ -138,7 +144,7 @@ defineExpose({ open })
     @closed="controller?.abort()"
   >
     <template v-if="unit && !mode">
-      <dl class="col-span-full grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+      <dl class="summary col-span-full">
         <div>
           <dt>Harga dasar</dt>
           <dd>{{ money.format(unit.base_price) }}</dd>
@@ -157,21 +163,29 @@ defineExpose({ open })
         </div>
       </dl>
       <p class="col-span-full">
-        Akhir pekan berarti malam Jumat dan Sabtu. Tanggal khusus mengalahkan musim, dan musim
-        mengalahkan harga dasar. Harga baru hanya berlaku untuk reservasi baru.
+        Tarif akhir pekan berlaku Jumat dan Sabtu. Tanggal khusus diprioritaskan, lalu musim, lalu harga
+        dasar. Perubahan hanya berlaku untuk reservasi baru.
       </p>
+      <h3 class="col-span-full">Musim dan tanggal khusus</h3>
       <p v-if="!rates.length" class="col-span-full">Belum ada musim atau tanggal khusus.</p>
       <ul v-else class="col-span-full grid gap-2" aria-label="Musim dan tanggal khusus">
-        <li v-for="rate in rates" :key="rate.id" class="rounded-lg border border-default p-3 text-sm">
-          <strong>{{ rate.name }}</strong>
-          <span class="ml-2 text-muted">{{ kindLabels[rate.kind] }}</span>
-          <p>{{ day(rate.start_date) }} – {{ day(rate.end_date) }}</p>
-          <p>
-            {{ money.format(rate.price) }} / malam<template v-if="rate.weekend_price !== null">
-              · akhir pekan {{ money.format(rate.weekend_price) }}</template
-            ><template v-if="rate.min_nights"> · minimal {{ rate.min_nights }} malam</template>
-          </p>
-          <div v-if="writable" class="mt-2 flex flex-wrap gap-2">
+        <li v-for="rate in rates" :key="rate.id" class="rate">
+          <div>
+            <strong>{{ rate.name }}</strong>
+            <span class="kind">{{ kindLabels[rate.kind] }}</span>
+            <p class="dates">
+              <CalendarDays :size="15" />{{ day(rate.start_date)
+              }}<template v-if="rate.end_date !== rate.start_date"> – {{ day(rate.end_date) }}</template>
+            </p>
+            <p>
+              <strong>{{ money.format(rate.price) }}</strong> / malam<template
+                v-if="rate.weekend_price !== null"
+              >
+                · akhir pekan {{ money.format(rate.weekend_price) }}</template
+              ><template v-if="rate.min_nights"> · minimal {{ rate.min_nights }} malam</template>
+            </p>
+          </div>
+          <div v-if="writable" class="flex gap-2">
             <UButton type="button" variant="outline" :disabled="busy" @click="start(rate.kind, rate)"
               >Ubah</UButton
             >
@@ -181,12 +195,12 @@ defineExpose({ open })
           </div>
         </li>
       </ul>
-      <div v-if="writable" class="col-span-full flex flex-wrap gap-2">
+      <div v-if="writable" class="additions col-span-full">
         <UButton type="button" variant="outline" :disabled="busy" @click="start('season')"
-          >Tambah musim</UButton
+          ><Plus :size="16" />Tambah musim</UButton
         >
         <UButton type="button" variant="outline" :disabled="busy" @click="start('special')"
-          >Tambah tanggal khusus</UButton
+          ><Plus :size="16" />Tambah tanggal khusus</UButton
         >
       </div>
     </template>
@@ -248,10 +262,76 @@ defineExpose({ open })
 </template>
 
 <style scoped>
+.summary,
+.rate,
+.additions,
+.dates {
+  display: flex;
+  gap: var(--ks-space);
+  align-items: center;
+}
+.summary,
+.rate {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-radius: 14px;
+  padding: 16px;
+}
+.summary {
+  background: var(--ks-sage);
+  gap: 12px;
+}
+dt,
+.rate {
+  font-size: 13px;
+}
 dt {
   color: var(--sub);
 }
-dd {
-  font-weight: 500;
+dd,
+h3,
+.rate strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.rate {
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.rate strong {
+  color: var(--ks-ink);
+}
+.kind {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  background: var(--ks-sage);
+  color: var(--accent);
+  font-size: 12px;
+  border-radius: 8px;
+}
+.additions {
+  flex-wrap: wrap;
+}
+.additions button,
+.rate button {
+  --ui-primary: var(--accent);
+  --ui-error: #a32929;
+  min-height: 40px;
+  justify-content: center;
+}
+@media (max-width: 599px) {
+  .summary {
+    justify-content: stretch;
+    display: grid;
+  }
+  .summary div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .additions button {
+    flex: 1 1 auto;
+  }
 }
 </style>

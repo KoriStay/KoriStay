@@ -8,6 +8,7 @@ use App\Http\Resources\StaffInvitationResource;
 use App\Models\TenantInvitation;
 use App\Models\TenantMember;
 use App\Notifications\StaffInvitation;
+use App\Support\PlanUsage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -53,6 +54,7 @@ class ManageStaffInvitations
             abort_if(TenantMember::whereHas('user', fn ($q) => $q->where('email', $email))
                 ->where(fn ($q) => $q->where('status', TenantMemberStatus::Active)->orWhere('is_owner', true))->exists(),
                 409, 'This account is already a member.');
+            PlanUsage::ensureRoom($access->tenant, 'staff');
 
             $token = Str::random(64);
             $invite = TenantInvitation::forceCreate([

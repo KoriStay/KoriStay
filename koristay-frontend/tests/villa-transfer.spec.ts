@@ -85,6 +85,7 @@ test('a villa without an account does not leave the guest guessing', async ({ pa
   await book(page, '/unit/live', 'Kirim pemesanan', { ...booking, accounts: [] })
   const details = page.getByRole('region', { name: 'Detail transfer' })
   await expect(details).toContainText(/Total Rp\s1\.500\.000/)
+  await expect(details).toContainText('Booking berlaku sampai 31 Januari 2035 pukul 14.32 WITA.')
   await expect(details).toContainText('Villa belum mencantumkan rekening transfer.')
   await expect(details.getByRole('list')).toHaveCount(0)
 })
