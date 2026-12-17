@@ -29,24 +29,22 @@ defineProps<{ paths: LocalePaths; en: boolean }>()
 .language-toggle {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
+  overflow: hidden;
   border: 1px solid currentColor;
   border-radius: var(--ks-pill);
-  gap: 2px;
 }
 a {
   display: grid;
   place-items: center;
-  min-width: 35px;
-  min-height: 32px;
+  min-width: 39px;
+  min-height: 38px;
   padding: 4px 7px;
   font-size: 11px;
   font-weight: 600;
-  border-radius: var(--ks-pill);
 }
 a[aria-current] {
-  background: #bce9c8;
-  color: #10492c;
+  background: var(--language-active-bg, var(--ks-lime));
+  color: var(--language-active-text, #10492c);
 }
 a:not([aria-current]):hover {
   background: var(--ks-sage);
@@ -54,6 +52,6 @@ a:not([aria-current]):hover {
 }
 a:focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 2px;
+  outline-offset: -4px;
 }
 </style>

@@ -38,7 +38,7 @@ const demoUrl = computed(() => templateDemo(villaUrl, selected.value, lang.value
         </button>
       </div>
     </div>
-    <TemplatePreview id="devices" :theme="selected" :en="en" />
+    <TemplatePreview id="devices" :key="selected" :theme="selected" :en="en" />
     <div class="caption">
       <div aria-live="polite" aria-atomic="true">
         <strong>{{ profile.name }}</strong>

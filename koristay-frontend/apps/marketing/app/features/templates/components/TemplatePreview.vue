@@ -1,43 +1,73 @@
 <script setup lang="ts">
+import { demoUnits } from '../../../../../../layers/shared/demoUnits'
 import { demoProfiles, type VillaTemplate } from '../../../../../../layers/shared/templates'
 const {
   theme,
   en = false,
   priority = false,
 } = defineProps<{ theme: VillaTemplate; en?: boolean; priority?: boolean }>()
+const currency = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0,
+})
 const profile = computed(() => demoProfiles[theme])
 </script>
 <template>
-  <div class="stage" :class="theme" aria-hidden="true">
+  <div class="stage" :class="theme">
     <div v-for="device in ['desktop', 'phone']" :key="device" :class="device">
       <div class="chrome"><i /><i /><i /></div>
-      <div class="screen">
-        <img
-          class="photo"
-          :src="'/images/' + profile.photo + '-sm.webp'"
-          width="820"
-          height="640"
-          :loading="priority ? 'eager' : 'lazy'"
-          :fetchpriority="priority ? 'high' : 'auto'"
-          alt=""
-        />
-        <div class="mast">
-          <img src="/mark.svg" width="24" height="26" alt="" />{{ profile.name }}<span>EN</span
-          ><b>{{ en ? 'Browse villas' : 'Pilihan villa' }} ↓</b>
+      <div
+        class="viewport"
+        tabindex="0"
+        role="region"
+        :aria-label="
+          en
+            ? profile.name + ' ' + device + ' preview'
+            : 'Pratinjau ' + (device === 'phone' ? 'HP' : 'desktop') + ' ' + profile.name
+        "
+      >
+        <div class="screen">
+          <img
+            class="photo"
+            :src="'/images/' + profile.photo + '-sm.webp'"
+            width="820"
+            height="640"
+            :loading="priority ? 'eager' : 'lazy'"
+            :fetchpriority="priority ? 'high' : 'auto'"
+            alt=""
+          />
+          <div class="mast" aria-hidden="true">
+            <img src="/mark.svg" width="24" height="26" alt="" />{{ profile.name }}<span>EN</span
+            ><b>{{ en ? 'Browse villas' : 'Pilihan villa' }} ↓</b>
+          </div>
+          <div class="headline">
+            <small>{{ profile.location }}</small>
+            <div class="title">{{ profile.name }}</div>
+            <p>
+              {{
+                en
+                  ? 'Choose a villa and book directly with our team.'
+                  : 'Pilih villa dan pesan langsung dengan tim kami.'
+              }}
+            </p>
+          </div>
         </div>
-        <div class="headline">
-          <small>{{ profile.location }}</small>
-          <div class="title">{{ profile.name }}</div>
-          <p>
-            {{
-              en
-                ? 'Choose a villa and book directly with our team.'
-                : 'Pilih villa dan pesan langsung dengan tim kami.'
-            }}
-          </p>
+        <div class="units">{{ en ? 'Places to stay' : 'Pilihan menginap' }}</div>
+        <div class="rooms">
+          <div v-for="[slug, name, english, guests, price, image] in demoUnits[theme]" :key="slug">
+            <img :src="'/images/' + image + '-sm.webp'" width="820" height="640" loading="lazy" alt="" />
+            <div>
+              <strong>{{ en ? english : name }}</strong>
+              <p>
+                {{ guests }} {{ en ? 'guests' : 'tamu' }} · {{ currency.format(price) }} /
+                {{ en ? 'night' : 'malam' }}
+              </p>
+            </div>
+          </div>
         </div>
+        <div class="credit">{{ profile.name }} · {{ profile.location }}</div>
       </div>
-      <div class="units">{{ en ? 'Places to stay' : 'Pilihan menginap' }}</div>
     </div>
   </div>
 </template>
@@ -79,8 +109,68 @@ const profile = computed(() => demoProfiles[theme])
 .desktop {
   left: 11%;
   top: 10%;
+  height: 90%;
   width: 69%;
   border-radius: 1.2em;
+}
+.viewport {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #78938a88 transparent;
+}
+.viewport:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: -3px;
+}
+.desktop .viewport {
+  height: calc(100% - 2.6em);
+}
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25em;
+  padding: 0 6% 5%;
+}
+.desktop .rooms {
+  padding-right: 12%;
+}
+.desktop .rooms > div:only-child {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 50% 1fr;
+  align-items: center;
+  gap: 2em;
+  font-size: 1.2em;
+}
+.rooms img {
+  width: 100%;
+  aspect-ratio: 1.4;
+  object-fit: cover;
+  border-radius: 0.75em;
+  margin-bottom: 0.7em;
+}
+.rooms strong {
+  font-size: 1.25em;
+  font-weight: 500;
+}
+.rooms p,
+.credit {
+  font: 0.85em/1.6 var(--ks-font);
+  margin-top: 0.3em;
+}
+.credit {
+  padding: 3% 6%;
+  border-top: 1px solid var(--ks-line);
+}
+.phone .rooms {
+  grid-template-columns: 1fr;
+  font-size: 0.78em;
+  padding: 0 7% 10%;
+}
+.phone .credit {
+  font-size: 0.62em;
+  padding: 7%;
 }
 .chrome {
   height: 2.6em;
@@ -286,7 +376,11 @@ small,
     width: 92%;
     left: 4%;
     top: 7%;
+    height: 72%;
     font-size: 1.34cqw;
+  }
+  .desktop .rooms {
+    padding-right: 33%;
   }
   .phone {
     right: 7%;

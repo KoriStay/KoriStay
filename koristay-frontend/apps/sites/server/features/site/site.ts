@@ -1,3 +1,4 @@
+import { demoUnits, type DemoUnit } from '../../../../../layers/shared/demoUnits'
 import type { H3Event } from 'h3'
 import { villaTemplates, demoProfiles } from '../../../../../layers/shared/templates'
 
@@ -24,14 +25,10 @@ const previews: Record<string, SiteProfile> = {
 const localSites: Record<string, SiteProfile> = import.meta.dev
   ? { 'villa.localhost': previews['canggu.localhost']! }
   : {}
-const inventory: Record<string, [string, string, string, number, number, string][]> = {
-  'rumah-sawah': [
-    ['villa-kolam', 'Villa Kolam Dua Kamar', 'Two-bedroom pool villa', 4, 2400000, 'terrace'],
-    ['suite-taman', 'Suite Taman', 'Garden suite', 2, 1350000, 'suite'],
-    ['villa-keluarga', 'Villa Keluarga Tiga Kamar', 'Three-bedroom family villa', 6, 3600000, 'pool'],
-  ],
-  'taman-jogja': [['suite-taman', 'Suite Taman', 'Garden suite', 2, 950000, 'suite']],
-  'teluk-raja-ampat': [['villa-laut', 'Villa Tepi Laut', 'Ocean villa', 4, 2700000, 'ocean']],
+const inventory: Record<string, DemoUnit[]> = {
+  'rumah-sawah': demoUnits.rimba,
+  'taman-jogja': demoUnits.laras,
+  'teluk-raja-ampat': demoUnits.pesisir,
   'kori-canggu': [['ocean-pool-villa', 'Ocean Pool Villa', 'Ocean Pool Villa', 4, 2500000, 'pool']],
 }
 
