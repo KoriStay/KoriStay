@@ -307,6 +307,36 @@ test('login, opaque session, workspace switching and logout', async ({ page, req
   await expect(page.getByRole('button', { name: 'Masuk' })).toBeVisible()
 })
 
+test('failed logout locks the console across reloads until the session is closed', async ({ page }) => {
+  await page.goto(consoleUrl)
+  await page.getByLabel('Email').fill('staff@example.org')
+  await page.getByLabel('Kata sandi', { exact: true }).fill('demo-password')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Masuk' }).click()
+  await expect(page.getByText('Villa ubud')).toBeVisible()
+  const other = await page.context().newPage()
+  await other.goto(consoleUrl)
+  await expect(other.getByText('Villa ubud')).toBeVisible()
+  await page.route('**/api/auth/logout', (route) => route.abort())
+  let restored = false
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/auth/me')) restored = true
+  })
+  await page.getByRole('button', { name: 'Keluar' }).click()
+  await expect(page.getByRole('alert')).toContainText('Sesi mungkin masih aktif')
+  await expect(other.getByText('Villa ubud')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Coba keluar lagi' })).toBeEnabled()
+  expect(restored).toBe(false)
+  await page.unroute('**/api/auth/logout')
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.getByRole('button', { name: 'Masuk' })).toBeVisible()
+  await expect(other.getByRole('button', { name: 'Masuk' })).toBeVisible()
+  expect((await page.context().cookies()).some((c) => c.name === 'ks-local')).toBe(false)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Masuk' })).toBeVisible()
+})
+
 for (const [remember, hours] of [
   [false, 8],
   [true, 30 * 24],

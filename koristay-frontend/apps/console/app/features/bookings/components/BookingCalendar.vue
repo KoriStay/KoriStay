@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CalendarDays, ChevronLeft, ChevronRight, List, Plus } from '@lucide/vue'
 import SelectField from '~/components/ui/atoms/SelectField.vue'
+import type { BookingPreset } from '../types/booking'
 import UnitSchedule from './UnitSchedule.vue'
 import { useCalendarFilters } from '../composables/useCalendarFilters'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
@@ -9,7 +10,7 @@ import { day, formatDate } from '~/shared/utils/format'
 import { useBookingCalendar } from '../composables/useBookingCalendar'
 import { monthStart } from '../utils/calendar'
 
-defineEmits<{ create: [date: string, unitId?: number]; list: [] }>()
+defineEmits<{ create: [preset: BookingPreset]; list: [] }>()
 const { can } = useWorkspaceContext()
 const { propertyId, unitId, properties, choices, visibleUnits, pending, error, reload } =
   useCalendarFilters()
@@ -156,7 +157,7 @@ defineExpose({
           v-else-if="selected >= today && can('bookings.create') && can('units.view')"
           :disabled="loading || pending || failed || more"
           class="create"
-          @click="$emit('create', selected, unitId)"
+          @click="$emit('create', { date: selected, unitId, propertyId })"
         >
           <Plus :size="17" /> Tambah reservasi
         </button>

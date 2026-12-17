@@ -4,6 +4,12 @@ export default defineNuxtConfig({
   css: ['~/assets/main.css'],
   modules: ['@nuxt/eslint', '@nuxt/ui', '@pinia/nuxt'],
   ssr: false,
+  hooks: {
+    // Keep the private workspace out of the login page's idle downloads.
+    'build:manifest'(manifest) {
+      for (const chunk of Object.values(manifest)) chunk.prefetch = false
+    },
+  },
   ui: { fonts: false, colorMode: false },
   runtimeConfig: {
     public: {

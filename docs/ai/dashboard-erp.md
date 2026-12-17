@@ -10,9 +10,19 @@ Baca `AGENTS.md` root, [panduan frontend](../../koristay-frontend/AGENTS.md), [s
 - [index.vue](../../koristay-frontend/apps/console/app/pages/index.vue) menyusun fitur autentikasi dan workspace. Formulir, undangan dan pemulihan kata sandi berada di `app/features/auth`; profil akun disimpan di store Pinia auth.
 - [WorkspaceView.vue](../../koristay-frontend/apps/console/app/features/workspace/components/WorkspaceView.vue) mengatur konteks dan pemilihan fitur. Dashboard, properti, unit, reservasi, tim, tenant dan aktivitas memiliki modul, interface dan akses API sendiri. Super admin bisa berpindah antara platform dan workspace.
 - [ConsoleShell.vue](../../koristay-frontend/apps/console/app/components/shell/ConsoleShell.vue) menyediakan navigasi desktop dan ponsel, pemilih workspace, identitas akun, undangan dan logout.
-- Store Pinia workspace menyimpan slug aktif dan akses efektif. View memakai slug sebagai key; request menangkap scope tetap, dibatalkan ketika fitur ditutup dan mengabaikan respons lama. Data daftar dan formulir tidak disimpan global.
+- Store Pinia workspace menyimpan slug aktif dan akses efektif. View memakai `workspaceStore.revision` sebagai key. Setiap pilihan workspace menaikkan revisi, termasuk ketika kembali ke slug sebelumnya. Permintaan baca memakai slug tetap dan dibatalkan ketika fitur ditutup. Respons lama diabaikan. Data daftar dan formulir tidak disimpan global.
 - `apps/console/server/api/[...action].ts` adalah perantara Nitro ke Laravel. Token Sanctum tetap di server. Browser memakai cookie sesi HttpOnly. Pertahankan daftar rute yang diizinkan dan validasi origin. Sesi disimpan terenkripsi di disk lewat `server/utils/sessions.ts` dan berakhir bersama token Laravel.
 - Marketing sudah memiliki beranda serta Fitur, Cara Kerja, Harga, Template dan FAQ. Lihat [audit marketing](../marketing-audit.md). Jangan menggunakan data ilustrasi di sana sebagai data ERP.
+
+## Pemuatan modul dan sesi
+
+Build console menonaktifkan prefetch otomatis agar browser tidak mengunduh workspace saat halaman masuk sedang diam. Halaman masuk memuat `WorkspaceView` setelah identitas dan akses akun tersedia. Ringkasan ikut dimuat bersama kerangka workspace. Modul lain diimpor dinamis melalui `lazyModule` saat dibuka. Tombol cepat menunggu modul tujuan siap. Pindah menu atau workspace membatalkan pembukaan formulir yang tertunda.
+
+Saat pengguna keluar, console menghapus state akun dan workspace segera. Bila permintaan terputus, layar menampilkan tindakan coba lagi. Tab lain pada origin yang sama mengikuti perubahan melalui event `storage`. Saat koneksi pulih atau halaman dimuat ulang, selesaikan logout sebelum meminta profil. Lihat [kontrak sesi](../erp-frontend-contract.md#sesi-console).
+
+## Kalender
+
+Filter properti membatasi unit yang dapat dipilih pada formulir tambah reservasi dari kalender. Memilih unit juga mengisi unit tersebut di formulir. Buka formulir dari menu Reservasi untuk melihat seluruh unit sesuai izin. Hari check-out muncul di agenda keberangkatan. Malamnya bisa dipilih bila tidak ada reservasi lain. Jadwal per unit menunggu semua halaman data bulan itu selesai dimuat.
 
 ## Ringkasan
 

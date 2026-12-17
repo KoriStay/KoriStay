@@ -2,6 +2,12 @@
 
 Console ada di `koristay-frontend/apps/console`. Sebelum mengubah Laravel, baca `koristay-backend/AGENTS.md` dan [konvensi API](api-conventions.md). Periksa branch aktif. Pekerjaan frontend ini tidak mengubah skema maupun model.
 
+## Sesi console
+
+`POST /api/auth/login` menerima `remember` opsional. Laravel mengembalikan `expires_at` dan token perangkat ke Nitro. Sesi biasa dan sesi super admin berlaku 8 jam. Pengguna lain yang memilih Ingat saya memperoleh 30 hari. Nitro meneruskan hanya `user` dan `workspaces` ke browser serta mengatur cookie sesi HttpOnly dengan masa berlaku yang sesuai.
+
+`POST /api/auth/logout` dikirim dari origin console dengan JSON kosong. Respons sukses atau 401 mengakhiri alur keluar. Saat koneksi terputus, browser menyimpan penanda `ks.logout.pending` tanpa data akun, token atau workspace. Console menunda `GET /api/auth/me` sampai percobaan keluar selesai. Penanda memakai localStorage dengan cookie cadangan jika penulisan gagal. Hanya server yang dapat mencabut sesi. Lihat [kontrak autentikasi Laravel](api-conventions.md).
+
 ## Integrasi unit
 
 CRUD unit aktif secara default di console dan Nitro. Pada instalasi Laravel lama tanpa CRUD, gunakan `NUXT_PUBLIC_UNIT_WRITES=false` untuk menutup tiga operasi tulis dan menampilkan pratinjau formulir. Pengaitan unit lama tetap tersedia. Laravel memeriksa izin dan cakupan properti untuk setiap operasi.
@@ -14,6 +20,10 @@ Dari folder `koristay-frontend`, jalankan `npm run build:sites`, `npm run build:
 | PATCH `/units/{id}` | ID unit numerik. Kolom sama tanpa `property_id`. |
 | DELETE `/units/{id}` | Tolak dengan 409 bila ada riwayat reservasi. |
 | PUT `/units/{id}/property` | Pengaitan permanen unit lama yang belum mempunyai properti. Kirim `property_id` ULID. |
+
+## Kalender dan pilihan unit
+
+Console meminta `GET /api/erp/bookings?month=YYYY-MM` dengan `property_id` (ULID) dan `unit_id` (angka) opsional. Nitro membentuk filter Laravel untuk periode menginap dan status selain batal, lalu membatasi field kalender. Kontak tamu tidak dikirim ke kalender. Formulir dari kalender meminta `GET /api/erp/units?property_id=...` bila properti dipilih. Nitro memvalidasi ULID dan meneruskan `filter[property_id]` ke Laravel pada setiap halaman. Otorisasi dan validasi ketersediaan tetap di Laravel.
 
 ## Operasi console
 

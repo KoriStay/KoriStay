@@ -121,15 +121,16 @@ export default defineEventHandler(async (event) => {
   const bookings = !write && route === 'erp/bookings'
   const month = bookings ? params.month : undefined
   if (bookings && params.sort === 'check_in') query.sort = 'check_in'
+  if ((month !== undefined || (!write && route === 'erp/units')) && params.property_id !== undefined) {
+    const propertyId = params.property_id
+    if (typeof propertyId !== 'string' || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(propertyId))
+      throw createError({ statusCode: 400 })
+    query['filter[property_id]'] = propertyId
+  }
   if (month !== undefined) {
     if (typeof month !== 'string' || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month))
       throw createError({ statusCode: 400 })
-    const { property_id: propertyId, unit_id: unitId } = params
-    if (propertyId !== undefined) {
-      if (typeof propertyId !== 'string' || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(propertyId))
-        throw createError({ statusCode: 400 })
-      query['filter[property_id]'] = propertyId
-    }
+    const unitId = params.unit_id
     if (unitId !== undefined) {
       if (
         typeof unitId !== 'string' ||

@@ -97,9 +97,20 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
       other: await bookings('unit_id=' + (unitId + 1)),
       otherProperty: await bookings('property_id=01J00000000000000000000009'),
       invalid: (await fetch(url + 'unit_id=1,2', { headers })).status,
+      invalidProperty: (await fetch('/api/erp/units?property_id=bad', { headers })).status,
+      unrelatedUnits: (
+        await (await fetch('/api/erp/units?property_id=01J00000000000000000000009', { headers })).json()
+      ).meta.total,
     }
   }, calendar.data[0].unit_id)
-  expect(filtered).toEqual({ same: 1, other: 0, otherProperty: 0, invalid: 400 })
+  expect(filtered).toEqual({
+    same: 1,
+    other: 0,
+    otherProperty: 0,
+    invalid: 400,
+    invalidProperty: 400,
+    unrelatedUnits: 0,
+  })
   const languages = await page.evaluate(async () => {
     const response = await fetch('/api/erp/bookings', { headers: { 'X-Tenant': 'kori-canggu' } })
     const { data } = (await response.json()) as { data: { guest_name: string; locale: string }[] }

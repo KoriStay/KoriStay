@@ -1,20 +1,12 @@
 <script setup lang="ts">
+import { lazyModule } from '~/shared/utils/lazyModule'
+import type { BookingPreset } from '~/features/bookings/types/booking'
 import type { Component } from 'vue'
 import { storeToRefs } from 'pinia'
 import ConsoleShell from '~/components/shell/ConsoleShell.vue'
 import WorkspaceOverview from '~/features/dashboard/components/WorkspaceOverview.vue'
-import PropertiesModule from '~/features/properties/components/PropertiesModule.vue'
-import UnitsModule from '~/features/units/components/UnitsModule.vue'
-import BookingCalendar from '~/features/bookings/components/BookingCalendar.vue'
-import BookingsModule from '~/features/bookings/components/BookingsModule.vue'
-import StaffModule from '~/features/team/components/StaffModule.vue'
-import InvitationsModule from '~/features/team/components/InvitationsModule.vue'
-import RolesModule from '~/features/team/components/RolesModule.vue'
-import TenantsModule from '~/features/platform/components/TenantsModule.vue'
-import WorkspaceSettings from '~/features/settings/components/WorkspaceSettings.vue'
 import { authApi } from '~/features/auth/api/auth.api'
 import { useAuthStore } from '~/features/auth/stores/auth.store'
-import ActivityModule from '~/features/activity/components/ActivityModule.vue'
 import { workspaceContextKey } from '../context'
 import { useWorkspaceStore } from '../stores/workspace.store'
 import { workspaceApi } from '../api/workspace.api'
@@ -22,6 +14,20 @@ import { workspaceSections, platformSections } from '../data/sections'
 import { createConsoleApi } from '~/shared/api/client'
 import { statusCode } from '~/shared/utils/errors'
 
+const PropertiesModule = lazyModule(
+  () => import('~/features/properties/components/PropertiesModule.vue'),
+)
+const UnitsModule = lazyModule(() => import('~/features/units/components/UnitsModule.vue'))
+const BookingCalendar = lazyModule(() => import('~/features/bookings/components/BookingCalendar.vue'))
+const BookingsModule = lazyModule(() => import('~/features/bookings/components/BookingsModule.vue'))
+const StaffModule = lazyModule(() => import('~/features/team/components/StaffModule.vue'))
+const InvitationsModule = lazyModule(() => import('~/features/team/components/InvitationsModule.vue'))
+const RolesModule = lazyModule(() => import('~/features/team/components/RolesModule.vue'))
+const TenantsModule = lazyModule(() => import('~/features/platform/components/TenantsModule.vue'))
+const WorkspaceSettings = lazyModule(
+  () => import('~/features/settings/components/WorkspaceSettings.vue'),
+)
+const ActivityModule = lazyModule(() => import('~/features/activity/components/ActivityModule.vue'))
 interface WorkspaceViewProps {
   spaces: { slug: string; name: string }[]
   admin: boolean
@@ -43,7 +49,7 @@ const ready = ref(false)
 const message = ref('')
 const content = ref<{
   refresh: () => Promise<void>
-  create?: (date?: string, unitId?: number) => void
+  create?: (preset?: BookingPreset) => void
   loading?: boolean
 }>()
 const full = () => !!(workspace ? access.value?.is_owner || access.value?.is_super_admin : props.admin)
@@ -88,7 +94,7 @@ const current = computed(() => (active.value === 'overview' ? WorkspaceOverview 
 const listeners = computed(() =>
   active.value === 'calendar'
     ? {
-        create: (date: string, unitId?: number) => create('bookings', date, unitId),
+        create: (preset: BookingPreset) => create('bookings', preset),
         list: () => show('bookings'),
       }
     : active.value === 'tenants'
@@ -142,15 +148,30 @@ async function open() {
     if (!disposed && request === controller) loading.value = false
   }
 }
+// Lazy modules can mount after multiple ticks. Deliver the intent only to the requested view.
+let pendingCreate: { key: string; preset?: BookingPreset } | undefined
+watch(
+  content,
+  (module) => {
+    if (!module?.create || pendingCreate?.key !== active.value || disposed || version !== store.revision)
+      return
+    const { preset } = pendingCreate
+    pendingCreate = undefined
+    module.create(preset)
+  },
+  { flush: 'post' },
+)
 function show(key: string) {
   if (key !== 'overview' && !choices.value.some((choice) => choice.key === key)) return
+  pendingCreate = undefined
   if (active.value === key) void content.value?.refresh()
   else active.value = key
 }
-async function create(key: string, date?: string, unitId?: number) {
-  show(key)
-  await nextTick()
-  content.value?.create?.(date, unitId)
+function create(key: string, preset?: BookingPreset) {
+  if (!choices.value.some((choice) => choice.key === key)) return
+  if (active.value === key && content.value?.create) return content.value.create(preset)
+  pendingCreate = { key, preset }
+  active.value = key
 }
 function refresh() {
   if (!ready.value) void open()
