@@ -22,7 +22,7 @@ Backend dan frontend berdiri sendiri tanpa alat monorepo. Backend adalah modular
 | `apps/sites` | SSR per host | 3101 | Website tiap villa |
 | `apps/console` | CSR, noindex | 3102 | ERP dan administrasi platform |
 
-Frontend memakai feature-based architecture. Console memisahkan autentikasi, workspace, dashboard, properti, unit, reservasi, tim, platform dan aktivitas. Atomic Design dipakai pada UI reusable; komponen bisnis tetap dimiliki fitur. Pinia hanya menyimpan akun dan konteks workspace. API dan input memakai interface per domain; data daftar dan formulir tetap lokal. Marketing mengelompokkan fitur produk, panduan, harga, template dan FAQ. Sites memisahkan rendering situs, metadata dan booking; kontrak publik dipakai bersama Nitro dan frontend.
+Frontend memakai feature-based architecture. Console memuat workspace dan ringkasan setelah login. Modul properti, unit, kalender, reservasi, tim, pengaturan, platform dan aktivitas dimuat saat dibuka. Atomic Design dipakai pada UI reusable; komponen bisnis tetap dimiliki fitur. Pinia hanya menyimpan akun dan konteks workspace. API dan input memakai interface per domain; data daftar dan formulir tetap lokal. Marketing mengelompokkan fitur produk, panduan, harga, template dan FAQ. Sites memisahkan rendering situs, metadata dan booking; kontrak publik dipakai bersama Nitro dan frontend.
 
 ## Dokumen acuan
 
@@ -59,7 +59,7 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 - Fondasi tiga aplikasi Nuxt, layer bersama, uji Playwright dan uji integrasi dengan Laravel.
 - Landing page: hero, navbar, fitur, cara kerja, galeri template, harga, FAQ, CTA dan footer.
 - Situs villa SSR per host dengan tiga template (`pesisir`, `laras`, `rimba`) dan dua bahasa.
-- Console: login, undangan, pemulihan password, pemilih workspace, Ringkasan sesuai izin, tenant, tim, properti, reservasi dan log aktivitas.
+- Console: login, undangan, pemulihan password, pemilih workspace, Ringkasan sesuai izin, tenant, tim, properti, unit, kalender, reservasi, pengaturan workspace dan log aktivitas.
 
 ### Halaman marketing
 

@@ -29,9 +29,9 @@ Status menunjukkan kemajuan modul secara keseluruhan. Sebagian fitur dapat terse
 
 ### 2A. Kalender reservasi dan blok tanggal
 
-Kalender bulanan, agenda harian, reservasi lintas bulan, dan pembuatan reservasi dari tanggal pilihan sudah tersedia.
+Kalender bulanan, agenda harian, reservasi lintas bulan, filter properti dan unit, serta jadwal per unit sudah tersedia. Formulir reservasi membawa tanggal dan filter properti dari kalender serta memilih unit bila ditentukan.
 
-Langkah berikutnya mencakup filter properti dan unit, tampilan jadwal per unit, blok tanggal manual dengan alasan, serta pembukaan kembali tanggal. Hari check-out tetap muncul di agenda keberangkatan. Malam pada tanggal itu dapat digunakan untuk reservasi berikutnya jika tidak ada reservasi atau blok lain.
+Berikutnya, tambahkan blok tanggal manual dengan alasan serta pembukaan kembali tanggal. Hari check-out tetap muncul di agenda keberangkatan. Malam pada tanggal itu dapat digunakan untuk reservasi berikutnya jika tidak ada reservasi atau blok lain.
 
 - Booking, blok manual, dan nantinya kalender luar memakai satu tabel ketersediaan per unit. Database menolak tanggal yang bentrok dari jalur mana pun.
 - Laravel memeriksa hak akses, cakupan properti dan konflik jadwal. Console menampilkan status yang diterima dari server.

@@ -278,6 +278,24 @@ test('calendar filters inventory and carries the selected night and unit into th
   await expect(schedule.getByText('Kamar Taman')).toHaveCount(0)
   await expect(page.getByText('Tidak ada agenda pada tanggal ini')).toBeVisible()
   expect(queries.at(-1)?.get('property_id')).toBe('b')
+  const inventory = page.waitForRequest(
+    (request) =>
+      request.url().includes('/erp/units?') &&
+      new URL(request.url()).searchParams.get('property_id') === 'b',
+  )
+  await page.getByRole('button', { name: 'Tambah reservasi' }).click()
+  const form = page.getByRole('dialog')
+  await expect(form.locator('input[name="check_in"]')).toHaveValue('2026-12-15')
+  await inventory
+  await form.getByRole('combobox', { name: 'Unit', exact: true }).click()
+  await expect(page.getByRole('option', { name: /Kamar Kolam/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /Kamar Taman/ })).toHaveCount(0)
+  await page.getByRole('option', { name: /Kamar Kolam/ }).click()
+  await form.getByRole('button', { name: 'Tutup' }).click()
+  await expect(form).toBeHidden()
+  await page.getByRole('button', { name: 'Kalender', exact: true }).click()
+  await page.getByLabel('Filter properti').click()
+  await page.getByRole('option', { name: 'Villa B' }).click()
   await page.getByRole('button', { name: 'Reset filter' }).click()
   await page.getByLabel('Filter unit').click()
   await page.getByRole('option', { name: 'Kamar Taman' }).click()
@@ -300,4 +318,42 @@ test('calendar filters inventory and carries the selected night and unit into th
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('input[name="check_in"]')).toHaveValue('2026-12-16')
   await expect(dialog).toContainText('Kamar Taman')
+})
+
+test('navigation cancels a quick action while the reservations module loads', async ({ page }) => {
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/me') return route.fulfill({ json: profile })
+    if (path === '/api/erp/workspace')
+      return route.fulfill({
+        json: {
+          data: {
+            permissions: ['bookings.view', 'bookings.create', 'units.view'],
+            timezone: 'Asia/Makassar',
+          },
+        },
+      })
+    return route.fulfill({ json: { data: [], meta: { last_page: 1, total: 0 } } })
+  })
+  await page.goto(host)
+  const add = page.getByRole('button', { name: 'Tambah reservasi' })
+  await expect(add).toBeVisible()
+  let resume!: () => void
+  const wait = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  await page.route('**/_nuxt/*.js', async (route) => {
+    await wait
+    await route.continue()
+  })
+  try {
+    await add.click()
+    await expect(page.getByText('Memuat modul…')).toBeVisible()
+    await page.getByRole('button', { name: 'Ringkasan', exact: true }).click()
+  } finally {
+    resume()
+  }
+  await page.getByRole('button', { name: 'Reservasi', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Reservasi')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

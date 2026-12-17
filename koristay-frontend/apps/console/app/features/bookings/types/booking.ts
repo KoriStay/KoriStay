@@ -41,3 +41,9 @@ export interface BookingInput {
   guest_phone: string
   locale: BookingLocale
 }
+
+export interface BookingPreset {
+  date: string
+  propertyId?: string
+  unitId?: number
+}

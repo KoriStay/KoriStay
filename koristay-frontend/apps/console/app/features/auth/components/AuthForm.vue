@@ -3,8 +3,21 @@ import { ArrowRight, Eye, EyeOff, Mail, LockKeyhole } from '@lucide/vue'
 import type { AuthFlow } from '../composables/useAuthFlow'
 const { marketingUrl } = useRuntimeConfig().public
 const props = defineProps<{ flow: AuthFlow }>()
-const { reveal, loading, mode, label, form, invitation, warning, note, busy, changeMode, submit } =
-  props.flow
+const {
+  logoutPending,
+  retryLogout,
+  reveal,
+  loading,
+  mode,
+  label,
+  form,
+  invitation,
+  warning,
+  note,
+  busy,
+  changeMode,
+  submit,
+} = props.flow
 </script>
 
 <template>
@@ -17,6 +30,13 @@ const { reveal, loading, mode, label, form, invitation, warning, note, busy, cha
         <a class="back-home" :href="marketingUrl">← Kembali ke beranda</a>
       </div>
       <div v-if="loading" role="status">Membuka workspace…</div>
+      <form v-else-if="logoutPending" @submit.prevent="retryLogout">
+        <h1>{{ busy ? 'Sedang keluar…' : 'Belum berhasil keluar' }}</h1>
+        <p v-if="!busy" role="alert">
+          Sesi mungkin masih aktif. Periksa koneksi dan coba lagi sebelum meninggalkan perangkat ini.
+        </p>
+        <UButton type="submit" :loading="busy">Coba keluar lagi</UButton>
+      </form>
       <form v-else @submit.prevent="submit">
         <h1>{{ mode === 'login' ? 'Selamat datang kembali' : label }}</h1>
         <p>

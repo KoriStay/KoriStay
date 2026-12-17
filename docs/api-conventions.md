@@ -60,6 +60,8 @@ Respons `POST /api/auth/login` memakai field tingkat teratas untuk menjaga kompa
 
 Token berlaku 8 jam, atau 30 hari bila `remember` bernilai true. Super admin selalu 8 jam. `expires_at` memuat waktu berakhirnya dan tidak diperpanjang oleh pemakaian.
 
+Untuk klien web, token dan waktu kedaluwarsa diproses di Nitro. Alur pemulihan sesi dan percobaan ulang logout dijelaskan di [kontrak console](erp-frontend-contract.md#sesi-console).
+
 ### Memilih workspace
 
 Klien dapat membuka satu workspace otomatis atau menampilkan pemilih ketika ada beberapa pilihan. Daftar kosong tetap valid, termasuk untuk super admin tanpa membership. Gunakan slug dari tab aktif untuk setiap request ERP. Token yang sama bisa dipakai pada beberapa tab tanpa endpoint switch.

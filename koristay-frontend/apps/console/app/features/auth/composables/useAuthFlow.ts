@@ -1,3 +1,4 @@
+import { statusCode } from '~/shared/utils/errors'
 import { storeToRefs } from 'pinia'
 import { useAuthStore } from '../stores/auth.store'
 import { authApi } from '../api/auth.api'
@@ -57,7 +58,71 @@ export function useAuthFlow() {
   watch(account, (current) => {
     if (current?.user.email_verified && invitation.value) nextTick(() => inviteDialog.value?.showModal())
   })
+  // This flag contains no identity, workspace or credential. Only Nitro can clear the HttpOnly cookie.
+  const logoutKey = 'ks.logout.pending'
+  const logoutPending = ref(false)
+  function pendingOnDevice() {
+    try {
+      return (
+        localStorage.getItem(logoutKey) === '1' || document.cookie.split('; ').includes(logoutKey + '=1')
+      )
+    } catch {
+      return document.cookie.split('; ').includes(logoutKey + '=1')
+    }
+  }
+  function markLogout(pending: boolean) {
+    try {
+      if (pending) localStorage.setItem(logoutKey, '1')
+      else localStorage.removeItem(logoutKey)
+    } catch {
+      // A non-sensitive fallback for browsers that block localStorage.
+      if (pending) document.cookie = logoutKey + '=1; Path=/; SameSite=Strict; Max-Age=2592000'
+    }
+    if (!pending) document.cookie = logoutKey + '=; Path=/; SameSite=Strict; Max-Age=0'
+  }
+  function lock() {
+    auth.clear()
+    mode.value = 'login'
+    invitation.value = form.email = form.name = ''
+    reset()
+    logoutPending.value = true
+  }
+  async function logout() {
+    if (busy.value) return
+    markLogout(true)
+    lock()
+    busy.value = true
+    try {
+      await authApi.send('logout', {})
+    } catch (error) {
+      // A missing or expired session is already signed out.
+      if (statusCode(error) !== 401) return
+    } finally {
+      busy.value = false
+    }
+    markLogout(false)
+    logoutPending.value = false
+  }
+  function retryLogout() {
+    if (logoutPending.value) void logout()
+  }
+  function syncLogout(event: StorageEvent) {
+    if (event.key !== logoutKey) return
+    if (event.newValue === '1') lock()
+    else logoutPending.value = false
+  }
+  onBeforeUnmount(() => {
+    window.removeEventListener('online', retryLogout)
+    window.removeEventListener('storage', syncLogout)
+  })
   onMounted(async () => {
+    window.addEventListener('online', retryLogout)
+    window.addEventListener('storage', syncLogout)
+    if (pendingOnDevice()) {
+      loading.value = false
+      await logout()
+      return
+    }
     invitation.value = new URLSearchParams(location.hash.slice(1)).get('token') || ''
     if (invitation.value) history.replaceState(null, '', location.pathname)
     try {
@@ -70,18 +135,14 @@ export function useAuthFlow() {
     }
   })
   async function send(action: AuthAction, body: Record<string, unknown>) {
-    if (busy.value) return
+    if (action === 'logout') return logout()
+    if (busy.value || logoutPending.value) return
     busy.value = true
     warning.value = ''
     note.value = ''
     try {
       const result = await authApi.send(action, body)
       if (action === 'login') auth.setAccount(result as Account)
-      if (action === 'logout') {
-        auth.clear()
-        invitation.value = ''
-        mode.value = 'login'
-      }
       if (action === 'invitations/accept') {
         inviteDialog.value?.close()
         invitation.value = ''
@@ -101,11 +162,6 @@ export function useAuthFlow() {
         note.value = 'Kata sandi diperbarui. Silakan masuk.'
       }
     } catch (err) {
-      if (action === 'logout') {
-        auth.clear()
-        invitation.value = ''
-        reset()
-      }
       const status = (err as { statusCode: number }).statusCode
       warning.value =
         status === 429
@@ -131,6 +187,8 @@ export function useAuthFlow() {
   }
 
   return {
+    logoutPending,
+    retryLogout,
     reveal,
     workspace,
     inviteDialog,

@@ -4,7 +4,8 @@ import { useWorkspaceStore } from '~/features/workspace/stores/workspace.store'
 import AuthForm from '~/features/auth/components/AuthForm.vue'
 import AccountPending from '~/features/auth/components/AccountPending.vue'
 import InvitationDialog from '~/features/auth/components/InvitationDialog.vue'
-import WorkspaceView from '~/features/workspace/components/WorkspaceView.vue'
+import { lazyModule } from '~/shared/utils/lazyModule'
+const WorkspaceView = lazyModule(() => import('~/features/workspace/components/WorkspaceView.vue'))
 const flow = useAuthFlow()
 const workspaceStore = useWorkspaceStore()
 const { account, workspace, inviteDialog, invitation, warning, busy, send, expired } = flow

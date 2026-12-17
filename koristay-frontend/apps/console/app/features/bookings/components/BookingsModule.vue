@@ -12,7 +12,7 @@ import { ArrowRight } from '@lucide/vue'
 import { bookingsApi } from '../api/bookings.api'
 import { unitsApi } from '~/features/units/api/units.api'
 import type { Unit } from '~/features/units/types/unit'
-import type { Booking, BookingInput, BookingTransition } from '../types/booking'
+import type { Booking, BookingInput, BookingTransition, BookingPreset } from '../types/booking'
 import { collectPages } from '~/shared/api/client'
 import { day, money } from '~/shared/utils/format'
 
@@ -69,11 +69,11 @@ const capacity = computed(
 const firstCheckout = computed(() =>
   form.check_in ? new Date(Date.parse(form.check_in) + 86400000).toISOString().slice(0, 10) : undefined,
 )
-function edit(date = '', unitId?: number) {
+function edit(preset?: BookingPreset) {
   Object.assign(form, {
     unit_id: '',
     guests: 1,
-    check_in: date,
+    check_in: preset?.date ?? '',
     check_out: '',
     guest_name: '',
     guest_email: '',
@@ -82,8 +82,14 @@ function edit(date = '', unitId?: number) {
   })
   options.value = []
   return begin('form', 'Tambah reservasi', undefined, async (signal) => {
-    options.value = await collectPages((query) => unitsApi(context.api).list(query, signal))
-    if (unitId && options.value.some(unit => unit.id === unitId)) form.unit_id = unitId
+    const propertyId = preset?.propertyId
+    const inventory = await collectPages((query) =>
+      unitsApi(context.api).list(propertyId ? { ...query, property_id: propertyId } : query, signal),
+    )
+    if (signal.aborted) return
+    options.value = propertyId ? inventory.filter((unit) => unit.property_id === propertyId) : inventory
+    if (preset?.unitId && options.value.some((unit) => unit.id === preset.unitId))
+      form.unit_id = preset.unitId
   })
 }
 function transition(action: BookingTransition, label: string, row: Booking) {
@@ -188,7 +194,7 @@ function save() {
           :options="
             options.map((option) => ({ value: option.id, label: option.name + ' · #' + option.id }))
           "
-          placeholder="Pilih unit"
+          :placeholder="options.length ? 'Pilih unit' : 'Tidak ada unit untuk dipilih'"
           name="unit_id"
           required
       /></label>
