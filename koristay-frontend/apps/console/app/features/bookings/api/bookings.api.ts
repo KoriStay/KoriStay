@@ -1,6 +1,12 @@
 import type { ConsoleApi } from '~/shared/api/client'
 import type { CollectionQuery, PaginatedResponse } from '~/shared/types/api'
-import type { CalendarBooking, Booking, BookingInput, BookingTransition } from '../types/booking'
+import type {
+  CalendarBooking,
+  Booking,
+  BookingChanges,
+  BookingInput,
+  BookingTransition,
+} from '../types/booking'
 export function bookingsApi(api: ConsoleApi) {
   return {
     list: (query: CollectionQuery = {}, signal?: AbortSignal) =>
@@ -13,6 +19,14 @@ export function bookingsApi(api: ConsoleApi) {
           ...(propertyId && { property_id: propertyId }),
           ...(unitId && { unit_id: unitId }),
         },
+        signal,
+      }),
+    get: (id: number, signal: AbortSignal) =>
+      api.request<{ data: Booking }>('erp/bookings/' + id, { signal }),
+    update: (id: number, body: BookingChanges, signal: AbortSignal) =>
+      api.request<{ data: Booking }>('erp/bookings/' + id, {
+        method: 'PATCH',
+        body: { ...body },
         signal,
       }),
     create: (body: BookingInput, signal?: AbortSignal) =>

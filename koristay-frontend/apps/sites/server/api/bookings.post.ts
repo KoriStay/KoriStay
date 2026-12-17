@@ -7,7 +7,8 @@ export default defineEventHandler(async (event) => {
   ) {
     throw createError({ statusCode: 403 })
   }
-  const { unit_id, check_in, check_out, guest_name, guest_email, guests, locale } = await readBody(event)
+  const { unit_id, check_in, check_out, guest_name, guest_email, guest_phone, guests, locale } =
+    await readBody(event)
   return $fetch<{ data: { booking_code: string; total_price: number } }>('/public/bookings', {
     baseURL: useRuntimeConfig(event).apiBase,
     method: 'POST',
@@ -17,7 +18,7 @@ export default defineEventHandler(async (event) => {
       'X-Forwarded-For': visitorAddress(event),
       Accept: 'application/json',
     },
-    body: { unit_id, check_in, check_out, guest_name, guest_email, guests, locale },
+    body: { unit_id, check_in, check_out, guest_name, guest_email, guest_phone, guests, locale },
   })
     .then(({ data }) => ({ code: data.booking_code, total: data.total_price }))
     .catch((error) => {

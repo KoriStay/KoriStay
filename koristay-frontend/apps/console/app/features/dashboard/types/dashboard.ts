@@ -4,6 +4,7 @@ export interface Dashboard {
   units: { total: number; published: number } | null
   bookings: {
     pending: number
+    proofs_waiting?: number
     arrivals_today: number
     arrivals_waiting: number
     departures_today: number

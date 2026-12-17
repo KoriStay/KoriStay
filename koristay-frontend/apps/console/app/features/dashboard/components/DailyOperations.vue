@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Dashboard } from '~/features/dashboard/types/dashboard'
 import { LogIn, LogOut, BedDouble, Clock3 } from '@lucide/vue'
+const manualPayments = String(useRuntimeConfig().public.manualPayments) === 'true'
 defineProps<{ stats: NonNullable<Dashboard['bookings']>; today: Dashboard['today'] }>()
 const date = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',
@@ -34,6 +35,9 @@ const percent = new Intl.NumberFormat('id-ID', { style: 'percent', maximumFracti
       <div>
         <span><Clock3 />Menunggu</span><b>{{ stats.pending }}</b
         ><small>Semua tanggal</small>
+        <small v-if="manualPayments && stats.proofs_waiting" class="block"
+          >{{ stats.proofs_waiting }} bukti menunggu verifikasi</small
+        >
       </div>
       <div class="occupancy">
         <span>Okupansi malam ini</span

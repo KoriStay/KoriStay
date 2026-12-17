@@ -8,8 +8,8 @@ Urutan pengembangan disepakati pada 16 Desember 2026. Dokumen ini menjelaskan ur
 | --- | --- | --- | --- |
 | 1 | Fondasi ERP | | Selesai |
 | 2A | Kalender reservasi dan blok tanggal | 1 | Selesai |
-| 2B | Detail, perubahan reservasi, dan manajemen tamu | 2A | Direncanakan |
-| 2C | Pembayaran manual dan verifikasi transfer | 2B | Direncanakan |
+| 2B | Detail, perubahan reservasi, dan manajemen tamu | 2A | Selesai |
+| 2C | Pembayaran manual dan verifikasi transfer | 2B | Selesai |
 | 2D | Harga musiman dan rate management | 2B | Direncanakan |
 | 2E | Paket tenant dan pembatasan fitur | 1 | Direncanakan |
 | 2F | Pembayaran online tamu | 2C, pilihan payment gateway | Direncanakan |
@@ -41,7 +41,7 @@ Kalender menampilkan blok tanggal per unit. Owner, super admin, dan staf dengan 
 
 ### 2B. Detail, perubahan reservasi, dan manajemen tamu
 
-Mengubah tanggal, unit dan jumlah tamu, catatan internal, pencarian reservasi, serta riwayat menginap per tamu. Nomor telepon wajib untuk booking dari website villa.
+Detail reservasi tersedia dari daftar dan kalender. Staf dengan izin pembaruan dapat mengubah tanggal, unit, jumlah tamu, dan catatan internal. Daftar tamu dapat dicari dan membuka riwayat per email dalam cakupan properti pengguna. Nomor telepon wajib untuk booking dari website villa.
 
 **Selesai bila** front desk dapat menangani perubahan tanpa membatalkan dan membuat ulang reservasi, dan setiap perubahan tercatat di log.
 

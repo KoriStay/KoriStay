@@ -14,6 +14,7 @@ const readRoutes = [
   'erp/bookings',
   'erp/availability-blocks',
   'erp/units',
+  'erp/guests',
   'admin/tenants',
   'admin/activity-logs',
 ]
@@ -46,8 +47,27 @@ export default defineEventHandler(async (event) => {
   const unitWrites = String(config.public.unitWrites) === 'true'
   const removeStaff = method === 'DELETE' && /^erp\/staff\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(route)
   const block = /^erp\/availability-blocks\/[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(route)
+  const bookingDetail = /^erp\/bookings\/[1-9]\d*$/.test(route)
+  const paymentRoute = String(config.public.manualPayments) === 'true'
+  const proofFile =
+    paymentRoute &&
+    method === 'GET' &&
+    /^erp\/transfer-proofs\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/file$/i.test(route)
+  const paymentRead =
+    paymentRoute &&
+    method === 'GET' &&
+    /^erp\/bookings\/[1-9]\d*\/(payments|transfer-proofs)$/.test(route)
+  const paymentWrite =
+    paymentRoute &&
+    method === 'POST' &&
+    (/^erp\/bookings\/[1-9]\d*\/(payments|refunds)$/.test(route) ||
+      /^erp\/transfer-proofs\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/(accept|reject)$/i.test(route))
   const allowed =
     removeStaff ||
+    proofFile ||
+    paymentRead ||
+    paymentWrite ||
+    (bookingDetail && (method === 'GET' || method === 'PATCH')) ||
     (block && (method === 'PATCH' || method === 'DELETE')) ||
     (unitWrites &&
       ((method === 'POST' && route === 'erp/units') ||
@@ -109,7 +129,15 @@ export default defineEventHandler(async (event) => {
     'erp/roles': ['search'],
     'erp/properties': ['search', 'status', 'type'],
     'admin/tenants': ['search', 'status', 'archived'],
-    'erp/bookings': ['status', 'check_in_from', 'check_in_to'],
+    'erp/bookings': [
+      'status',
+      'check_in_from',
+      'check_in_to',
+      'search',
+      'guest_email',
+      'transfer_proof',
+    ],
+    'erp/guests': ['search'],
     'erp/activity-logs': ['event', 'from', 'to'],
     'admin/activity-logs': ['event', 'from', 'to'],
   }
@@ -118,7 +146,10 @@ export default defineEventHandler(async (event) => {
   for (const key of filters[route] || []) {
     const value = params[key]
     if (!value) continue
-    if (typeof value !== 'string' || value.length > 100) throw createError({ statusCode: 400 })
+    if (typeof value !== 'string' || value.length > (key === 'guest_email' ? 255 : 100))
+      throw createError({ statusCode: 400 })
+    if (key === 'transfer_proof' && (!paymentRoute || value !== 'waiting'))
+      throw createError({ statusCode: 400 })
     if (key === 'is_published' && !['0', '1'].includes(value)) throw createError({ statusCode: 400 })
     query[route === 'erp/bookings' || key === 'is_published' ? 'filter[' + key + ']' : key] = value
   }
@@ -155,6 +186,38 @@ export default defineEventHandler(async (event) => {
     if (bookings) query['filter[status]'] = 'pending,confirmed,checked_in,completed'
     query.per_page = 100
   }
+  if (proofFile) {
+    const response = await fetch(config.apiBase.replace(/\/$/, '') + '/' + route, {
+      headers: { ...headers, Accept: '*/*' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    }).catch(() => {
+      throw createError({ statusCode: 502 })
+    })
+    if (!response.ok || !response.body) {
+      if (response.status === 401 && id && session) {
+        await dropSession(id)
+        deleteCookie(event, key, { path: '/', secure })
+      }
+      throw createError({
+        statusCode: [401, 403, 404].includes(response.status) ? response.status : 502,
+      })
+    }
+    const extension = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'application/pdf': 'pdf',
+    }[response.headers.get('content-type') || '']
+    if (!extension) throw createError({ statusCode: 502 })
+    setResponseHeaders(event, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': 'attachment; filename="bukti-transfer.' + extension + '"',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    })
+    return sendStream(event, response.body)
+  }
   const result = await $fetch<Record<string, unknown>>('/' + route, {
     baseURL: config.apiBase,
     method,
@@ -174,6 +237,12 @@ export default defineEventHandler(async (event) => {
       const field = z.array(z.string()).optional()
       const errors = z.object({ name: field, email: field, phone: field }).safeParse(err.data?.errors)
       if (errors.success) throw createError({ statusCode, data: { errors: errors.data } })
+    }
+    if (bookingDetail && method === 'PATCH' && (statusCode === 409 || statusCode === 422)) {
+      const field = ['unit_id', 'check_in', 'check_out', 'guests', 'internal_note'].find((key) =>
+        Array.isArray(err.data?.errors?.[key]),
+      )
+      throw createError({ statusCode, data: { field } })
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
   })

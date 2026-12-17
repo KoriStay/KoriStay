@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'laravel.integration.ts',
+  testMatch: '*.integration.ts',
   workers: 1,
   reporter: 'list',
   webServer: [
