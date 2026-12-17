@@ -48,3 +48,20 @@ for (const [path, locale, submit] of [
     })
   })
 }
+
+test('a build leaves the local villa out and takes bookings over HTTPS only', async ({ request }) => {
+  const server = 'http://127.0.0.1:4101'
+  const local = await request.get(server + '/', { headers: { Host: 'villa.localhost' } })
+  expect(local.status()).toBe(404)
+  for (const [origin, status] of [
+    ['https://villa.example', 200],
+    ['http://villa.example', 403],
+    ['http://villa.example:4101', 403],
+  ] as const) {
+    const booking = await request.post(server + '/api/bookings', {
+      headers: { Host: 'villa.example:4101', Origin: origin },
+      data: {},
+    })
+    expect(booking.status(), origin).toBe(status)
+  }
+})
