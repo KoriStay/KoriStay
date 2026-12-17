@@ -24,13 +24,15 @@ final class AuditData
             'booking' => ['status', 'source', 'check_in', 'check_out', 'unit', 'guests', 'total_price'],
             'unit' => ['property_id', 'name', 'slug'],
             'block' => ['start_date', 'end_date', 'reason'],
+            'payment' => ['amount', 'method'],
+            'proof' => ['status', 'reason', 'amount'],
             default => [],
         };
         $result = [];
         foreach (Arr::only($input ?? [], $fields) as $key => $value) {
             if ($value === null) {
                 $result[$key] = null;
-            } elseif (in_array($key, ['unit', 'guests', 'total_price'], true)) {
+            } elseif (in_array($key, ['unit', 'guests', 'total_price', 'amount'], true)) {
                 if (is_int($value)) {
                     $result[$key] = $value;
                 }

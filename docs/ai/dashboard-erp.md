@@ -16,6 +16,8 @@ Baca `AGENTS.md` root, [panduan frontend](../../koristay-frontend/AGENTS.md), [s
 
 ## Pemuatan modul dan sesi
 
+Saat refresh, console memulihkan sesi sebelum merender login atau workspace. Console mengingat pilihan workspace dan menu per tab dan memeriksa kembali izin sebelum menampilkan menu tersebut.
+
 Build console menonaktifkan prefetch otomatis agar browser tidak mengunduh workspace saat halaman masuk sedang diam. Halaman masuk memuat `WorkspaceView` setelah identitas dan akses akun tersedia. Ringkasan ikut dimuat bersama kerangka workspace. Modul lain diimpor dinamis melalui `lazyModule` saat dibuka. Tombol cepat menunggu modul tujuan siap. Pindah menu atau workspace membatalkan pembukaan formulir yang tertunda.
 
 Saat pengguna keluar, console menghapus state akun dan workspace segera. Bila permintaan terputus, layar menampilkan tindakan coba lagi. Tab lain pada origin yang sama mengikuti perubahan melalui event `storage`. Saat koneksi pulih atau halaman dimuat ulang, selesaikan logout sebelum meminta profil. Lihat [kontrak sesi](../erp-frontend-contract.md#sesi-console).
@@ -25,6 +27,12 @@ Saat pengguna keluar, console menghapus state akun dan workspace segera. Bila pe
 Detail reservasi tersedia dari daftar dan kalender. Staf dengan izin `bookings.update` dapat mengganti unit, tanggal, jumlah tamu, dan catatan internal. Daftar unit mengikuti izin baca inventaris. Tanggal check-in terkunci setelah tamu check-in. Reservasi yang berakhir masih dapat diberi catatan. Laravel menghitung ulang harga jika tanggal atau unit berubah.
 
 Daftar Tamu menampilkan kontak dan riwayat reservasi per email sesuai cakupan properti staf. Pencarian tamu dan reservasi diproses oleh Laravel. Catatan internal hanya tersedia melalui rute ERP.
+
+## Pembayaran manual
+
+Frontend memuat status pembayaran, transaksi, dan bukti dari detail reservasi untuk staf dengan `payments.view`. Pencatatan pembayaran, refund, serta terima dan tolak bukti memakai izin masing-masing. Daftar reservasi menyediakan filter bukti yang menunggu verifikasi. File bukti transfer diunduh lewat rute privat tanpa cache.
+
+Console dan situs villa membuka alur ini ketika `NUXT_PUBLIC_MANUAL_PAYMENTS` aktif. Jalankan migration pembayaran bersama rilis backend dan frontend. Situs villa menampilkan Cek Booking dalam dua bahasa untuk memeriksa status dan mengunggah bukti. Demo tetap tanpa transaksi.
 
 ## Kalender
 

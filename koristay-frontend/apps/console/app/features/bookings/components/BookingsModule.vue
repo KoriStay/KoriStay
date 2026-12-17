@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paymentLabels } from '~/features/payments/types/payment'
 import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
@@ -19,6 +20,7 @@ import { day, money } from '~/shared/utils/format'
 
 const props = defineProps<{ guestEmail?: string }>()
 const guest = ref(props.guestEmail)
+const manualPayments = String(useRuntimeConfig().public.manualPayments) === 'true'
 const details = ref<InstanceType<typeof BookingDetailsDialog>>()
 const context = useWorkspaceContext()
 const api = bookingsApi(context.api)
@@ -55,6 +57,14 @@ const filters: CollectionFilter[] = [
   { key: 'check_in_from', label: 'Check-in dari', kind: 'date' },
   { key: 'check_in_to', label: 'Sampai', kind: 'date', minKey: 'check_in_from' },
 ]
+if (manualPayments && context.can('payments.view')) {
+  filters.push({
+    key: 'transfer_proof',
+    label: 'Semua bukti transfer',
+    kind: 'select',
+    options: [{ value: 'waiting', label: 'Menunggu verifikasi' }],
+  })
+}
 defineExpose({ refresh: reload, loading, create: edit })
 
 const options = ref<Unit[]>([])
@@ -160,7 +170,20 @@ function save() {
           }}</small
         >
       </div>
-      <b>{{ money.format(row.total_price) }}</b><StatusBadge :status="row.status" />
+      <b>{{ money.format(row.total_price) }}</b>
+      <div>
+        <StatusBadge :status="row.status" />
+        <small
+          v-if="
+            manualPayments && context.can('payments.view') && row.transfer_proof?.status === 'submitted'
+          "
+        >
+          {{ row.transfer_proof.overdue ? 'Bukti perlu ditinjau' : 'Bukti menunggu verifikasi' }}
+        </small>
+        <small v-if="manualPayments && context.can('payments.view') && row.payment">{{
+          paymentLabels[row.payment.status]
+        }}</small>
+      </div>
       <footer>
         <UButton variant="outline" @click="details?.open(row.id)">Detail</UButton>
         <UButton

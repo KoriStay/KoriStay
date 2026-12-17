@@ -129,6 +129,7 @@ async function reloadIdentity() {
     // setAccount selects the default workspace. Keep the current workspace and screen here.
     auth.account = account
     if (!choices.value.some((section) => section.key === active.value)) active.value = 'overview'
+    store.rememberView(workspace, active.value)
   } catch (error) {
     if (request.signal.aborted) return
     if (statusCode(error) === 401) emit('expired')
@@ -149,11 +150,29 @@ async function open() {
       store.setAccess(workspace, version, data)
     }
     if (disposed || request !== controller || version !== store.revision) return
+    const previous = store.rememberedView()
+    if (
+      previous?.workspace === workspace &&
+      choices.value.some((choice) => choice.key === previous.section)
+    )
+      active.value = previous.section
+    store.rememberView(workspace, active.value)
     ready.value = true
     message.value = ''
   } catch (error) {
     if (disposed || request !== controller) return
-    if (statusCode(error) === 401) emit('expired')
+    const status = statusCode(error)
+    if (status === 401) emit('expired')
+    if (
+      props.admin &&
+      workspace &&
+      [403, 404].includes(status ?? 0) &&
+      store.rememberedView()?.workspace === workspace
+    ) {
+      store.forgetView()
+      emit('switch', '')
+      return
+    }
     message.value = 'Workspace tidak tersedia.'
   } finally {
     if (!disposed && request === controller) loading.value = false
@@ -178,12 +197,14 @@ function show(key: string) {
   if (active.value === 'bookings' && key !== 'bookings') guestEmail.value = undefined
   if (active.value === key) void content.value?.refresh()
   else active.value = key
+  store.rememberView(workspace, active.value)
 }
 function create(key: string, preset?: BookingPreset) {
   if (!choices.value.some((choice) => choice.key === key)) return
   if (active.value === key && content.value?.create) return content.value.create(preset)
   pendingCreate = { key, preset }
   active.value = key
+  store.rememberView(workspace, active.value)
 }
 function refresh() {
   if (!ready.value) void open()

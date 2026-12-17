@@ -9,7 +9,7 @@ Urutan pengembangan disepakati pada 16 Desember 2026. Dokumen ini menjelaskan ur
 | 1 | Fondasi ERP | | Selesai |
 | 2A | Kalender reservasi dan blok tanggal | 1 | Selesai |
 | 2B | Detail, perubahan reservasi, dan manajemen tamu | 2A | Selesai |
-| 2C | Pembayaran manual dan verifikasi transfer | 2B | Direncanakan |
+| 2C | Pembayaran manual dan verifikasi transfer | 2B | Selesai |
 | 2D | Harga musiman dan rate management | 2B | Direncanakan |
 | 2E | Paket tenant dan pembatasan fitur | 1 | Direncanakan |
 | 2F | Pembayaran online tamu | 2C, pilihan payment gateway | Direncanakan |

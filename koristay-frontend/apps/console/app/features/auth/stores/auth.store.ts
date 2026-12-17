@@ -14,15 +14,25 @@ export const useAuthStore = defineStore('auth', () => {
     workspace.reset()
   }
 
-  function setAccount(value: Account) {
+  function setAccount(value: Account, restoreView = false) {
     account.value = value
-    workspace.select(value.user.is_super_admin ? '' : (value.workspaces[0]?.slug ?? ''))
+    const previous = restoreView ? workspace.rememberedView() : undefined
+    if (!restoreView) workspace.forgetView()
+    const preferred = previous?.workspace
+    const allowed =
+      preferred !== undefined &&
+      (value.user.is_super_admin
+        ? preferred === '' || /^[a-z0-9-]{1,100}$/.test(preferred)
+        : value.workspaces.some((space) => space.slug === preferred))
+    workspace.select(
+      allowed ? preferred : value.user.is_super_admin ? '' : (value.workspaces[0]?.slug ?? ''),
+    )
   }
 
   async function restore() {
     const version = generation
     const value = await authApi.me()
-    if (version === generation) setAccount(value)
+    if (version === generation) setAccount(value, true)
   }
 
   return { account, clear, setAccount, restore }

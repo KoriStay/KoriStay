@@ -11,6 +11,8 @@ const site = data.value
 const unit = site.units.find((unit) => unit.slug === props.slug)
 if (props.slug && !unit) throw createError({ statusCode: 404, statusMessage: 'Unit not found' })
 const { en, t, path, english, home, name, photo } = useVillaMetadata(site, unit)
+const manualPayments = String(useRuntimeConfig().public.manualPayments) === 'true' && !site.demo
+const bookingStatusPath = computed(() => (en.value ? '/en' : '') + '/cek-booking')
 const guests = ref(1)
 const matches = computed(() => site.units.filter((unit) => unit.capacity >= guests.value))
 const price = (value: number) =>
@@ -56,6 +58,7 @@ const { form, pending, message, receipt, book, availability, availabilityMessage
       </div>
     </section>
     <section v-if="!unit" id="units" class="body">
+      <a v-if="manualPayments" :href="bookingStatusPath">{{ t('Cek booking', 'Check booking') }}</a>
       <div class="line">
         <h2>{{ t('Pilihan menginap', 'Our stays') }}</h2>
         <label
@@ -115,6 +118,9 @@ const { form, pending, message, receipt, book, availability, availabilityMessage
       <p v-else-if="receipt" role="status" class="notice">
         {{ t('Pemesanan menunggu konfirmasi. Simpan kode ini', 'Booking pending. Save this code') }}
         <strong>{{ receipt.code }}</strong> · {{ price(receipt.total) }}
+        <a v-if="manualPayments" :href="bookingStatusPath">{{
+          t('Cek booking dan unggah bukti', 'Check booking and upload receipt')
+        }}</a>
       </p>
       <form v-else @submit.prevent="book">
         <fieldset :disabled="pending" class="booking-fields">

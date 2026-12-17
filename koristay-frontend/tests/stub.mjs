@@ -8,6 +8,19 @@ const profile = {
   ],
 }
 const visitors = []
+const proofId = '01JQ8K9Z7V4M2T6W3N5X8Y1ABG'
+const guestBooking = {
+  booking_code: 'KS-PROOF',
+  status: 'pending',
+  check_in: '2035-02-01',
+  check_out: '2035-02-02',
+  total_price: 100000,
+  currency_code: 'IDR',
+  expires_at: '2035-01-31T00:00:00Z',
+}
+let proofUploaded = false
+let paymentRecorded = false
+
 createServer(async (req, res) => {
   const tenant = req.headers['x-tenant']
   const path = req.url.split('?')[0]
@@ -35,6 +48,24 @@ createServer(async (req, res) => {
     return respond({ data: { unavailable: [{ start_date: '2035-02-03', end_date: '2035-02-04' }] } })
   if (path === '/api/public/bookings' && tenant === 'villa-live')
     return respond({ data: { booking_code: 'KS-DEMO', total_price: 100000 } })
+  if (tenant === 'villa-live' && path === '/api/public/bookings/lookup')
+    return respond({
+      data: { ...guestBooking, transfer_proof: proofUploaded ? { status: 'submitted' } : null },
+    })
+  if (tenant === 'villa-live' && path === '/api/public/bookings/transfer-proof') {
+    let payload = ''
+    for await (const chunk of req) payload += chunk
+    if (
+      !req.headers['content-type']?.startsWith('multipart/form-data;') ||
+      !payload.includes('name="file"; filename="bukti.pdf"') ||
+      !payload.includes('KS-PROOF')
+    ) {
+      res.statusCode = 422
+      return respond({})
+    }
+    proofUploaded = true
+    return respond({ data: { ...guestBooking, transfer_proof: { status: 'submitted' } } })
+  }
   if (path === '/api/auth/login') {
     let body = ''
     for await (const chunk of req) body += chunk
@@ -48,6 +79,47 @@ createServer(async (req, res) => {
   }
   if (path === '/api/auth/me') return respond(profile)
   if (path === '/api/auth/logout') return respond({ ok: true })
+  if (path === '/api/erp/workspace' && tenant === 'payments-test')
+    return respond({ data: { permissions: ['payments.view', 'payments.record', 'payments.refund'] } })
+  if (tenant === 'payments-test') {
+    const summary = {
+      total_price: 100000,
+      currency_code: 'IDR',
+      paid: paymentRecorded ? 100000 : 0,
+      refunded: 0,
+      balance_due: paymentRecorded ? 0 : 100000,
+      status: paymentRecorded ? 'paid' : 'unpaid',
+    }
+    if (path === '/api/erp/bookings/1/payments') {
+      if (req.method === 'POST') {
+        let body = ''
+        for await (const chunk of req) body += chunk
+        if (JSON.parse(body).amount !== 100000) {
+          res.statusCode = 422
+          return respond({})
+        }
+        paymentRecorded = true
+        res.statusCode = 201
+        return respond({ data: { id: proofId } })
+      }
+      const data = paymentRecorded
+        ? [
+            {
+              id: proofId,
+              amount: 100000,
+              method: 'bank_transfer',
+              kind: 'payment',
+              currency_code: 'IDR',
+            },
+          ]
+        : []
+      return respond({ data, summary })
+    }
+    if (path === '/api/erp/transfer-proofs/' + proofId + '/file') {
+      res.setHeader('Content-Type', 'application/pdf')
+      return res.end('%PDF-1.4')
+    }
+  }
   if (path === '/api/erp/workspace') return respond({ data: { permissions: ['properties.view'] } })
   if (path === '/api/erp/properties')
     return respond({

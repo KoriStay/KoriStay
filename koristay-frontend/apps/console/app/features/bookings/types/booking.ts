@@ -1,3 +1,5 @@
+import type { PaymentSummary, TransferProof } from '~/features/payments/types/payment'
+
 export type BookingStatus = 'pending' | 'confirmed' | 'checked_in' | 'completed' | 'cancelled'
 export type BookingLocale = 'id' | 'en'
 export type BookingTransition = 'confirm' | 'check-in' | 'complete' | 'cancel'
@@ -19,6 +21,11 @@ export interface Booking {
   total_price: number
   internal_note: string | null
   expires_at: string | null
+  payment?: PaymentSummary
+  transfer_proof?: Pick<
+    TransferProof,
+    'id' | 'status' | 'overdue' | 'submitted_at' | 'reject_reason' | 'reject_message'
+  > | null
 }
 export type CalendarBooking = Pick<
   Booking,

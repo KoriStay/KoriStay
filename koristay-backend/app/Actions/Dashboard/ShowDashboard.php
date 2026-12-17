@@ -3,6 +3,7 @@
 namespace App\Actions\Dashboard;
 
 use App\Enums\BookingStatus;
+use App\Enums\ProofStatus;
 use App\Enums\PropertyStatus;
 use App\Models\Unit;
 use App\Support\PropertyVisibility;
@@ -111,6 +112,10 @@ class ShowDashboard
                 $totals[$key] = $value + (int) $row->{$key};
             }
         }
+
+        // Transfer proofs that staff still have to answer.
+        $totals['proofs_waiting'] = $scope->bookings()->where('status', $pending)
+            ->whereHas('transferProofs', fn ($proofs) => $proofs->where('status', ProofStatus::Submitted))->count();
 
         return [...$totals, 'occupancy_rate' => $unitTotal > 0 ? round($totals['occupied_units'] / $unitTotal, 4) : null];
     }

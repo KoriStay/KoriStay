@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
+import BookingPayments from '~/features/payments/components/BookingPayments.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { unitsApi } from '~/features/units/api/units.api'
@@ -19,6 +20,29 @@ const { dialog, mode, title, issue, busy, ready, edit, save } = useResourceDialo
   context.expired,
 )
 const booking = shallowRef<Booking>()
+const showPayments = ref(false)
+const manualPayments = String(useRuntimeConfig().public.manualPayments) === 'true'
+let refreshBooking: AbortController | undefined
+
+async function updatePaymentStatus() {
+  const row = booking.value
+  if (!row) return
+  refreshBooking?.abort()
+  refreshBooking = new AbortController()
+  const { signal } = refreshBooking
+  await Promise.all([
+    props.refresh(),
+    api
+      .get(row.id, signal)
+      .then(({ data }) => {
+        if (!signal.aborted && booking.value?.id === row.id) booking.value = data
+      })
+      .catch((error) => {
+        if (!signal.aborted && statusCode(error) === 401) context.expired()
+      }),
+  ])
+}
+onBeforeUnmount(() => refreshBooking?.abort())
 const units = shallowRef<{ value: number; label: string; capacity?: number }[]>([])
 const form = reactive({ unit_id: 0, check_in: '', check_out: '', guests: 1, internal_note: '' })
 const editing = computed(() => mode.value === 'edit')
@@ -54,6 +78,8 @@ const changes = computed<BookingChanges>(() => {
 })
 
 function open(id: number) {
+  refreshBooking?.abort()
+  showPayments.value = false
   booking.value = undefined
   return edit('detail', 'Detail reservasi', undefined, async (signal) => {
     const { data } = await api.get(id, signal)
@@ -181,6 +207,20 @@ defineExpose({ open })
           <dd class="whitespace-pre-wrap">{{ booking.internal_note || 'Belum ada catatan.' }}</dd>
         </div>
       </dl>
+      <UButton
+        v-if="manualPayments && context.can('payments.view')"
+        type="button"
+        variant="outline"
+        :aria-expanded="showPayments"
+        @click="showPayments = !showPayments"
+        >{{ showPayments ? 'Sembunyikan pembayaran' : 'Lihat pembayaran' }}</UButton
+      >
+      <BookingPayments
+        v-if="showPayments"
+        :booking-id="booking.id"
+        :booking-status="booking.status"
+        @changed="updatePaymentStatus"
+      />
       <UButton v-if="context.can('bookings.update')" type="button" variant="outline" @click="modify">
         {{ active ? 'Ubah reservasi' : 'Edit catatan internal' }}
       </UButton>

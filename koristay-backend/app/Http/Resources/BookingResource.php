@@ -22,11 +22,24 @@ class BookingResource extends PublicBookingResource
             'unit_name' => $this->unit->name,
             'locale' => $this->locale,
             'internal_note' => $this->internal_note,
+            'payment' => $this->resource->money(),
             'property_id' => $this->unit->property?->ulid,
             'id' => $this->id,
             'source' => $this->source->value,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+    }
+
+    /**
+     * Staff also get the identifier to open or answer the proof, and whether it has waited too long.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function proof(): ?array
+    {
+        $proof = $this->resource->relationLoaded('latestProof') ? $this->resource->latestProof : $this->resource->latestProof()->first();
+
+        return $proof ? ['id' => $proof->ulid, ...parent::proof(), 'overdue' => $proof->overdue()] : null;
     }
 }
