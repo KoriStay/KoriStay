@@ -24,7 +24,7 @@ Gunakan JSON dan header `Accept: application/json`. Untuk akun yang sudah login,
 | Method dan path | Input atau akses | Hasil |
 |---|---|---|
 | POST `/api/auth/register` | `name`, `email`, `token` undangan, `password`, `password_confirmation` | 201, akun baru dan email verifikasi. Membership menunggu penerimaan |
-| POST `/api/auth/login` | `email`, `password`, `device_name` opsional | 200, token perangkat dan profil |
+| POST `/api/auth/login` | `email`, `password`, `device_name` dan `remember` opsional | 200, token perangkat, masa berlaku dan profil |
 | GET `/api/auth/me` | Bearer | 200, profil dan daftar workspace aktif tanpa token |
 | POST `/api/auth/logout` | Bearer | 200, mencabut token perangkat tersebut |
 | GET `/api/auth/email/verify/{ulid}/{hash}` | Buka URL bertanda tangan dari email dalam 60 menit | 200, email akun terverifikasi |
@@ -50,12 +50,15 @@ Respons `POST /api/auth/login` memakai field tingkat teratas untuk menjaga kompa
     "is_super_admin": false
   },
   "token": "<sanctum-token>",
+  "expires_at": "2026-12-16T18:00:00.000000Z",
   "workspaces": [
     {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABE", "name": "Bali Luxury", "slug": "bali-luxury", "is_owner": false},
     {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABF", "name": "Kori Villa", "slug": "kori-villa", "is_owner": true}
   ]
 }
 ```
+
+Token berlaku 8 jam, atau 30 hari bila `remember` bernilai true. Super admin selalu 8 jam. `expires_at` memuat waktu berakhirnya dan tidak diperpanjang oleh pemakaian.
 
 ### Memilih workspace
 
@@ -247,7 +250,14 @@ Hanya booking dari website villa yang mengirim email. Booking yang dicatat staf 
 
 Email tamu memakai bahasa booking. Kirim `locale` bernilai `id` atau `en` saat membuat booking publik maupun ERP. Tanpa nilai, booking memakai `id`. Website villa mengirim bahasa halaman, staf memilihnya di formulir ERP. Balasan tamu menuju email properti, atau email tenant bila properti tidak memilikinya. Pengiriman memerlukan queue worker dan pembatalan otomatis memerlukan scheduler. Isi `FRONTEND_URL` agar email owner memiliki tombol ke console.
 
-Setiap alamat email tamu dapat dipakai untuk 5 booking publik per jam. Permintaan yang ditolak tidak dihitung. Selebihnya menghasilkan `429`.
+Batas untuk booking publik
+
+- 5 booking per kotak masuk tamu per jam, lalu `429`. Permintaan yang ditolak tidak dihitung. Alias `nama+x@` dan titik pada alamat Gmail dihitung sebagai kotak yang sama.
+- 5 booking per IP pengunjung per jam di satu workspace, lalu `429`. Satu jaringan IPv6 `/64` dihitung sebagai satu pengunjung.
+- Maksimal 90 malam dan check-in paling jauh 2 tahun ke depan. Selebihnya `422` pada `check_out` atau `check_in`. Booking ERP tidak dibatasi.
+- Owner menerima maksimal 10 email booking baru per jam per workspace. Semua booking tetap tampil di ERP.
+
+`guest_name` booking publik serta nama tenant, properti dan unit menolak alamat web dengan `422`. Teks tersebut juga dipisah saat ditampilkan di email supaya tidak menjadi tautan.
 
 ### Filter booking
 
@@ -277,7 +287,7 @@ Gunakan Eloquent API Resource dengan field eksplisit dan pembungkus `data`. Untu
 | 422 | Input gagal validasi |
 | 429 | Batas request tercapai |
 
-Pertahankan batas awal 60 request API per menit per pengguna atau IP, dan 5 percobaan login per menit per kombinasi email dan IP. Hindari pesan yang mengungkap keberadaan data tenant lain.
+Nuxt meneruskan IP pengunjung, jadi batas per IP berlaku untuk tiap pengunjung. Batas request API adalah 300 per menit per akun yang login dan 60 per menit per IP tanpa login, dan 5 percobaan login per menit per kombinasi email dan IP. Hindari pesan yang mengungkap keberadaan data tenant lain.
 
 ## Administrasi tenant
 

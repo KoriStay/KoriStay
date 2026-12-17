@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(append: [ResolveTenant::class]);
         $middleware->throttleApi();
+        // config/trustedproxy.php lists the proxies. The host is left out, because it must not come from a visitor.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT);
 
         $middleware->alias([
             'tenant.required' => EnsureTenantResolved::class,

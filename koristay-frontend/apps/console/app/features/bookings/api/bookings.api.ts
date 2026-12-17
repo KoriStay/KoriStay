@@ -5,9 +5,14 @@ export function bookingsApi(api: ConsoleApi) {
   return {
     list: (query: CollectionQuery = {}, signal?: AbortSignal) =>
       api.request<PaginatedResponse<Booking>>('erp/bookings', { query, signal }),
-    calendar: (month: string, page: number, signal: AbortSignal) =>
+    calendar: (month: string, page: number, signal: AbortSignal, propertyId?: string, unitId?: number) =>
       api.request<PaginatedResponse<CalendarBooking>>('erp/bookings', {
-        query: { month, page },
+        query: {
+          month,
+          page,
+          ...(propertyId && { property_id: propertyId }),
+          ...(unitId && { unit_id: unitId }),
+        },
         signal,
       }),
     create: (body: BookingInput, signal?: AbortSignal) =>

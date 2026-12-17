@@ -51,7 +51,8 @@ it('counts logged in staff per user, not per address', function () {
     $second = staffOf($this->tenant, 'second@example.com');
 
     Sanctum::actingAs($first);
-    foreach (range(1, 60) as $request) {
+    $this->getJson('/api/erp/units')->assertOk()->assertHeader('X-RateLimit-Limit', '300');
+    foreach (range(2, 300) as $request) {
         $this->getJson('/api/erp/units')->assertOk();
     }
     $this->getJson('/api/erp/units')->assertTooManyRequests();

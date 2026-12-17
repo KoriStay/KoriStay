@@ -11,7 +11,7 @@ Baca `AGENTS.md` root, [panduan frontend](../../koristay-frontend/AGENTS.md), [s
 - [WorkspaceView.vue](../../koristay-frontend/apps/console/app/features/workspace/components/WorkspaceView.vue) mengatur konteks dan pemilihan fitur. Dashboard, properti, unit, reservasi, tim, tenant dan aktivitas memiliki modul, interface dan akses API sendiri. Super admin bisa berpindah antara platform dan workspace.
 - [ConsoleShell.vue](../../koristay-frontend/apps/console/app/components/shell/ConsoleShell.vue) menyediakan navigasi desktop dan ponsel, pemilih workspace, identitas akun, undangan dan logout.
 - Store Pinia workspace menyimpan slug aktif dan akses efektif. View memakai slug sebagai key; request menangkap scope tetap, dibatalkan ketika fitur ditutup dan mengabaikan respons lama. Data daftar dan formulir tidak disimpan global.
-- `apps/console/server/api/[...action].ts` adalah perantara Nitro ke Laravel. Token Sanctum tetap di server. Browser memakai cookie sesi HttpOnly. Pertahankan daftar rute yang diizinkan dan validasi origin. Penyimpanan sesi masih dalam memori.
+- `apps/console/server/api/[...action].ts` adalah perantara Nitro ke Laravel. Token Sanctum tetap di server. Browser memakai cookie sesi HttpOnly. Pertahankan daftar rute yang diizinkan dan validasi origin. Sesi disimpan terenkripsi di disk lewat `server/utils/sessions.ts` dan berakhir bersama token Laravel.
 - Marketing sudah memiliki beranda serta Fitur, Cara Kerja, Harga, Template dan FAQ. Lihat [audit marketing](../marketing-audit.md). Jangan menggunakan data ilustrasi di sana sebagai data ERP.
 
 ## Ringkasan

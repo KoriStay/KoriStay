@@ -8,7 +8,18 @@
 - Ubah sesedikit mungkin. Ikuti pola file tetangga. Jangan menambah abstraksi, dependensi atau komentar yang tidak diminta.
 - Jangan melaporkan selesai sebelum dijalankan. Bedakan dalam laporan: terbukti lewat tes, disimpulkan dari membaca kode, dan dugaan.
 - Bila dokumen dan perilaku kode berbeda, laporkan. Jangan diam-diam memilih salah satu.
-- Dokumentasi baru hanya dibuat bila diminta.
+- Dokumentasi baru hanya dibuat bila diminta. Kontrak API dan status yang sudah ada tetap diperbarui bersama kodenya.
+
+## Tes
+
+| Perubahan | Sebelum commit |
+|---|---|
+| Laravel | Tes terkait, lalu `composer test`. Skema, constraint dan query tanggal juga `composer test:pgsql` |
+| Tampilan atau alur Nuxt | `npm run build` lalu `npm test` |
+| Kontrak antara console atau sites dan Laravel | `npm run test:laravel` |
+| Hanya dokumen | Tidak perlu |
+
+Lint, tipe dan build tidak menggantikan tes. Bila tes lama gagal karena tampilannya sengaja diubah, perbarui tesnya pada commit yang sama. Jangan melemahkan tes supaya lulus. Bila pengguna meminta tanpa tes, catat utangnya di `.private/todo.md` bagian Kualitas.
 
 ## Backend
 

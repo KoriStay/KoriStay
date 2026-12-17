@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 
 const readRoutes = [
@@ -6,6 +5,7 @@ const readRoutes = [
   'erp/permissions',
   'erp/staff/invitations',
   'erp/workspace',
+  'erp/settings',
   'erp/dashboard',
   'erp/properties',
   'erp/staff',
@@ -30,7 +30,6 @@ const writeRoutes = [
   'auth/email/verification-notification',
   'auth/invitations/accept',
 ]
-type Session = { token: string; expires: number }
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
@@ -58,7 +57,7 @@ export default defineEventHandler(async (event) => {
           route,
         ) ||
         /^erp\/bookings\/\d+\/(confirm|check-in|complete|cancel)$/.test(route))) ||
-    (method === 'PATCH' && (resource.test(route) || tenant.test(route))) ||
+    (method === 'PATCH' && (route === 'erp/settings' || resource.test(route) || tenant.test(route))) ||
     (method === 'DELETE' && (resource.test(route) || tenant.test(route) || invitation.test(route))) ||
     (method === 'PUT' && (memberPath.test(route) || /^erp\/units\/\d+\/property$/.test(route)))
   if (!allowed) {
@@ -75,8 +74,7 @@ export default defineEventHandler(async (event) => {
   const secure = config.consoleOrigin.startsWith('https://')
   const key = secure ? '__Host-ks' : 'ks-local'
   const id = getCookie(event, key)
-  const store = useStorage<Session>('sessions')
-  const session = id && /^[a-f0-9]{64}$/.test(id) ? await store.getItem(id) : null
+  const session = await readSession(id)
   const publicAuth = [
     'auth/login',
     'auth/register',
@@ -84,11 +82,14 @@ export default defineEventHandler(async (event) => {
     'auth/reset-password',
   ].includes(route)
   if (!publicAuth && (!session || session.expires <= Date.now())) {
-    if (id && session) await store.removeItem(id)
+    if (id && session) await dropSession(id)
     deleteCookie(event, key, { path: '/', secure })
     throw createError({ statusCode: 401 })
   }
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Forwarded-For': visitorAddress(event),
+  }
   if (!publicAuth && session) headers.Authorization = 'Bearer ' + session.token
   if (route.startsWith('erp/')) {
     const slug = getHeader(event, 'x-tenant') || ''
@@ -123,6 +124,21 @@ export default defineEventHandler(async (event) => {
   if (month !== undefined) {
     if (typeof month !== 'string' || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month))
       throw createError({ statusCode: 400 })
+    const { property_id: propertyId, unit_id: unitId } = params
+    if (propertyId !== undefined) {
+      if (typeof propertyId !== 'string' || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(propertyId))
+        throw createError({ statusCode: 400 })
+      query['filter[property_id]'] = propertyId
+    }
+    if (unitId !== undefined) {
+      if (
+        typeof unitId !== 'string' ||
+        !/^[1-9]\d*$/.test(unitId) ||
+        !Number.isSafeInteger(Number(unitId))
+      )
+        throw createError({ statusCode: 400 })
+      query['filter[unit_id]'] = unitId
+    }
     const end = new Date(month + '-01')
     end.setUTCMonth(end.getUTCMonth() + 1, 0)
     query['filter[stay_from]'] = month + '-01'
@@ -135,36 +151,43 @@ export default defineEventHandler(async (event) => {
     method,
     headers,
     body: write && !removeStaff ? await readBody(event) : undefined,
-    query: write || route === 'erp/dashboard' ? undefined : query,
+    query: write || route === 'erp/dashboard' || route === 'erp/settings' ? undefined : query,
     retry: 0,
     timeout: 10000,
     redirect: 'error',
   }).catch(async (err) => {
     const statusCode = [401, 403, 404, 409, 422, 429].includes(err.statusCode) ? err.statusCode : 502
     if ((statusCode === 401 || route === 'auth/logout') && id && session) {
-      await store.removeItem(id)
+      await dropSession(id)
       deleteCookie(event, key, { path: '/', secure })
+    }
+    if (route === 'erp/settings' && statusCode === 422) {
+      const field = z.array(z.string()).optional()
+      const errors = z.object({ name: field, email: field, phone: field }).safeParse(err.data?.errors)
+      if (errors.success) throw createError({ statusCode, data: { errors: errors.data } })
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
   })
   if (removeStaff) return sendNoContent(event)
   if (route === 'auth/login') {
     const auth = z
-      .object({ token: z.string().min(1), user: z.unknown(), workspaces: z.array(z.unknown()) })
+      .object({
+        token: z.string().min(1),
+        expires_at: z.coerce.date(),
+        user: z.unknown(),
+        workspaces: z.array(z.unknown()),
+      })
       .parse(result)
-    const fresh = randomBytes(32).toString('hex')
-    if (session && id) await store.removeItem(id)
-    const maxAge = 8 * 60 * 60
-    await store.setItem(
-      fresh,
-      { token: auth.token, expires: Date.now() + maxAge * 1000 },
-      { ttl: maxAge },
-    )
+    if (session && id) await dropSession(id)
+    // Laravel decides how long the sign-in lasts. The cookie ends together with the token.
+    const expires = auth.expires_at.getTime()
+    const maxAge = Math.max(0, Math.floor((expires - Date.now()) / 1000))
+    const fresh = await createSession(auth.token, expires)
     setCookie(event, key, fresh, { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge })
     return { user: auth.user, workspaces: auth.workspaces }
   }
   if (route === 'auth/logout' && id) {
-    await store.removeItem(id)
+    await dropSession(id)
     deleteCookie(event, key, { path: '/', secure })
     return { ok: true }
   }

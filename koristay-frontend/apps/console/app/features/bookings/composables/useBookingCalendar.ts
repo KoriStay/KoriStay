@@ -3,8 +3,12 @@ import { statusCode } from '~/shared/utils/errors'
 import { bookingsApi } from '../api/bookings.api'
 import { isoDate, monthStart, workspaceDate } from '../utils/calendar'
 import type { CalendarBooking } from '../types/booking'
+import type { Ref } from 'vue'
 
-export function useBookingCalendar() {
+export function useBookingCalendar(
+  propertyId: Ref<string | undefined>,
+  unitId: Ref<number | undefined>,
+) {
   const context = useWorkspaceContext()
   const api = bookingsApi(context.api)
   const timezone = context.access.value!.timezone
@@ -34,7 +38,7 @@ export function useBookingCalendar() {
       // Bound requests per interaction. A busier month continues with the load more button.
       const records = new Map(rows.value.map((row) => [row.id, row]))
       for (let i = 0; i < 5; i++) {
-        const result = await api.calendar(month.value, page, signal)
+        const result = await api.calendar(month.value, page, signal, propertyId.value, unitId.value)
         if (signal.aborted) return
         for (const row of result.data) records.set(row.id, row)
         more.value = page < result.meta.last_page
@@ -75,7 +79,7 @@ export function useBookingCalendar() {
   function goToday() {
     selected.value = today.value = workspaceDate(timezone)
   }
-  watch(month, () => refresh(), { immediate: true })
+  watch([month, propertyId, unitId], () => refresh(), { immediate: true })
   onBeforeUnmount(() => controller?.abort())
   return { timezone, today, selected, days, agenda, loading, failed, more, refresh, goToday }
 }

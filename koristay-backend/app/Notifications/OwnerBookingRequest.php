@@ -11,6 +11,8 @@ class OwnerBookingRequest extends Notification implements ShouldBeEncrypted, Sho
 {
     use BookingMail;
 
+    public bool $lastThisHour = false;
+
     public function toMail(object $notifiable): MailMessage
     {
         $message = (new MailMessage)
@@ -23,6 +25,10 @@ class OwnerBookingRequest extends Notification implements ShouldBeEncrypted, Sho
             ->line("Total: {$this->total}")
             ->line("Konfirmasi sebelum {$this->deadline('id')}. Setelah itu booking batal otomatis dan tanggalnya dibuka kembali.")
             ->salutation('Salam, KoriStay');
+
+        if ($this->lastThisHour) {
+            $message->line('Banyak booking masuk dalam satu jam ini. Booking berikutnya tidak dikirim lewat email, periksa daftar reservasi di KoriStay.');
+        }
 
         if ($url = config('app.frontend_url')) {
             $message->action('Buka KoriStay', $url);

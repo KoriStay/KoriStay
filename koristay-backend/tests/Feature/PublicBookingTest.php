@@ -147,3 +147,15 @@ it('confirms erp_manual bookings right away without a hold', function () {
         ->and($booking->expires_at)->toBeNull()
         ->and($booking->total_price)->toBe(3000000);
 });
+
+it('limits how long and how far ahead a guest can book', function () {
+    postBooking(['check_in' => '2026-12-10', 'check_out' => '2027-03-11'])->assertUnprocessable()->assertJsonValidationErrors('check_out');
+    postBooking(['check_in' => '2028-12-02', 'check_out' => '2028-12-03'])->assertUnprocessable()->assertJsonValidationErrors('check_in');
+
+    postBooking(['check_in' => '2026-12-10', 'check_out' => '2027-03-10'])->assertCreated();
+    postBooking(['check_in' => '2028-12-01', 'check_out' => '2028-12-03'])->assertCreated();
+});
+
+it('rejects a web address as the guest name', function (string $name) {
+    postBooking(['guest_name' => $name])->assertUnprocessable()->assertJsonValidationErrors('guest_name');
+})->with(['Cek https://evil.example', 'WWW.evil.example']);

@@ -7,6 +7,7 @@ import {
   ChevronRight,
   DoorOpen,
   History,
+  Settings,
   House,
   LayoutGrid,
   LogOut,
@@ -49,6 +50,7 @@ const icons: Record<string, typeof House> = {
   'staff/invitations': Mail,
   roles: ShieldCheck,
   'activity-logs': History,
+  settings: Settings,
   tenants: Building2,
 }
 const groups = computed(() => [
@@ -61,7 +63,7 @@ const groups = computed(() => [
   {
     label: 'Pengelolaan',
     items: props.choices.filter((i) =>
-      ['staff', 'staff/invitations', 'roles', 'activity-logs'].includes(i.key),
+      ['staff', 'staff/invitations', 'roles', 'activity-logs', 'settings'].includes(i.key),
     ),
   },
 ])
@@ -157,6 +159,7 @@ onUnmounted(() => clearInterval(clock))
             :id="workspaceId"
             :model-value="workspace"
             :options="workspaceOptions"
+            :title="workspaceOptions.find((option) => option.value === workspace)?.label"
             aria-label="Workspace"
             @update:model-value="emit('switch', $event)"
           />
@@ -297,7 +300,8 @@ aside {
   font-size: 13px;
 }
 .switch {
-  padding: 11px;
+  padding: var(--ks-space);
+  gap: var(--ks-space);
   border-radius: 13px;
   border: 1px solid var(--line);
   margin-bottom: 25px;
@@ -336,6 +340,11 @@ small {
   color: var(--accent);
   background: var(--soft);
 }
+.building {
+  width: calc(4 * var(--ks-space));
+  height: calc(4 * var(--ks-space));
+  flex-shrink: 0;
+}
 .avatar {
   border-radius: 50%;
   background: #e1eddf;
@@ -343,6 +352,7 @@ small {
 nav button,
 .join {
   font-size: 14px;
+  text-align: left;
   gap: 13px;
   color: #506058;
   padding: 12px 14px;
@@ -498,6 +508,13 @@ main :deep(:focus-visible) {
   border-radius: 5px;
   background: transparent;
   font-size: 13px;
+}
+.workspace :deep(.ks-select > [data-slot='trailing']) {
+  padding-inline-end: 0;
+}
+.workspace :deep(.ks-select-chevron) {
+  width: 16px;
+  height: 16px;
 }
 .workspace :deep(.ks-select:focus-visible),
 .workspace :deep(.ks-select[data-state='open']) {

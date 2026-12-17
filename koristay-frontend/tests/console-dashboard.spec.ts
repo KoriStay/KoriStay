@@ -217,3 +217,87 @@ test('calendar shows stays that began last month with their unit name', async ({
   await page.getByRole('button', { name: 'Bulan sebelumnya' }).click()
   await expect.poll(() => months).toEqual(['2026-12', '2026-11'])
 })
+
+test('calendar filters inventory and carries the selected night and unit into the booking form', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T04:00:00Z'))
+  const queries: URLSearchParams[] = []
+  const units = [
+    { id: 12, name: 'Kamar Taman', property_id: 'a', max_guests: 2 },
+    { id: 13, name: 'Kamar Kolam', property_id: 'b', max_guests: 2 },
+  ]
+  await page.route('**/api/**', (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname === '/api/auth/me') return route.fulfill({ json: profile })
+    if (url.pathname === '/api/erp/workspace')
+      return route.fulfill({
+        json: {
+          data: {
+            permissions: ['bookings.view', 'bookings.create', 'units.view', 'properties.view'],
+            timezone: 'Asia/Makassar',
+          },
+        },
+      })
+    if (url.searchParams.has('month')) {
+      queries.push(url.searchParams)
+      if (url.searchParams.get('property_id') === 'b')
+        return route.fulfill({ json: { data: [], meta: { last_page: 1, total: 0 } } })
+    }
+    const data = url.pathname.endsWith('/units')
+      ? units
+      : url.pathname.endsWith('/properties')
+        ? [
+            { id: 'a', name: 'Villa A' },
+            { id: 'b', name: 'Villa B' },
+          ]
+        : [
+            {
+              id: 1,
+              unit_id: 12,
+              unit_name: 'Kamar Taman',
+              property_id: 'a',
+              guest_name: 'Ayu',
+              guests: 2,
+              booking_code: 'KS-AYU',
+              status: 'confirmed',
+              check_in: '2026-12-15',
+              check_out: '2026-12-16',
+            },
+          ]
+    return route.fulfill({ json: { data, meta: { last_page: 1, total: data.length } } })
+  })
+  await page.goto(host)
+  await page.getByRole('button', { name: 'Kalender', exact: true }).click()
+  const schedule = page.getByRole('region', { name: 'Jadwal per unit' })
+  await expect(
+    schedule.getByRole('button', { name: 'Kamar Taman, 15 Des 2026, ada reservasi' }),
+  ).toBeVisible()
+  await page.getByLabel('Filter properti').click()
+  await page.getByRole('option', { name: 'Villa B' }).click()
+  await expect(schedule.getByText('Kamar Taman')).toHaveCount(0)
+  await expect(page.getByText('Tidak ada agenda pada tanggal ini')).toBeVisible()
+  expect(queries.at(-1)?.get('property_id')).toBe('b')
+  await page.getByRole('button', { name: 'Reset filter' }).click()
+  await page.getByLabel('Filter unit').click()
+  await page.getByRole('option', { name: 'Kamar Taman' }).click()
+  await expect(schedule.getByText('Kamar Taman')).toBeVisible()
+  expect(queries.at(-1)?.get('unit_id')).toBe('12')
+  expect(queries.at(-1)?.has('property_id')).toBe(false)
+  await expect(schedule.getByText('Kamar Kolam')).toHaveCount(0)
+  await schedule.getByRole('button', { name: 'Kamar Taman, 15 Des 2026, ada reservasi' }).click()
+  await expect(
+    page.getByText('Unit ini sudah memiliki reservasi untuk malam yang dipilih.'),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tambah reservasi' })).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await schedule.getByRole('button', { name: 'Kamar Taman, 16 Des 2026, tanpa reservasi' }).click()
+  await expect(page.getByRole('region', { name: 'Agenda harian' }).locator('article')).toContainText(
+    'Keberangkatan',
+  )
+  await page.getByRole('button', { name: 'Tambah reservasi' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('input[name="check_in"]')).toHaveValue('2026-12-16')
+  await expect(dialog).toContainText('Kamar Taman')
+})

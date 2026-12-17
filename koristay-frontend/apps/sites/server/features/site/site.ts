@@ -85,7 +85,11 @@ export async function websiteData(event: H3Event): Promise<PublishedSite> {
   while (true) {
     const result = await $fetch<{ data: PublicUnit[]; meta: { last_page: number } }>('/public/units', {
       baseURL: useRuntimeConfig(event).apiBase,
-      headers: { 'X-Tenant': tenant, Accept: 'application/json' },
+      headers: {
+        'X-Tenant': tenant,
+        'X-Forwarded-For': visitorAddress(event),
+        Accept: 'application/json',
+      },
       query: { page, per_page: 100 },
       timeout: 6000,
       retry: 0,

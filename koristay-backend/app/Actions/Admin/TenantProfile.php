@@ -3,6 +3,7 @@
 namespace App\Actions\Admin;
 
 use App\Models\Tenant;
+use App\Support\EmailText;
 use Illuminate\Validation\Rule;
 
 class TenantProfile
@@ -16,7 +17,7 @@ class TenantProfile
         }
 
         return [
-            'name' => [...$required, 'string', 'max:255'],
+            'name' => [...$required, 'string', 'max:255', EmailText::NO_WEB_ADDRESS],
             'slug' => [...$required, 'string', 'max:100', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/D',
                 Rule::notIn(['admin', 'auth', 'login', 'logout', 'api', 'workspaces', 'register', 'invitations', 'public', 'erp']), $slug],
             'email' => ['sometimes', 'nullable', 'email', 'max:255'],

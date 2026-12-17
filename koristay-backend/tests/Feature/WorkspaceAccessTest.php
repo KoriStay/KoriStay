@@ -71,6 +71,7 @@ it('invites an owner from a different business with an independent selected memb
     $this->deleteJson($this->rolesUrl.'/'.$id)->assertConflict();
     $mail = Notification::sent(new AnonymousNotifiable, StaffInvitation::class)->sole();
     $recipient = Notification::route('mail', $user->email);
+    expect((new StaffInvitation('Villa evil.example/login', 'token'))->toMail($recipient)->introLines[0])->toContain('evil. example')->not->toContain('evil.example');
     expect($mail->shouldSend($recipient, 'mail'))->toBeTrue();
     $token = Str::after($mail->toMail($recipient)->actionUrl, '#token=');
     expect($response->getContent().json_encode(DB::table('activity_logs')->get()))->not->toContain($token, hash('sha256', $token));

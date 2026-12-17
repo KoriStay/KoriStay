@@ -69,6 +69,11 @@ const { reveal, loading, mode, label, form, invitation, warning, note, busy, cha
             autocomplete="new-password"
             required
         /></label>
+        <label v-if="mode === 'login'" class="remember"
+          ><input v-model="form.remember" type="checkbox" /><span
+            >Ingat saya selama 30 hari<small>Jangan dicentang di perangkat bersama.</small></span
+          ></label
+        >
         <p v-if="warning" role="alert">{{ warning }}</p>
         <p v-if="note" role="status">{{ note }}</p>
         <UButton type="submit" size="xl" block :loading="busy"
@@ -243,6 +248,25 @@ button[type='submit'] {
   position: absolute;
   right: 0;
   padding: 14px;
+}
+.remember {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.remember input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  padding: 0;
+  accent-color: var(--green);
+}
+.remember small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
 }
 dialog::backdrop {
   background: #102a2066;

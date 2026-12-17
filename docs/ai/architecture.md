@@ -51,7 +51,7 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 - Properti, penugasan staf ke properti, pembatasan unit dan booking per properti.
 - Activity log append-only dengan pembatasan baca per tenant dan properti.
 - Unit dan booking dari tahap sebelum Phase 1. Endpoint ini masih memakai ID numerik.
-- Profil bisnis yang dapat diubah owner lewat `erp/settings`. Layarnya di console belum ada.
+- Profil bisnis tersedia di Pengaturan workspace pada console melalui GET dan PATCH `erp/settings`.
 - Email ke owner dan tamu untuk booking dari website villa. Lihat [kontrak API](../api-conventions.md#email-booking).
 
 ### Fondasi frontend di main (906e8c3)
@@ -73,7 +73,7 @@ Lihat [audit marketing](../marketing-audit.md) untuk hasil pengujian dan hal yan
 - Profil domain situs villa dikonfigurasi manual lewat `NUXT_SITE_HOSTS`. Belum ada endpoint Laravel untuk memetakan host ke situs terbitan.
 - Harga paket di beranda dan halaman Harga adalah usulan awal. Belum ada penagihan atau penegakan kuota.
 - Ikon kontak di footer belum bertautan. Logo metode pembayaran hanya tampilan.
-- Sesi console disimpan di memori server Nitro.
+- Sesi console disimpan terenkripsi di disk server Nitro (`NUXT_SESSION_DIR`). Beberapa replika memerlukan penyimpanan bersama.
 
 ### Belum dibuat
 

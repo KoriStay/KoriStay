@@ -7,6 +7,8 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
   expect(html).toContain('Ocean Pool Villa')
   expect(html).not.toContain('Valley Bamboo Suite')
   const inventory = await (await request.get(site + '/api/site', { headers })).json()
+  // Guests can book at most two years ahead.
+  const nextYear = new Date().getFullYear() + 1
   const booking = await request.post(site + '/api/bookings', {
     headers,
     data: {
@@ -15,8 +17,8 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
       guest_email: 'tamu@example.org',
       guests: 2,
       locale: 'en',
-      check_in: '2035-02-01',
-      check_out: '2035-02-03',
+      check_in: nextYear + '-02-01',
+      check_out: nextYear + '-02-03',
     },
   })
   expect(booking.status()).toBe(200)
@@ -85,6 +87,19 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
     expect.objectContaining({ guest_name: 'Ayu Lestari', unit_name: 'Ocean Pool Villa' }),
   ])
   expect(calendar.data[0]).not.toHaveProperty('guest_email')
+  const filtered = await page.evaluate(async (unitId: number) => {
+    const headers = { 'X-Tenant': 'kori-canggu' }
+    const url = '/api/erp/bookings?month=2035-03&'
+    const bookings = async (query: string) =>
+      (await (await fetch(url + query, { headers })).json()).meta.total
+    return {
+      same: await bookings('unit_id=' + unitId),
+      other: await bookings('unit_id=' + (unitId + 1)),
+      otherProperty: await bookings('property_id=01J00000000000000000000009'),
+      invalid: (await fetch(url + 'unit_id=1,2', { headers })).status,
+    }
+  }, calendar.data[0].unit_id)
+  expect(filtered).toEqual({ same: 1, other: 0, otherProperty: 0, invalid: 400 })
   const languages = await page.evaluate(async () => {
     const response = await fetch('/api/erp/bookings', { headers: { 'X-Tenant': 'kori-canggu' } })
     const { data } = (await response.json()) as { data: { guest_name: string; locale: string }[] }
@@ -196,6 +211,29 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
   await expect(page.getByText('Tidak ada hasil yang cocok')).toBeVisible()
   await page.getByRole('button', { name: 'Aktivitas', exact: true }).click()
   await expect(page.getByText('Staf dikeluarkan dari workspace')).toBeVisible()
+  await page.getByRole('button', { name: 'Pengaturan', exact: true }).click()
+  const workspacePicker = page.getByLabel('Workspace', { exact: true })
+  await expect(workspacePicker).toHaveAttribute('title', 'Villa Kori Canggu')
+  await expect(page.getByRole('heading', { name: 'Pengaturan workspace' })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1024, 1366]) {
+    await page.setViewportSize({ width, height: 820 })
+    const label = workspacePicker.getByText('Villa Kori Canggu', { exact: true })
+    await expect.poll(() => label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  const workspaceName = page.getByLabel('Nama workspace')
+  await expect(workspaceName).toHaveValue('Villa Kori Canggu')
+  await workspaceName.fill('https://example.org')
+  const saveSettings = page.getByRole('button', { name: 'Simpan perubahan' })
+  await saveSettings.click()
+  await expect(workspaceName).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByText('Isi nama tanpa alamat web, maksimal 255 karakter.')).toBeVisible()
+  await expect(page.getByText('The name field format is invalid.')).toHaveCount(0)
+  await workspaceName.fill('Villa Canggu Baru')
+  await saveSettings.click()
+  await expect(page.getByLabel('Workspace', { exact: true })).toContainText('Villa Canggu Baru')
+  await page.reload()
+  await expect(page.getByLabel('Workspace', { exact: true })).toContainText('Villa Canggu Baru')
   await page.getByRole('button', { name: 'Keluar' }).click()
   await expect(page.getByRole('button', { name: 'Masuk' })).toBeVisible()
 })

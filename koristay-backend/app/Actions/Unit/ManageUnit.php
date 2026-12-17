@@ -5,6 +5,7 @@ namespace App\Actions\Unit;
 use App\Actions\Access\WorkspaceAccess;
 use App\Http\Resources\UnitResource;
 use App\Models\Unit;
+use App\Support\EmailText;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
@@ -76,7 +77,7 @@ class ManageUnit
         $slug = Rule::unique('units', 'slug')->where('tenant_id', $tenantId);
 
         return [
-            'name' => [...$required, 'string', 'max:255'],
+            'name' => [...$required, 'string', 'max:255', EmailText::NO_WEB_ADDRESS],
             'slug' => [...$required, 'string', 'max:255', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/D', $unit->exists ? $slug->ignore($unit) : $slug],
             'description' => ['nullable', 'string', 'max:10000'],
             'base_price' => [...$required, 'integer', 'min:0', 'max:999999999999'],
