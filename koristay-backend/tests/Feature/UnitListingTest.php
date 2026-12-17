@@ -58,7 +58,7 @@ it('lists published units for guests with only the public fields', function () {
 
     expect($response->json('data'))->toHaveCount(2)
         ->and(array_keys($response->json('data.0')))->toBe([
-            'id', 'name', 'slug', 'description', 'base_price', 'max_guests', 'amenities',
+            'id', 'name', 'slug', 'description', 'base_price', 'weekend_price', 'min_nights', 'max_guests', 'amenities',
         ])
         ->and($response->json('meta.total'))->toBe(2);
 });
@@ -72,7 +72,7 @@ it('lists every unit for staff with the erp fields and without tenant_id', funct
 
     expect($response->json('data'))->toHaveCount(2)
         ->and(array_keys($response->json('data.0')))->toBe([
-            'id', 'name', 'slug', 'description', 'base_price', 'max_guests', 'amenities',
+            'id', 'name', 'slug', 'description', 'base_price', 'weekend_price', 'min_nights', 'max_guests', 'amenities',
             'property_id', 'is_published', 'created_at', 'updated_at',
         ])
         ->and(collect($response->json('data'))->pluck('is_published')->all())->toBe([true, false]);

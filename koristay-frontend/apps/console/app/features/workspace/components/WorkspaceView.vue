@@ -20,6 +20,7 @@ const PropertiesModule = lazyModule(
 const UnitsModule = lazyModule(() => import('~/features/units/components/UnitsModule.vue'))
 const BookingCalendar = lazyModule(() => import('~/features/bookings/components/BookingCalendar.vue'))
 const BookingsModule = lazyModule(() => import('~/features/bookings/components/BookingsModule.vue'))
+const GuestsModule = lazyModule(() => import('~/features/guests/components/GuestsModule.vue'))
 const StaffModule = lazyModule(() => import('~/features/team/components/StaffModule.vue'))
 const InvitationsModule = lazyModule(() => import('~/features/team/components/InvitationsModule.vue'))
 const RolesModule = lazyModule(() => import('~/features/team/components/RolesModule.vue'))
@@ -44,6 +45,7 @@ const workspace = props.workspace
 const version = store.revision
 const api = createConsoleApi(workspace)
 const active = ref('overview')
+const guestEmail = ref<string>()
 const loading = ref(true)
 const ready = ref(false)
 const message = ref('')
@@ -83,6 +85,7 @@ const modules: Record<string, Component> = {
   properties: PropertiesModule,
   units: UnitsModule,
   bookings: BookingsModule,
+  guests: GuestsModule,
   calendar: BookingCalendar,
   staff: StaffModule,
   'staff/invitations': InvitationsModule,
@@ -99,8 +102,16 @@ const listeners = computed(() =>
       }
     : active.value === 'tenants'
       ? { switch: (slug: string) => emit('switch', slug) }
-      : {},
+      : active.value === 'guests'
+        ? {
+            reservations: (email: string) => {
+              show('bookings')
+              guestEmail.value = email
+            },
+          }
+        : {},
 )
+const moduleProps = computed(() => (active.value === 'bookings' ? { guestEmail: guestEmail.value } : {}))
 let disposed = false
 let controller: AbortController | undefined
 async function reloadIdentity() {
@@ -118,6 +129,7 @@ async function reloadIdentity() {
     // setAccount selects the default workspace. Keep the current workspace and screen here.
     auth.account = account
     if (!choices.value.some((section) => section.key === active.value)) active.value = 'overview'
+    store.rememberView(workspace, active.value)
   } catch (error) {
     if (request.signal.aborted) return
     if (statusCode(error) === 401) emit('expired')
@@ -138,11 +150,29 @@ async function open() {
       store.setAccess(workspace, version, data)
     }
     if (disposed || request !== controller || version !== store.revision) return
+    const previous = store.rememberedView()
+    if (
+      previous?.workspace === workspace &&
+      choices.value.some((choice) => choice.key === previous.section)
+    )
+      active.value = previous.section
+    store.rememberView(workspace, active.value)
     ready.value = true
     message.value = ''
   } catch (error) {
     if (disposed || request !== controller) return
-    if (statusCode(error) === 401) emit('expired')
+    const status = statusCode(error)
+    if (status === 401) emit('expired')
+    if (
+      props.admin &&
+      workspace &&
+      [403, 404].includes(status ?? 0) &&
+      store.rememberedView()?.workspace === workspace
+    ) {
+      store.forgetView()
+      emit('switch', '')
+      return
+    }
     message.value = 'Workspace tidak tersedia.'
   } finally {
     if (!disposed && request === controller) loading.value = false
@@ -164,14 +194,17 @@ watch(
 function show(key: string) {
   if (key !== 'overview' && !choices.value.some((choice) => choice.key === key)) return
   pendingCreate = undefined
+  if (active.value === 'bookings' && key !== 'bookings') guestEmail.value = undefined
   if (active.value === key) void content.value?.refresh()
   else active.value = key
+  store.rememberView(workspace, active.value)
 }
 function create(key: string, preset?: BookingPreset) {
   if (!choices.value.some((choice) => choice.key === key)) return
   if (active.value === key && content.value?.create) return content.value.create(preset)
   pendingCreate = { key, preset }
   active.value = key
+  store.rememberView(workspace, active.value)
 }
 function refresh() {
   if (!ready.value) void open()
@@ -214,7 +247,14 @@ onBeforeUnmount(() => {
       ref="content"
       :reload-identity="reloadIdentity"
     />
-    <component :is="current" v-else-if="ready && current" :key="active" ref="content" v-on="listeners" />
+    <component
+      :is="current"
+      v-else-if="ready && current"
+      :key="active"
+      ref="content"
+      v-bind="moduleProps"
+      v-on="listeners"
+    />
     <div v-if="message" class="notice" role="status">
       {{ message }}<button v-if="!loading" @click="open">Coba lagi</button>
     </div>

@@ -22,6 +22,8 @@ class Unit extends Model
         'max_guests',
         'amenities',
         'is_published',
+        'weekend_price',
+        'min_nights',
     ];
 
     protected function casts(): array
@@ -29,6 +31,8 @@ class Unit extends Model
         return [
             'base_price' => 'integer',
             'max_guests' => 'integer',
+            'weekend_price' => 'integer',
+            'min_nights' => 'integer',
             'amenities' => 'array',
             'is_published' => 'boolean',
         ];
@@ -42,6 +46,11 @@ class Unit extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function rates(): HasMany
+    {
+        return $this->hasMany(UnitRate::class);
     }
 
     public function occupancies(): HasMany

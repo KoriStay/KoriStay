@@ -2,6 +2,7 @@
 import { CalendarDays, ChevronLeft, ChevronRight, List, Plus } from '@lucide/vue'
 import SelectField from '~/components/ui/atoms/SelectField.vue'
 import type { BookingPreset } from '../types/booking'
+import BookingDetailsDialog from './BookingDetailsDialog.vue'
 import AvailabilityBlockDialog from './AvailabilityBlockDialog.vue'
 import { blockReasons } from '../api/availability.api'
 import UnitSchedule from './UnitSchedule.vue'
@@ -18,6 +19,7 @@ const { propertyId, unitId, properties, choices, visibleUnits, pending, error, r
   useCalendarFilters()
 const { timezone, today, selected, days, agenda, loading, failed, more, refresh, goToday } =
   useBookingCalendar(propertyId, unitId)
+const details = ref<InstanceType<typeof BookingDetailsDialog>>()
 const blockDialog = ref<InstanceType<typeof AvailabilityBlockDialog>>()
 const dailyBlocks = computed(() => days.value.find((cell) => cell.date === selected.value)?.blocks ?? [])
 const blocked = computed(() => !!unitId.value && dailyBlocks.value.length > 0)
@@ -148,6 +150,7 @@ defineExpose({
           <strong>{{ row.guest_name }}</strong>
           <p>{{ row.booking_code }} · {{ row.unit_name }} · {{ row.guests }} tamu</p>
           <p>{{ formatDate(row.check_in) }} – {{ formatDate(row.check_out) }}</p>
+          <button @click="details?.open(row.id)">Detail</button>
         </article>
         <article v-for="block in dailyBlocks" :key="block.id">
           <div class="event">
@@ -205,6 +208,7 @@ defineExpose({
         </button>
       </section>
     </div>
+    <BookingDetailsDialog ref="details" :refresh="refresh" />
     <AvailabilityBlockDialog
       v-if="can('availability.manage')"
       ref="blockDialog"

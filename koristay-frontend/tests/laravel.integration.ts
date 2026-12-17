@@ -1,6 +1,7 @@
 import { test, expect, type Locator } from '@playwright/test'
 
 test('Laravel public inventory, booking and owner workflow', async ({ page, request }) => {
+  test.setTimeout(60_000)
   const site = 'http://127.0.0.1:4121'
   const headers = { Host: 'villa.example', Origin: 'https://villa.example', 'X-Tenant': 'ubud-jungle' }
   const html = await (await request.get(site + '/', { headers })).text()
@@ -15,6 +16,7 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
       unit_id: inventory.units[0].id,
       guest_name: 'Tamu Test',
       guest_email: 'tamu@example.org',
+      guest_phone: '+628123456789',
       guests: 2,
       locale: 'en',
       check_in: nextYear + '-02-01',
@@ -117,6 +119,38 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
     return Object.fromEntries(data.map((row) => [row.guest_name, row.locale]))
   })
   expect(languages).toEqual({ 'Tamu Test': 'en', 'Ayu Lestari': 'en' })
+  await page.getByRole('button', { name: 'Tamu', exact: true }).click()
+  await page.getByRole('searchbox').fill('ayu@example.org')
+  await page.getByRole('button', { name: 'Cari', exact: true }).click()
+  const guestCard = page.locator('article').filter({ hasText: 'Ayu Lestari' })
+  await expect(guestCard).toContainText('ayu@example.org')
+  await guestCard.getByRole('button', { name: 'Lihat reservasi' }).click()
+  await expect(page.locator('article')).toHaveCount(1)
+  await expect(page.locator('article')).toContainText('Ayu Lestari')
+  await page.locator('article').getByRole('button', { name: 'Detail', exact: true }).click()
+  await expect(dialog).toContainText(calendar.data[0].booking_code)
+  await expect(dialog).toContainText('ayu@example.org')
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect
+      .poll(async () => {
+        const bounds = await dialog.boundingBox()
+        return !!bounds && bounds.x >= 0 && bounds.x + bounds.width <= width
+      })
+      .toBe(true)
+  }
+
+  await dialog.getByRole('button', { name: 'Ubah reservasi' }).click()
+  await dialog.getByLabel('Check-in', { exact: true }).fill(nextYear + '-02-02')
+  await dialog.getByLabel('Check-out', { exact: true }).fill(nextYear + '-02-04')
+  await dialog.getByRole('button', { name: 'Simpan perubahan' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Tanggal atau unit tujuan sudah terisi')
+  await dialog.getByLabel('Check-in', { exact: true }).fill('2035-03-01')
+  await dialog.getByLabel('Check-out', { exact: true }).fill('2035-03-03')
+  await dialog.getByLabel('Catatan internal').fill('Tamu tiba malam')
+  await dialog.getByRole('button', { name: 'Simpan perubahan' }).click()
+  await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: 'Semua reservasi' }).click()
   if (process.env.KS_CAPTURE) {
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 840 })
@@ -160,6 +194,44 @@ test('Laravel public inventory, booking and owner workflow', async ({ page, requ
     await dialog.getByLabel('Fasilitas').fill('AC, Wi-Fi')
     await dialog.getByRole('button', { name: 'Simpan' }).click()
     const unit = page.locator('article').filter({ hasText: 'Suite Anggrek' })
+    await expect(unit).toBeVisible()
+    const openAyu = async () => {
+      await page
+        .locator('article')
+        .filter({ hasText: 'Ayu Lestari' })
+        .getByRole('button', { name: 'Detail', exact: true })
+        .click()
+      await expect(dialog).toContainText('Tamu tiba malam')
+      await dialog.getByRole('button', { name: 'Ubah reservasi' }).click()
+    }
+    await page.getByRole('button', { name: 'Reservasi', exact: true }).click()
+    await openAyu()
+    await pick(dialog.getByRole('combobox', { name: 'Unit' }), /Suite Anggrek/)
+    await dialog.getByLabel('Check-in', { exact: true }).fill('2035-03-05')
+    await dialog.getByLabel('Check-out', { exact: true }).fill('2035-03-08')
+    await dialog.getByRole('button', { name: 'Simpan perubahan' }).click()
+    await expect(page.locator('article').filter({ hasText: 'Ayu Lestari' })).toContainText(
+      'Suite Anggrek',
+    )
+    const moved = await page.evaluate(async (id: number) => {
+      const response = await fetch('/api/erp/bookings/' + id, { headers: { 'X-Tenant': 'kori-canggu' } })
+      return (await response.json()).data
+    }, calendar.data[0].id)
+    expect(moved).toMatchObject({
+      booking_code: calendar.data[0].booking_code,
+      unit_name: 'Suite Anggrek',
+      check_in: '2035-03-05',
+      check_out: '2035-03-08',
+      total_price: 1800000,
+      internal_note: 'Tamu tiba malam',
+    })
+    await openAyu()
+    await pick(dialog.getByRole('combobox', { name: 'Unit' }), /Ocean Pool Villa/)
+    await dialog.getByLabel('Check-in', { exact: true }).fill('2035-03-01')
+    await dialog.getByLabel('Check-out', { exact: true }).fill('2035-03-03')
+    await dialog.getByRole('button', { name: 'Simpan perubahan' }).click()
+    await expect(dialog).toBeHidden()
+    await page.getByRole('button', { name: 'Unit', exact: true }).click()
     await unit.getByRole('button', { name: 'Ubah' }).click()
     await dialog.getByLabel('Kapasitas tamu').fill('4')
     await dialog.getByRole('button', { name: 'Simpan' }).click()

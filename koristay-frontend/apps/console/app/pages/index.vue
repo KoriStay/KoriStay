@@ -8,12 +8,15 @@ import { lazyModule } from '~/shared/utils/lazyModule'
 const WorkspaceView = lazyModule(() => import('~/features/workspace/components/WorkspaceView.vue'))
 const flow = useAuthFlow()
 const workspaceStore = useWorkspaceStore()
-const { account, workspace, inviteDialog, invitation, warning, busy, send, expired } = flow
+const { account, loading, workspace, inviteDialog, invitation, warning, busy, send, expired } = flow
 definePageMeta({ alias: ['/invitations/accept', '/admin'] })
 </script>
 
 <template>
-  <AuthForm v-if="!account" :flow="flow" />
+  <main v-if="loading" class="grid min-h-dvh place-items-center bg-default text-muted">
+    <p role="status">Memulihkan sesi…</p>
+  </main>
+  <AuthForm v-else-if="!account" :flow="flow" />
 
   <div v-else-if="account">
     <WorkspaceView

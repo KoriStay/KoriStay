@@ -303,6 +303,38 @@ test('login, opaque session, workspace switching and logout', async ({ page, req
   await page.getByRole('option', { name: 'Demo Canggu' }).click()
   await expect(page.getByText('Villa canggu')).toBeVisible()
   await expect(page.getByText('Villa ubud')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Properti', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Properti' })).toBeVisible()
+  let finishRestore!: () => void
+  const restore = new Promise<void>((resolve) => {
+    finishRestore = resolve
+  })
+  await page.route('**/api/auth/me', async (route) => {
+    await restore
+    await route.continue()
+  })
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('status')).toContainText('Memulihkan sesi')
+    await expect(page.getByRole('button', { name: 'Masuk' })).toHaveCount(0)
+  } finally {
+    finishRestore()
+  }
+  await expect(page.getByRole('heading', { name: 'Properti' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Workspace' })).toHaveText('Demo Canggu')
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'ks.console.navigation',
+      JSON.stringify({
+        workspace: 'canggu',
+        section: 'tenants',
+      }),
+    ),
+  )
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Properti' })).toHaveCount(0)
+  await expect(page.getByText('Villa canggu')).toBeVisible()
+
   await page.getByRole('button', { name: 'Keluar' }).click()
   await expect(page.getByRole('button', { name: 'Masuk' })).toBeVisible()
 })

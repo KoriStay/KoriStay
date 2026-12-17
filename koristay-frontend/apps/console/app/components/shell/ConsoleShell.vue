@@ -46,6 +46,7 @@ const icons: Record<string, typeof House> = {
   units: DoorOpen,
   bookings: CalendarDays,
   calendar: CalendarRange,
+  guests: Users,
   staff: Users,
   'staff/invitations': Mail,
   roles: ShieldCheck,
@@ -57,7 +58,7 @@ const groups = computed(() => [
   {
     label: props.workspace ? 'Operasional' : 'Platform',
     items: props.choices.filter((i) =>
-      ['properties', 'units', 'bookings', 'calendar', 'tenants'].includes(i.key),
+      ['properties', 'units', 'bookings', 'calendar', 'guests', 'tenants'].includes(i.key),
     ),
   },
   {

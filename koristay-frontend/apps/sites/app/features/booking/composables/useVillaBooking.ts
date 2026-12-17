@@ -10,6 +10,7 @@ export function useVillaBooking(
     check_out: '',
     guest_email: '',
     guest_name: '',
+    guest_phone: '',
     guests: 1,
   })
   const pending = ref(false)
@@ -67,7 +68,7 @@ export function useVillaBooking(
     try {
       receipt.value = await $fetch<BookingReceipt>('/api/bookings', {
         method: 'POST',
-        body: { ...form, unit_id: unit.id, locale: t('id', 'en') },
+        body: { ...form, guest_phone: form.guest_phone.trim(), unit_id: unit.id, locale: t('id', 'en') },
         retry: 0,
       })
     } catch (err) {

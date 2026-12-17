@@ -18,6 +18,7 @@ export default defineConfig({
         HOST: '127.0.0.1',
         PORT: '4101',
         NUXT_DEMO: 'true',
+        NUXT_PUBLIC_MANUAL_PAYMENTS: 'true',
         NUXT_API_BASE: 'http://127.0.0.1:4110/api',
         NUXT_SITE_HOSTS: JSON.stringify({
           'villa.example': { name: 'Villa Live', tenant: 'villa-live', location: 'Bali', photo: 'pool' },
@@ -32,6 +33,7 @@ export default defineConfig({
         HOST: '127.0.0.1',
         PORT: '4102',
         NUXT_CONSOLE_ORIGIN: 'http://127.0.0.1:4102',
+        NUXT_PUBLIC_MANUAL_PAYMENTS: 'true',
         NUXT_API_BASE: 'http://127.0.0.1:4110/api',
       },
     },

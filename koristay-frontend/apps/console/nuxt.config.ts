@@ -14,6 +14,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       unitWrites: true,
+      manualPayments: true,
       marketingUrl:
         process.env.NODE_ENV === 'production' ? 'https://koristay.com' : 'http://localhost:3100',
     },

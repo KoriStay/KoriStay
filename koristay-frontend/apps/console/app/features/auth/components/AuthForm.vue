@@ -7,7 +7,6 @@ const {
   logoutPending,
   retryLogout,
   reveal,
-  loading,
   mode,
   label,
   form,
@@ -29,8 +28,7 @@ const {
         </div>
         <a class="back-home" :href="marketingUrl">← Kembali ke beranda</a>
       </div>
-      <div v-if="loading" role="status">Membuka workspace…</div>
-      <form v-else-if="logoutPending" @submit.prevent="retryLogout">
+      <form v-if="logoutPending" @submit.prevent="retryLogout">
         <h1>{{ busy ? 'Sedang keluar…' : 'Belum berhasil keluar' }}</h1>
         <p v-if="!busy" role="alert">
           Sesi mungkin masih aktif. Periksa koneksi dan coba lagi sebelum meninggalkan perangkat ini.

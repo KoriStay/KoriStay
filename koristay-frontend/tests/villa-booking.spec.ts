@@ -23,8 +23,14 @@ for (const [path, locale, submit] of [
     await page.getByLabel('Check-out').fill('2035-02-03')
     await page.locator('input[autocomplete=name]').fill('Tamu Test')
     await page.locator('input[type=email]').fill('tamu@example.org')
+    await page.locator('input[type=tel]').fill('+628123456789')
     await page.getByRole('button', { name: submit }).click()
     await expect(page.getByText('KS-DEMO23')).toBeVisible()
-    expect(body).toMatchObject({ unit_id: 1, guest_name: 'Tamu Test', locale })
+    expect(body).toMatchObject({
+      unit_id: 1,
+      guest_name: 'Tamu Test',
+      guest_phone: '+628123456789',
+      locale,
+    })
   })
 }

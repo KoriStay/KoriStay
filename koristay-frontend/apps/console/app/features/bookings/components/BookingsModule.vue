@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { paymentLabels } from '~/features/payments/types/payment'
 import SelectField from '~/components/ui/atoms/SelectField.vue'
 import ModuleFrame from '~/components/ui/molecules/ModuleFrame.vue'
 import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
+import BookingDetailsDialog from './BookingDetailsDialog.vue'
 import StatusBadge from '~/components/ui/atoms/StatusBadge.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { useCollection } from '~/shared/composables/useCollection'
@@ -16,13 +18,21 @@ import type { Booking, BookingInput, BookingTransition, BookingPreset } from '..
 import { collectPages } from '~/shared/api/client'
 import { day, money } from '~/shared/utils/format'
 
+const props = defineProps<{ guestEmail?: string }>()
+const guest = ref(props.guestEmail)
+const manualPayments = String(useRuntimeConfig().public.manualPayments) === 'true'
+const details = ref<InstanceType<typeof BookingDetailsDialog>>()
 const context = useWorkspaceContext()
 const api = bookingsApi(context.api)
 const { result, page, loading, message, failed, load } = useCollection<Booking>(
-  (query, signal) => api.list(query, signal),
+  (query, signal) => api.list(guest.value ? { ...query, guest_email: guest.value } : query, signal),
   context.expired,
 )
 const reload = () => load()
+function clearGuest() {
+  guest.value = undefined
+  void load(1)
+}
 const {
   dialog,
   item,
@@ -47,6 +57,14 @@ const filters: CollectionFilter[] = [
   { key: 'check_in_from', label: 'Check-in dari', kind: 'date' },
   { key: 'check_in_to', label: 'Sampai', kind: 'date', minKey: 'check_in_from' },
 ]
+if (manualPayments && context.can('payments.view')) {
+  filters.push({
+    key: 'transfer_proof',
+    label: 'Semua bukti transfer',
+    kind: 'select',
+    options: [{ value: 'waiting', label: 'Menunggu verifikasi' }],
+  })
+}
 defineExpose({ refresh: reload, loading, create: edit })
 
 const options = ref<Unit[]>([])
@@ -62,6 +80,7 @@ const form = reactive<BookingDraft>({
   guest_email: '',
   guest_phone: '',
   locale: 'id',
+  internal_note: '',
 })
 const capacity = computed(
   () => options.value.find((unit) => unit.id === Number(form.unit_id))?.max_guests,
@@ -79,6 +98,7 @@ function edit(preset?: BookingPreset) {
     guest_email: '',
     guest_phone: '',
     locale: 'id',
+    internal_note: '',
   })
   options.value = []
   return begin('form', 'Tambah reservasi', undefined, async (signal) => {
@@ -107,7 +127,12 @@ function save() {
 <template>
   <ModuleFrame
     title="Reservasi"
-    hint="Pantau kedatangan tamu dan proses reservasi hingga selesai."
+    :hint="
+      guest
+        ? 'Riwayat reservasi · ' + guest
+        : 'Pantau kedatangan tamu dan proses reservasi hingga selesai.'
+    "
+    search="Cari kode booking atau tamu"
     section="bookings"
     :result="result"
     :page="page"
@@ -120,7 +145,8 @@ function save() {
     @refresh="reload"
   >
     <template #actions
-      ><UButton v-if="context.can('bookings.create') && context.can('units.view')" @click="edit()"
+      ><UButton v-if="guest" variant="outline" @click="clearGuest">Semua reservasi</UButton>
+      <UButton v-if="context.can('bookings.create') && context.can('units.view')" @click="edit()"
         >Tambah reservasi</UButton
       ></template
     >
@@ -143,13 +169,23 @@ function save() {
                 : row.source
           }}</small
         >
-        <details>
-          <summary>Kontak tamu</summary>
-          {{ row.guest_email }}<small>{{ row.guest_phone }}</small>
-        </details>
       </div>
-      <b>{{ money.format(row.total_price) }}</b><StatusBadge :status="row.status" />
+      <b>{{ money.format(row.total_price) }}</b>
+      <div>
+        <StatusBadge :status="row.status" />
+        <small
+          v-if="
+            manualPayments && context.can('payments.view') && row.transfer_proof?.status === 'submitted'
+          "
+        >
+          {{ row.transfer_proof.overdue ? 'Bukti perlu ditinjau' : 'Bukti menunggu verifikasi' }}
+        </small>
+        <small v-if="manualPayments && context.can('payments.view') && row.payment">{{
+          paymentLabels[row.payment.status]
+        }}</small>
+      </div>
       <footer>
+        <UButton variant="outline" @click="details?.open(row.id)">Detail</UButton>
         <UButton
           v-if="row.status === 'pending' && context.can('bookings.update')"
           @click="transition('confirm', 'Konfirmasi reservasi', row)"
@@ -172,6 +208,7 @@ function save() {
       </footer></template
     >
   </ModuleFrame>
+  <BookingDetailsDialog ref="details" :refresh="reload" />
   <ResourceDialog
     ref="dialog"
     :title="title"
@@ -235,6 +272,10 @@ function save() {
           name="locale"
           required
       /></label>
+      <label class="col-span-full">
+        Catatan internal (opsional)
+        <textarea v-model="form.internal_note" maxlength="2000" rows="3" />
+      </label>
       <p>Ketersediaan dan total harga diperiksa saat reservasi dibuat.</p>
     </template>
   </ResourceDialog>
