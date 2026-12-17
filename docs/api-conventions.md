@@ -263,7 +263,7 @@ Batas untuk booking publik
 
 ### Filter booking
 
-Booking ERP juga memuat `unit_name`, `locale`, `internal_note`, `currency_code`, `payment` dan `transfer_proof`. `GET /api/erp/bookings` menerima filter berikut, yang dapat digabung.
+Booking ERP juga memuat `unit_name`, `locale`, `internal_note`, `nightly_rates`, `currency_code`, `payment` dan `transfer_proof`. `GET /api/erp/bookings` menerima filter berikut, yang dapat digabung.
 
 | Filter | Hasil |
 |---|---|
@@ -299,7 +299,7 @@ Gunakan Eloquent API Resource dengan field eksplisit dan pembungkus `data`. Untu
 }
 ```
 
-Saat tanggal atau unit berubah, total dihitung ulang dari harga unit saat ini dikali jumlah malam, dan tanggal lama langsung dibuka. Perubahan lain tidak menyentuh total. `internal_note` hanya untuk staf, paling panjang 2000 karakter, dapat diisi juga saat `POST /api/erp/bookings`, dan tidak pernah muncul di respons publik.
+Saat tanggal atau unit berubah, total dihitung ulang seperti dijelaskan di [harga dan minimal menginap](#harga-dan-minimal-menginap), dan tanggal lama langsung dibuka. Perubahan lain tidak menyentuh total. `internal_note` hanya untuk staf, paling panjang 2000 karakter, dapat diisi juga saat `POST /api/erp/bookings`, dan tidak pernah muncul di respons publik.
 
 | Keadaan | Respons |
 |---|---|
@@ -436,6 +436,63 @@ Resource booking publik kini memuat `currency_code` dan `transfer_proof`, yang b
 `GET .../file` mengirim file apa adanya dengan jenis yang sudah diperiksa, `X-Content-Type-Options: nosniff`, kebijakan `sandbox` dan `Cache-Control: private, no-store`. File disimpan di disk privat dan tidak punya URL publik. Tampilkan lewat Nitro, jangan sebagai halaman.
 
 Bukti yang menunggu lebih dari 24 jam mengirim satu email pengingat ke owner. Booking tidak dibatalkan karena staf terlambat. Pengingat memerlukan scheduler (`bookings:remind-transfer-proofs`, tiap jam) dan queue worker. Log mencatat `proof.submitted`, `proof.accepted` dan `proof.rejected`.
+
+### Harga dan minimal menginap
+
+Harga satu malam diambil dari yang pertama berlaku: tanggal khusus, lalu musim, lalu harga unit. Malam Jumat dan Sabtu memakai harga akhir pekan bila diisi. Website villa, staf dan kutipan memakai perhitungan yang sama di Laravel. Booking menyimpan harga tiap malamnya, jadi perubahan harga hanya berlaku untuk booking baru.
+
+Unit menerima dua field baru lewat `POST` dan `PATCH /erp/units`: `weekend_price` (bilangan bulat atau null, null berarti sama dengan `base_price`) dan `min_nights` (1 sampai 365, bawaan 1). Keduanya ikut tampil di resource unit, termasuk yang publik.
+
+| Method | Path relatif terhadap prefix API | Izin staf |
+|---|---|---|
+| GET | `/erp/units/{unit}/rates` | units.view |
+| POST | `/erp/units/{unit}/rates` | units.update |
+| PATCH | `/erp/unit-rates/{ulid}` | units.update |
+| DELETE | `/erp/unit-rates/{ulid}` | units.update |
+| GET | `/erp/units/{unit}/quote` dan `/erp/units/{unit}/prices` | units.view |
+| GET | `/public/units/{unit}/quote` dan `/public/units/{unit}/prices` | Tanpa login, `X-Tenant` wajib, hanya unit yang tayang |
+
+```json
+{
+  "kind": "season",
+  "name": "Natal dan Tahun Baru",
+  "start_date": "2026-12-20",
+  "end_date": "2026-12-31",
+  "price": 900000,
+  "weekend_price": 1100000,
+  "min_nights": 3
+}
+```
+
+`kind` bernilai `season` atau `special` dan tidak dapat diubah setelah dibuat. `start_date` dan `end_date` adalah malam pertama dan malam terakhir yang memakai harga itu, keduanya termasuk. Ini berbeda dari blok tanggal dan `check_out`, yang tanggal akhirnya tidak ikut. `weekend_price` dan `min_nights` opsional. Dua musim pada unit yang sama tidak boleh berbagi malam, begitu juga dua tanggal khusus. Tanggal khusus boleh berada di dalam musim dan mengalahkannya. Bentrok menghasilkan `409` dengan `errors.start_date`. Respons memuat field yang sama ditambah `id` dan `unit_id`.
+
+Minimal menginap mengikuti hari kedatangan: tanggal khusus, lalu musim, lalu unit. Tamu yang datang sebelum musim memakai minimal biasa walau menginap sampai ke dalam musim. Booking dari website villa yang lebih pendek menghasilkan `422` pada `check_out`. Staf tetap dapat mencatat masa inap yang lebih pendek.
+
+`GET .../quote?check_in=2026-12-23&check_out=2026-12-27` menghitung satu masa inap.
+
+```json
+{
+  "data": {
+    "unit_id": 12,
+    "check_in": "2026-12-23",
+    "check_out": "2026-12-27",
+    "currency_code": "IDR",
+    "nights": [
+      {"date": "2026-12-23", "price": 900000},
+      {"date": "2026-12-24", "price": 1500000},
+      {"date": "2026-12-25", "price": 1500000},
+      {"date": "2026-12-26", "price": 1100000}
+    ],
+    "total_price": 5000000,
+    "min_nights": 3,
+    "meets_min_nights": true
+  }
+}
+```
+
+`GET .../prices?from=2026-12-19&to=2026-12-25` memberi harga tiap tanggal untuk kalender, kedua batas termasuk, paling panjang 400 hari. `data.days` berisi `date`, `price`, `weekend` dan `min_nights` untuk tamu yang datang hari itu. Kutipan dan kalender tidak memeriksa ketersediaan. Gunakan endpoint ketersediaan untuk itu.
+
+Resource booking ERP memuat `nightly_rates`, daftar `date` dan `price` tiap malam. Saat reservasi diubah, malam yang tetap di unit yang sama mempertahankan harganya, malam baru memakai harga hari ini, dan pindah unit menghitung ulang semua malam. Log mencatat `rate.created`, `rate.updated` dan `rate.deleted`.
 
 ### Ketersediaan dan blok tanggal
 

@@ -11,6 +11,7 @@ use App\Models\Booking;
 use App\Models\Unit;
 use App\Models\UnitOccupancy;
 use App\Support\EmailText;
+use App\Support\StayPricing;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -70,10 +71,15 @@ class CreateBooking
                 throw new BookingDatesUnavailableException;
             }
 
-            $nights = (int) CarbonImmutable::parse($details['check_in'])->diffInDays($details['check_out']);
+            $quote = StayPricing::quote($unit, $details['check_in'], $details['check_out']);
+            // Staff may record a shorter stay, as they may record one that already started.
+            if ($source !== BookingSource::ERP_MANUAL && count($quote['nights']) < $quote['min_nights']) {
+                throw ValidationException::withMessages(['check_out' => ["A stay arriving on this date is at least {$quote['min_nights']} nights."]]);
+            }
 
             $booking = new Booking([...$details, 'unit_id' => $unit->id]);
-            $booking->total_price = $unit->base_price * $nights;
+            $booking->total_price = $quote['total'];
+            $booking->nightly_rates = $quote['nights'];
             $booking->source = $source;
             $booking->status = $source === BookingSource::ERP_MANUAL ? BookingStatus::CONFIRMED : BookingStatus::PENDING;
 

@@ -22,6 +22,7 @@ class BookingResource extends PublicBookingResource
             'unit_name' => $this->unit->name,
             'locale' => $this->locale,
             'internal_note' => $this->internal_note,
+            'nightly_rates' => $this->nightly_rates,
             'payment' => $this->resource->money(),
             'property_id' => $this->unit->property?->ulid,
             'id' => $this->id,

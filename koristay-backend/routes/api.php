@@ -51,6 +51,8 @@ use App\Actions\Tenancy\ManageWorkspaceSettings;
 use App\Actions\Unit\ListPublishedUnits;
 use App\Actions\Unit\ListUnits;
 use App\Actions\Unit\ManageUnit;
+use App\Actions\Unit\ManageUnitRates;
+use App\Actions\Unit\ShowUnitPrices;
 use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -110,6 +112,12 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::post('/units', ManageUnit::class)->middleware('permission:units.create');
     Route::patch('/units/{unit}', ManageUnit::class)->whereNumber('unit')->middleware('permission:units.update');
     Route::delete('/units/{unit}', ManageUnit::class)->whereNumber('unit')->middleware('permission:units.delete');
+    Route::get('/units/{unit}/rates', ManageUnitRates::class)->whereNumber('unit')->middleware('permission:units.view');
+    Route::post('/units/{unit}/rates', ManageUnitRates::class)->whereNumber('unit')->middleware('permission:units.update');
+    Route::patch('/unit-rates/{rate}', ManageUnitRates::class)->whereUlid('rate')->middleware('permission:units.update');
+    Route::delete('/unit-rates/{rate}', ManageUnitRates::class)->whereUlid('rate')->middleware('permission:units.update');
+    Route::get('/units/{unit}/prices', ShowUnitPrices::class)->whereNumber('unit')->middleware('permission:units.view')->name('erp.units.prices');
+    Route::get('/units/{unit}/quote', ShowUnitPrices::class)->whereNumber('unit')->middleware('permission:units.view')->name('erp.units.quote');
     Route::get('/availability-blocks', ManageAvailabilityBlocks::class)->middleware('permission:bookings.view');
     Route::post('/availability-blocks', ManageAvailabilityBlocks::class)->middleware('permission:availability.manage');
     Route::patch('/availability-blocks/{block}', ManageAvailabilityBlocks::class)->whereUlid('block')->middleware('permission:availability.manage');
@@ -142,6 +150,8 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
 Route::prefix('public')->middleware(['tenant.required'])->group(function () {
     Route::get('/units', ListPublishedUnits::class);
     Route::get('/units/{unit}/availability', ShowUnitAvailability::class)->whereNumber('unit');
+    Route::get('/units/{unit}/prices', ShowUnitPrices::class)->whereNumber('unit')->name('public.units.prices');
+    Route::get('/units/{unit}/quote', ShowUnitPrices::class)->whereNumber('unit')->name('public.units.quote');
     Route::post('/bookings', CreateBooking::class)->middleware('throttle:guest-booking');
     Route::post('/bookings/lookup', LookUpBooking::class)->middleware('throttle:booking-lookup');
     Route::post('/bookings/transfer-proof', SubmitTransferProof::class)->middleware('throttle:booking-lookup');

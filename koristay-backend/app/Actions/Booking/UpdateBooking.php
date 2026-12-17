@@ -9,7 +9,7 @@ use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\UnitOccupancy;
 use App\Support\PropertyVisibility;
-use Carbon\CarbonImmutable;
+use App\Support\StayPricing;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -43,8 +43,8 @@ class UpdateBooking
     }
 
     /**
-     * Changes a booking in place, so the guest keeps the booking code. Moving the stay prices it again from
-     * the unit's current price. The note can be edited at any time, everything else only while the booking is active.
+     * Changes a booking in place, so the guest keeps the booking code. Moving the stay prices its new nights at
+     * today's rates and leaves the nights it keeps as booked. The note can be edited at any time, everything else only while the booking is active.
      */
     public function asController(ActionRequest $request, int $booking): BookingResource
     {
@@ -55,7 +55,7 @@ class UpdateBooking
 
         return DB::transaction(function () use ($data, $booking) {
             $scope = PropertyVisibility::current();
-            $model = $scope->bookings()->with(['unit:id,name,property_id,base_price', 'unit.property:id,ulid'])->lockForUpdate()->findOrFail($booking);
+            $model = $scope->bookings()->with(['unit:id,name,property_id,base_price,weekend_price,min_nights', 'unit.property:id,ulid'])->lockForUpdate()->findOrFail($booking);
 
             if (Arr::except($data, 'internal_note')) {
                 abort_unless(in_array($model->status, UnitOccupancy::HOLDING, true), 409, 'Only an active booking can be changed.');
@@ -87,7 +87,12 @@ class UpdateBooking
                 if (UnitOccupancy::taken($unit->id, $from, $until, $model->occupancy()->first())) {
                     throw new BookingDatesUnavailableException;
                 }
-                $model->total_price = $unit->base_price * (int) CarbonImmutable::parse($from)->diffInDays($until);
+                // Nights the guest keeps in the same unit keep the price they were booked at. Only new nights are priced today.
+                $kept = $unit->id === $model->unit_id ? array_column($model->nightly_rates ?? [], 'price', 'date') : [];
+                $nights = array_map(fn (array $night) => ['date' => $night['date'], 'price' => $kept[$night['date']] ?? $night['price']],
+                    StayPricing::quote($unit, $from, $until)['nights']);
+                $model->nightly_rates = $nights;
+                $model->total_price = array_sum(array_column($nights, 'price'));
             }
 
             $model->fill($data);

@@ -24,6 +24,8 @@ class PublicUnitResource extends JsonResource
             'slug' => $this->slug,
             'description' => $this->description,
             'base_price' => $this->base_price,
+            'weekend_price' => $this->weekend_price,
+            'min_nights' => $this->min_nights,
             'max_guests' => $this->max_guests,
             'amenities' => $this->amenities,
         ];
