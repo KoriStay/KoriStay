@@ -47,6 +47,7 @@ export default defineEventHandler(async (event) => {
   const write = method !== 'GET'
   const memberPath = /^erp\/staff\/[0-9A-HJKMNP-TV-Z]{26}\/(properties|roles)$/i
   const tenant = /^admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}$/i
+  const subdomain = /^admin\/tenants\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/website\/subdomain$/i.test(route)
   const tenantPlan = /^admin\/tenants\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/plan$/i
   const invitation =
     /^(erp\/staff\/invitations|admin\/tenants\/[0-9A-HJKMNP-TV-Z]{26}\/owner-invitations)\/[0-9A-HJKMNP-TV-Z]{26}$/i
@@ -110,7 +111,10 @@ export default defineEventHandler(async (event) => {
     (method === 'PATCH' && (route === 'erp/settings' || resource.test(route) || tenant.test(route))) ||
     (method === 'DELETE' && (resource.test(route) || tenant.test(route) || invitation.test(route))) ||
     (method === 'PUT' &&
-      (memberPath.test(route) || tenantPlan.test(route) || /^erp\/units\/\d+\/property$/.test(route)))
+      (memberPath.test(route) ||
+        subdomain ||
+        tenantPlan.test(route) ||
+        /^erp\/units\/\d+\/property$/.test(route)))
   if (!allowed) {
     throw createError({ statusCode: 404 })
   }

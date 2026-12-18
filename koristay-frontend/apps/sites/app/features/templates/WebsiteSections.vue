@@ -6,6 +6,7 @@ import { local, language, sectionAnchor, visibleSections } from './sections'
 import SectionImage from './components/SectionImage.vue'
 import UnitCards from './components/UnitCards.vue'
 import GallerySection from './components/GallerySection.vue'
+import { themeStyle } from './theme'
 import './pesisir/theme.css'
 import './laras/theme.css'
 import './rimba/theme.css'
@@ -28,11 +29,15 @@ function images(ids: string[]): WebsitePhoto[] {
 <template>
   <div
     class="villa-home"
-    :style="
+    :data-custom-shape="(site.theme && site.theme.photo_shape !== 'template') || undefined"
+    :data-custom-corners="(site.theme && site.theme.corners !== 'template') || undefined"
+    :data-custom-weight="(site.theme && site.theme.heading_weight !== 'template') || undefined"
+    :style="[
+      themeStyle(site.theme),
       site.brand?.color
         ? { '--ink': site.brand.color, '--accent': site.brand.color, '--label': 'white' }
-        : undefined
-    "
+        : undefined,
+    ]"
     :class="site.template"
   >
     <p v-if="site.demo" class="demo">
@@ -107,7 +112,7 @@ function images(ids: string[]): WebsitePhoto[] {
             :priority="index === 0"
           />
           <div class="headline" :class="section.content.alignment">
-            <div class="eyebrow"><MapPin :size="16" />{{ site.location }}</div>
+            <div v-if="site.location" class="eyebrow"><MapPin :size="16" />{{ site.location }}</div>
             <h1 :lang="language(section.content.title, en)">
               {{ local(section.content.title, en) || site.name }}
             </h1>
@@ -254,7 +259,13 @@ function images(ids: string[]): WebsitePhoto[] {
         {{ en ? 'No matching stays.' : 'Belum ada unit yang sesuai.' }}
       </p>
     </div>
-    <footer>{{ site.legal?.entity || site.name }} · {{ site.legal?.address || site.location }}</footer>
+    <footer>
+      {{
+        [site.legal?.entity || site.name, site.legal?.address || site.location]
+          .filter(Boolean)
+          .join(' · ')
+      }}
+    </footer>
   </div>
 </template>
 <style scoped src="./sections.css"></style>

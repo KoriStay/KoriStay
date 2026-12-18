@@ -297,3 +297,13 @@ footer,
     flex: none;
   }
 }
+
+.villa-home[data-custom-shape] :is(.hero, .text) > img {
+  border-radius: var(--shape);
+}
+.villa-home[data-custom-corners] :is(.hero, .cta) a.action {
+  border-radius: var(--corners);
+}
+.villa-home[data-custom-weight] :is(h1, h2, h3, .brand) {
+  font-weight: var(--weight);
+}

@@ -1,3 +1,4 @@
+import { resolveLiveHost, siteAddress } from './resolve'
 import type { WebsiteHome, WebsitePhoto } from '../../../shared/types/website'
 import type { WebsiteGroups, PageFields } from '../../../../../layers/shared/website/content'
 import { demoUnits, type DemoUnit } from '../../../../../layers/shared/demoUnits'
@@ -13,10 +14,6 @@ const previews: Record<string, SiteProfile> = {
     photo: 'pool',
   },
 }
-// A bookable villa for trying the guest flow with `composer dev`. A build leaves it out.
-const localSites: Record<string, SiteProfile> = import.meta.dev
-  ? { 'villa.localhost': previews['canggu.localhost']! }
-  : {}
 const inventory: Record<string, DemoUnit[]> = {
   'kori-canggu': [['ocean-pool-villa', 'Ocean Pool Villa', 'Ocean Pool Villa', 4, 2500000, 'pool']],
 }
@@ -32,37 +29,56 @@ for (const template of villaTemplates) {
   inventory[tenant] = demoUnits[sample]
 }
 
-export function resolveWebsite(event: H3Event) {
-  const config = useRuntimeConfig(event)
-  const host = getRequestHost(event, { xForwardedHost: false }).toLowerCase()
-  if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(host)) throw createError({ statusCode: 404 })
-  const domain = host.split(':')[0]!
-  const demo = (import.meta.dev || String(config.demo) === 'true') && Object.hasOwn(previews, domain)
-  const configured =
-    typeof config.siteHosts === 'object' ? config.siteHosts : JSON.parse(config.siteHosts || '{}')
-  const registry: Record<string, SiteProfile> = demo ? previews : { ...localSites, ...configured }
-  const profile = Object.hasOwn(registry, domain) ? registry[domain] : undefined
-  if (!profile || !/^[a-z0-9-]+$/.test(profile.tenant))
-    throw createError({ statusCode: 404, statusMessage: 'Site not found' })
-  if (
-    profile.primary &&
-    (!/^[a-z0-9.-]+$/.test(profile.primary) ||
-      !Object.hasOwn(registry, profile.primary) ||
-      registry[profile.primary]?.tenant !== profile.tenant ||
-      registry[profile.primary]?.primary)
-  ) {
-    throw createError({ statusCode: 500, statusMessage: 'Invalid primary domain' })
-  }
-  // Only demos and the development server are opened over plain HTTP, on a port of their own.
-  const local = (demo || import.meta.dev) && domain.endsWith('localhost')
-  const address = profile.primary || domain
-  const origin = local ? 'http://' + address + host.slice(domain.length) : 'https://' + address
-  const template =
-    profile.template && villaTemplates.includes(profile.template) ? profile.template : ('rimba' as const)
-  return { ...profile, origin, demo, template }
+interface ResolvedSite extends SiteProfile {
+  origin: string
+  demo: boolean
+  template: PublishedSite['template']
 }
-
+export async function resolveWebsite(event: H3Event): Promise<ResolvedSite> {
+  const { domain, port } = siteAddress(event)
+  const { demo, siteHosts } = useRuntimeConfig(event)
+  const enabled = import.meta.dev || String(demo) === 'true'
+  if (enabled) {
+    const profiles: Record<string, SiteProfile> =
+      typeof siteHosts === 'object' ? siteHosts : JSON.parse(siteHosts || '{}')
+    const profile = Object.hasOwn(previews, domain)
+      ? previews[domain]
+      : Object.hasOwn(profiles, domain)
+        ? profiles[domain]
+        : undefined
+    if (profile && Object.hasOwn(inventory, profile.tenant)) {
+      return {
+        ...profile,
+        primary: undefined,
+        origin:
+          domain === 'localhost' || domain.endsWith('.localhost')
+            ? 'http://' + domain + port
+            : 'https://' + domain,
+        demo: true,
+        template:
+          profile.template && villaTemplates.includes(profile.template) ? profile.template : 'rimba',
+      }
+    }
+  }
+  const { tenant, primary_host: address } = await resolveLiveHost(event, domain)
+  const local = import.meta.dev && address.endsWith('.localhost')
+  const name = tenant
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+  return {
+    tenant,
+    name,
+    location: '',
+    photo: 'pool',
+    demo: false,
+    template: 'rimba',
+    primary: address !== domain ? address : undefined,
+    origin: local ? 'http://' + address + port : 'https://' + address,
+  }
+}
 interface Identity extends Pick<WebsiteGroups, 'brand' | 'legal' | 'contact' | 'seo'> {
+  theme: PublishedSite['theme']
   template: PublishedSite['template']
   pages: PublishedSite['pages']
   unit_order: number[]
@@ -100,7 +116,7 @@ export async function websiteData(event: H3Event, options: Options = {}): Promis
         demo: false,
         template: 'rimba' as const,
       }
-    : resolveWebsite(event)
+    : await resolveWebsite(event)
   const base = { name, location, photo, origin, demo, template }
   if (demo && (options.property || options.pageSlug)) throw createError({ statusCode: 404 })
   if (demo) {
@@ -158,6 +174,7 @@ export async function websiteData(event: H3Event, options: Options = {}): Promis
     if (identity) {
       site.name = identity.brand.name || name
       site.brand = identity.brand
+      site.theme = identity.theme
       site.legal = identity.legal
       site.logo = identity.media[identity.brand.logo || '']
       site.template = villaTemplates.includes(identity.template) ? identity.template : template

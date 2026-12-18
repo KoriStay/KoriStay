@@ -51,6 +51,7 @@ defineExpose({ refresh: reload, loading, create: () => edit('form', 'Buat tenant
 
 const emit = defineEmits<{ switch: [slug: string] }>()
 const options = ref<Staff[]>([])
+const subdomain = ref('')
 const form = reactive({
   name: '',
   slug: '',
@@ -74,6 +75,7 @@ const warnings: Record<string, string> = {
   revoke: 'Tautan undangan ini tidak bisa digunakan lagi.',
 }
 function edit(action: string, label: string, row?: Tenant) {
+  subdomain.value = row?.subdomain || ''
   Object.assign(form, {
     name: row?.name || '',
     slug: row?.slug || '',
@@ -99,6 +101,7 @@ function edit(action: string, label: string, row?: Tenant) {
 }
 function save() {
   return commit((signal) => {
+    if (mode.value === 'subdomain') return api.subdomain(item.value!.id, subdomain.value, signal)
     if (mode.value === 'form')
       return api.save(
         {
@@ -160,7 +163,8 @@ function save() {
       ><header>
         <span class="avatar"><Building2 /></span>
         <div>
-          <strong>{{ row.name }}</strong><small>{{ row.slug }}</small>
+          <strong>{{ row.name }}</strong><small>{{ row.slug }}</small
+          ><small v-if="row.subdomain">Subdomain · {{ row.subdomain }}</small>
         </div>
       </header>
       <div>
@@ -180,6 +184,11 @@ function save() {
           >Pulihkan</UButton
         ><template v-else
           ><UButton variant="outline" @click="edit('form', 'Ubah tenant', row)">Ubah</UButton
+          ><UButton
+            v-if="row.subdomain"
+            variant="outline"
+            @click="edit('subdomain', 'Ubah subdomain', row)"
+            >Subdomain</UButton
           ><UButton v-if="row.plan" variant="outline" @click="edit('plan', 'Paket tenant', row)"
             >Paket</UButton
           ><UButton
@@ -222,18 +231,34 @@ function save() {
     :subtitle="item?.name"
     :busy="busy"
     :ready="ready"
-    :issue="issue"
+    :issue="
+      issue && mode === 'subdomain'
+        ? 'Gagal mengganti subdomain. Periksa izin dan pilih nama yang tersedia serta tidak dicadangkan.'
+        : issue
+    "
     wide
     :danger="mode === 'archive'"
     :submit-label="
-      warnings[mode]
-        ? title
-        : mode === 'owner-invitations' || !item
-          ? 'Kirim undangan'
-          : 'Simpan'
+      warnings[mode] ? title : mode === 'owner-invitations' || !item ? 'Kirim undangan' : 'Simpan'
     "
     @submit="save"
   >
+    <template v-if="mode === 'subdomain'">
+      <label
+        >Subdomain baru<input
+          v-model.trim="subdomain"
+          required
+          pattern="[a-z0-9]{3,63}"
+          maxlength="63"
+          name="subdomain"
+          autocomplete="off"
+          autocapitalize="none"
+      /></label>
+      <p>Gunakan 3–63 huruf kecil atau angka. Slug workspace tetap sama.</p>
+      <p class="warn">
+        Tautan lama tidak dialihkan. Setelah perubahan, bagikan alamat baru kepada tamu.
+      </p>
+    </template>
     <p v-if="warnings[mode]" class="warn">{{ warnings[mode] }} {{ item?.owner_invitation?.email }}</p>
     <template v-if="mode === 'form'"
       ><label>Nama<input v-model="form.name" name="name" required /></label

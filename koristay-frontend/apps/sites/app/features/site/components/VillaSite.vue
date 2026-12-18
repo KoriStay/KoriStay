@@ -5,6 +5,7 @@ import { MapPin, ArrowLeft, ArrowDown } from '@lucide/vue'
 import GallerySection from '../../templates/components/GallerySection.vue'
 import SectionImage from '../../templates/components/SectionImage.vue'
 import WebsiteSections from '../../templates/WebsiteSections.vue'
+import { themeStyle } from '../../templates/theme'
 import { usePublishedSite } from '../composables/usePublishedSite'
 import { useVillaMetadata } from '../composables/useVillaMetadata'
 import { useVillaBooking } from '../../booking/composables/useVillaBooking'
@@ -34,7 +35,15 @@ const { form, pending, message, receipt, quote, book, availability, availability
 </script>
 
 <template>
-  <main :class="site.template" :data-villa-layout="villaLayouts[site.template]">
+  <main
+    :class="site.template"
+    :style="themeStyle(site.theme)"
+    :data-custom-font="(site.theme && site.theme.heading_font !== 'template') || undefined"
+    :data-custom-weight="(site.theme && site.theme.heading_weight !== 'template') || undefined"
+    :data-custom-shape="(site.theme && site.theme.photo_shape !== 'template') || undefined"
+    :data-custom-corners="(site.theme && site.theme.corners !== 'template') || undefined"
+    :data-villa-layout="villaLayouts[site.template]"
+  >
     <WebsiteSections
       v-if="site.home && !unit && !site.closed"
       :site="site"
@@ -62,7 +71,7 @@ const { form, pending, message, receipt, quote, book, availability, availability
           /></a>
         </header>
         <div class="headline">
-          <span><MapPin :size="16" /> {{ site.location }}</span>
+          <span v-if="site.location"><MapPin :size="16" /> {{ site.location }}</span>
           <h1>{{ name }}</h1>
           <p v-if="site.closed">
             {{ t('Pemesanan online sedang ditutup.', 'Online booking is currently closed.') }}
@@ -495,5 +504,17 @@ button {
   .laras h1 {
     overflow-wrap: anywhere;
   }
+}
+main[data-custom-font] :is(.view, .detail) :is(.brand, h1, h2, h3) {
+  font-family: var(--display);
+}
+main[data-custom-weight] :is(.view, .detail) :is(.brand, h1, h2, h3) {
+  font-weight: var(--weight);
+}
+main[data-custom-shape] .view picture img {
+  border-radius: var(--shape);
+}
+main[data-custom-corners] :is(.pill, .send-proof, form, .notice, form button) {
+  border-radius: var(--corners);
 }
 </style>

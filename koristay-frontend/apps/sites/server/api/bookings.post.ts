@@ -1,7 +1,7 @@
 import { guestBooking, type PublicBooking } from '../features/booking/support'
 
 export default defineEventHandler(async (event) => {
-  const site = resolveWebsite(event)
+  const site = await resolveWebsite(event)
   if (
     site.demo ||
     getHeader(event, 'origin') !== site.origin ||

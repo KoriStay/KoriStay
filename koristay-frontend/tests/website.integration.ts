@@ -1,3 +1,4 @@
+import { villaTemplates } from '../layers/shared/templates'
 import { test, expect } from '@playwright/test'
 import { resolve } from 'node:path'
 const host = 'http://127.0.0.1:4122'
@@ -6,7 +7,7 @@ test('owner edits website content, uploads, publishes, restores and discards thr
   page,
   playwright,
 }) => {
-  test.setTimeout(90000)
+  test.setTimeout(120000)
   const login = await page.request.post(host + '/api/auth/login', {
     headers,
     data: { email: 'owner@koricanggu.test', password: 'password' },
@@ -38,6 +39,10 @@ test('owner edits website content, uploads, publishes, restores and discards thr
   await page.goto(host)
   await page.getByRole('button', { name: 'Website', exact: true }).click()
   const editor = page.locator('.editor')
+  await expect(editor.getByRole('link', { name: 'koricanggu.example' })).toHaveAttribute(
+    'href',
+    'https://koricanggu.example',
+  )
   const title = editor.locator('[data-field$=".title"] input').first()
   await expect(title).toBeVisible()
   const publish = async () => {
@@ -51,7 +56,9 @@ test('owner edits website content, uploads, publishes, restores and discards thr
   expect(frame.headers()['content-security-policy']).toContain('frame-ancestors ' + host)
   expect(frame.headers()['x-robots-tag']).toContain('noindex')
   expect(
-    (await page.request.get(previewUrl + '/preview', { headers: { Host: 'villa.example' } })).status(),
+    (
+      await page.request.get(previewUrl + '/preview', { headers: { Host: 'koricanggu.example' } })
+    ).status(),
   ).toBe(404)
   expect(
     (
@@ -61,7 +68,8 @@ test('owner edits website content, uploads, publishes, restores and discards thr
     ).status(),
   ).toBe(401)
   expect((await page.request.post(previewUrl + '/api/bookings', { data: {} })).status()).toBe(404)
-  const guest = () => page.request.get('http://127.0.0.1:4121/', { headers: { Host: 'villa.example' } })
+  const guest = () =>
+    page.request.get('http://127.0.0.1:4121/', { headers: { Host: 'koricanggu.example' } })
   await editor.getByRole('button', { name: 'Pratinjau', exact: true }).click()
   const preview = page.frameLocator('iframe[title="Pratinjau website"]')
   await expect(preview.locator('h1')).toBeVisible({ timeout: 10000 })
@@ -154,6 +162,43 @@ test('owner edits website content, uploads, publishes, restores and discards thr
     editor.getByRole('button', { name, exact: true }).click({ timeout: 5000 })
   try {
     await change('professional')
+    await click('Tema')
+    await click('Pratinjau')
+    for (const [font, weight, corner, shape, radius] of [
+      ['Poppins', 'Sedang', 'Tegas', 'Ikuti sudut', '0px'],
+      ['Poppins', 'Sedang', 'Lembut', 'Ikuti sudut', '12px'],
+      ['Georgia', 'Tebal', 'Bulat', 'Lengkung', '24px'],
+    ] as const) {
+      for (const name of [font, weight, corner, shape]) await click(name)
+      await editor.locator('.tabs').getByText('Template').click()
+      for (const template of villaTemplates) {
+        await click(template)
+        const root = preview.locator('.villa-home.' + template)
+        await expect(root.locator('h1')).toHaveCSS('font-weight', weight === 'Sedang' ? '500' : '700')
+        await expect(root.locator('h1')).toHaveCSS(
+          'font-family',
+          font === 'Georgia' ? /Georgia/ : /Poppins/i,
+        )
+        await expect(root.locator('.hero > img')).toHaveCSS(
+          'border-top-left-radius',
+          shape === 'Lengkung' ? '50%' : radius,
+        )
+        await expect(root.locator('.hero .action')).toHaveCSS('border-radius', radius)
+      }
+      await click('Tema')
+    }
+    const websiteTag = (html: string) => html.match(/<div[^>]*class="villa-home[^>]*>/)?.[0] ?? ''
+    await click('Tutup pratinjau')
+    await click('Beranda')
+    await expect(editor.getByText('Draf tersimpan')).toBeVisible()
+    expect((await read()).draft.theme).toEqual({
+      heading_font: 'serif',
+      heading_weight: 'bold',
+      corners: 'round',
+      photo_shape: 'arch',
+    })
+    expect(websiteTag(await (await guest()).text())).not.toContain('--weight:700')
+
     await click('Tambah halaman')
     await editor.getByPlaceholder('contoh: paket-bulan-madu').fill('bulan-madu')
     await editor.locator('[data-field="content.pages.1.title"] input').fill('Bulan Madu')
@@ -178,7 +223,7 @@ test('owner edits website content, uploads, publishes, restores and discards thr
     await click('Ya, hapus')
     await expect(editor.getByText('Draf tersimpan')).toBeVisible()
     const get = async (path: string) =>
-      page.request.get(previewUrl + path, { headers: { Host: 'villa.example' } })
+      page.request.get(previewUrl + path, { headers: { Host: 'koricanggu.example' } })
     expect((await get('/bulan-madu')).status()).toBe(404)
     await publish()
     await expect(editor.getByText('Versi 3 berhasil diterbitkan.')).toBeVisible()
@@ -188,10 +233,12 @@ test('owner edits website content, uploads, publishes, restores and discards thr
       expect(response.status()).toBe(200)
       const html = await response.text()
       expect(html).toContain('Paket menginap berdua')
-      expect(html).toContain('href="https://villa.example' + path + '"')
+      expect(websiteTag(html)).toContain('--weight:700')
+      expect(websiteTag(html)).toContain('--corners:24px')
+      expect(html).toContain('href="https://koricanggu.example' + path + '"')
       expect(await (await get(prefix || '/')).text()).toContain('href="' + path + '"')
       expect(await (await get('/sitemap.xml')).text()).toContain(
-        'https://villa.example' + path + '</loc>',
+        'https://koricanggu.example' + path + '</loc>',
       )
       if (!prefix) expect(html).toContain('<title>Liburan berdua</title>')
     }
@@ -213,6 +260,13 @@ test('owner edits website content, uploads, publishes, restores and discards thr
     await click('Ya, hapus')
     await expect(editor.getByText('Draf tersimpan')).toBeVisible()
     expect((await read()).draft.pages).toHaveLength(1)
+    await click('Tema')
+    await expect(editor.getByRole('button', { name: 'Georgia' })).toBeDisabled()
+    await click('Kembali ke bawaan')
+    await click('Ya, kembalikan')
+    await expect(editor.getByText('Draf tersimpan')).toBeVisible()
+    expect((await read()).draft.theme).toBeNull()
+    expect(websiteTag(await (await guest()).text())).toContain('--weight:700')
   } finally {
     await admin.put(host + '/api/admin/tenants/' + id + '/plan', {
       headers,

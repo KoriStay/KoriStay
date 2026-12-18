@@ -20,11 +20,17 @@ Host demo menampilkan konten ilustrasi. Profil host untuk villa aktif menentukan
 
 Console membaca nama paket dari `erp/workspace` dan batas dari `contracts/website/sections.json`. Professional dan Business dapat menambah halaman, mengganti alamat, mengatur urutan halaman, serta menyeret bagian atau memakai tombol panah. Beranda tetap pertama. Setelah turun paket, konten lama tetap bisa diedit dan diterbitkan. Starter boleh menghapus halaman tambahan dan bagian tambahan, serta menyembunyikan bagian bawaan. Laravel memeriksa perubahan setiap kali menyimpan.
 
-Halaman terbit tersedia di `/{slug}` dan `/en/{slug}`. Menu dan sitemap mengikuti daftar halaman dari `public/site` milik host aktif. Nitro membaca `public/site/pages/{slug}` hanya untuk slug yang terdaftar. Halaman tambahan tanpa bagian unit atau fasilitas tidak meminta inventaris. Tema menunggu kontrak backend.
+Halaman terbit tersedia di `/{slug}` dan `/en/{slug}`. Menu dan sitemap mengikuti daftar halaman dari `public/site` milik host aktif. Nitro membaca `public/site/pages/{slug}` hanya untuk slug yang terdaftar. Halaman tambahan tanpa bagian unit atau fasilitas tidak meminta inventaris.
+
+### Tema website (3B.2)
+
+Buka **Website → Tema** untuk mengatur jenis huruf dan ketebalan judul, sudut kartu dan tombol, serta bentuk foto utama. Professional dan Business dapat memilih gaya per isian. Pilihan Bawaan mengikuti template aktif. Starter dapat mempertahankan tema dari paket sebelumnya atau mengembalikan semua pilihan ke bawaan setelah konfirmasi.
+
+Pratinjau mengikuti draf aktif. Situs tamu hanya membaca tema terbit dari Laravel. Saat seluruh pilihan kembali ke bawaan, console mengirim `theme: null`. Jalankan `npm run website:types` setelah kontrak berubah dan periksa pemetaan CSS di `apps/sites/app/features/templates/theme.ts`.
 
 ## Situs terbit dan pratinjau (3A.3)
 
-Nitro mengambil identitas dari `public/site`, beranda dari `public/site/pages`, dan inventaris dari `public/units`. Sebelum terbit pertama (404 pada identitas), beranda tetap memakai profil host. Detail unit membaca foto berurutan melalui slug. Untuk beberapa properti, bagian lokasi atau aturan menyediakan tautan ke `/properti/{slug}` dan versi Inggrisnya. Hanya properti dengan unit tayang yang tersedia.
+Nitro mengambil identitas dari `public/site`, beranda dari `public/site/pages`, dan inventaris dari `public/units`. Sebelum terbit pertama (404 pada identitas), beranda memakai nama dari slug workspace, template Rimba dan unit terbit. Detail unit membaca foto berurutan melalui slug. Untuk beberapa properti, bagian lokasi atau aturan menyediakan tautan ke `/properti/{slug}` dan versi Inggrisnya. Hanya properti dengan unit tayang yang tersedia.
 
 - Atur `NUXT_PUBLIC_PREVIEW_ORIGIN` pada console dan sites ke origin yang sama. Nilai lokal `http://preview.localhost:3101` dan produksi `https://preview.koristay.com`. Arahkan DNS dan HTTPS host ini ke aplikasi sites, terpisah dari domain tamu.
 - Pada sites, `NUXT_PUBLIC_EDITOR_ORIGIN` harus sama dengan origin console, termasuk port. Nilai lokal `http://localhost:3102` dan produksi `https://app.koristay.com`. Pertahankan header Host pada proxy.
@@ -55,7 +61,7 @@ Untuk menyalakan API Laravel, antrean, log dan ketiga aplikasi ini sekaligus, ja
 
 ### Mencoba alur tamu
 
-http://villa.localhost:3101 menampilkan unit tenant `kori-canggu` dari Laravel dan menerima booking ke database lokal. Alamat ini hanya ada di server dev. Hasil build tidak memuatnya dan tetap hanya menerima booking lewat HTTPS. Nyalakan semuanya dengan `composer dev`.
+Atur `SITES_DOMAIN=localhost` di `koristay-backend/.env` dan jalankan `composer dev`. Buka [Kori Canggu](http://koricanggu.localhost:3101) atau [Ubud Jungle](http://ubudjungle.localhost:3101). Keduanya menggunakan data Laravel lokal. Booking yang dibuat masuk ke database dev.
 
 1. Di console, masuk sebagai `owner@koricanggu.test` lalu isi Pengaturan → Rekening transfer.
 2. Pesan unit di situs villa. Kirim bukti lewat Cek booking dengan kode booking dan email yang sama.
@@ -64,7 +70,7 @@ http://villa.localhost:3101 menampilkan unit tenant `kori-canggu` dari Laravel d
 - Email untuk tamu dan owner ditulis ke `koristay-backend/storage/logs/laravel.log`.
 - Satu pengunjung dan satu alamat email dibatasi 5 booking per jam. Kosongkan hitungannya dengan `php artisan cache:clear`.
 - Pembatalan otomatis setelah satu jam memerlukan `php artisan schedule:work`, yang tidak ikut dijalankan `composer dev`.
-- Untuk tenant lain, daftarkan host berakhiran `.localhost` di `NUXT_SITE_HOSTS`. Server dev membukanya lewat HTTP.
+- Untuk tenant aktif lainnya, lihat subdomain di menu Tenant atau gunakan tautan di Website. Alamat dev mengikuti `http://{subdomain}.localhost:3101`.
 
 ## Konfigurasi
 
@@ -76,13 +82,13 @@ Untuk pengembangan, letakkan variabel di `apps/<aplikasi>/.env`. Untuk produksi,
 - Console memerlukan `NUXT_CONSOLE_ORIGIN` sesuai origin browser, tanpa garis miring akhir. Nilai bawaan adalah `http://localhost:3102`. Gunakan HTTPS di produksi. Sesi server disimpan terenkripsi di `.data/sessions` dari folder tempat server dijalankan. Atur `NUXT_SESSION_DIR` ke folder yang tetap ada setelah deploy agar “Ingat saya” bertahan. Siapkan penyimpanan bersama sebelum menjalankan beberapa replika.
 - Atur `NUXT_PUBLIC_MARKETING_URL` pada console untuk tautan kembali ke website marketing dari login dan dashboard. Nilai bawaan development adalah `http://localhost:3100`, produksi `https://koristay.com`. Navigasi ini mempertahankan sesi login. Navbar marketing menempatkan Beranda sebelum Fitur dan menyediakan toggle ID/EN ke padanan halaman; beranda Inggris berada di `/en`.
 - Sites dan console meneruskan IP pengunjung ke Laravel untuk batas request. Reverse proxy harus menambahkan alamat yang dilihatnya ke `X-Forwarded-For`, misalnya `$proxy_add_x_forwarded_for` di nginx. Satu proxy di mesin yang sama dikenali otomatis. Untuk susunan lain, isi `NUXT_PROXY_HOPS` dengan jumlah proxy milik kita di depan Nuxt, misalnya `2` untuk CDN lalu nginx. Port Nuxt tidak boleh terbuka ke internet. Bila Nuxt dan Laravel berada di server berbeda, tambahkan IP server Nuxt ke `TRUSTED_PROXIES` di Laravel. Tanpa itu semua pengunjung berbagi satu jatah.
-- Sites memerlukan host asli dari reverse proxy. Daftarkan hanya domain terverifikasi dalam `NUXT_SITE_HOSTS`. Aktifkan `NUXT_DEMO=true` hanya untuk pratinjau. Contoh konfigurasi untuk satu domain dengan slug tenant di Laravel berikut ini memakai data ilustrasi.
+### Resolusi subdomain (3C.1)
 
-```dotenv
-NUXT_SITE_HOSTS='{"villa.example":{"tenant":"taman-jogja","name":"Villa Taman Jogja","location":"Sleman, DI Yogyakarta","photo":"terrace"}}'
-```
-
-Profil dan foto masih dikonfigurasi manual. Gunakan foto berizin sebelum rilis. Domain alias dapat memakai `primary` yang menunjuk ke domain utama terdaftar untuk tenant yang sama. Nama kota, provinsi dan zona waktu properti dikelola di ERP. Pilih WIB, WITA atau WIT sesuai lokasi.
+- Arahkan DNS dan HTTPS wildcard domain platform ke Sites. Reverse proxy perlu meneruskan Host asli. Atur `SITES_DOMAIN` Laravel ke domain platform tanpa skema atau port. Pisahkan host console, API dan preview dari situs tamu.
+- Nitro meminta `GET /api/public/sites/resolve?host=...` tanpa header tenant. Hanya slug dari Laravel yang dipakai untuk data publik. Host tak dikenal menghasilkan 404. Permintaan GET/HEAD ke alias dialihkan 301 ke `primary_host` dengan path dan query yang sama. Mutasi ke alias ditolak.
+- Build menyimpan pemetaan positif per host hingga 60 detik. Alamat lama bisa terbaca selama interval ini. Permintaan tulis selalu memeriksa ulang Laravel. Server dev tidak menyimpan pemetaan lintas permintaan.
+- Super admin dapat mengganti subdomain dari **Tenant → Subdomain**. Slug workspace tetap sama. Tidak ada pengalihan dari subdomain lama.
+- `NUXT_SITE_HOSTS` hanya untuk profil ilustrasi yang memakai inventaris demo. Aktifkan `NUXT_DEMO=true` hanya di server demo. Situs aktif mengambil isi terbit melalui Laravel.
 
 ## Galeri template
 
@@ -105,7 +111,7 @@ Dua belas demo tambahan memakai `http://<id>.localhost:3101`, misalnya `http://s
 
 Laravel memvalidasi ID template terhadap `templates` dalam kontrak website. Draf dan versi memakai struktur v1 yang sama. Pilihan dalam draf terlihat oleh tamu setelah diterbitkan.
 
-Untuk situs aktif, isi `template` pada profil di `NUXT_SITE_HOSTS`. Server memakai `rimba` jika nilai kosong atau tidak dikenali. Daftar template dan profil contoh ada di `layers/shared/templates.ts`.
+Untuk situs aktif, pilih template melalui editor Website lalu terbitkan. Server memakai `rimba` jika nilai kosong atau tidak dikenali. Daftar template dan profil contoh ada di `layers/shared/templates.ts`.
 
 Galeri memakai `NUXT_PUBLIC_VILLA_URL` sebagai alamat dasar demo Rimba. Gunakan nama host, misalnya `http://localhost:3101`. Galeri menambahkan awalan `jogja.` dan `rajaampat.` untuk Laras dan Pesisir, serta ID template untuk 12 gaya tambahan. Sebelum rilis, arahkan `demo.koristay.com` dan `*.demo.koristay.com` ke aplikasi sites dengan DNS dan TLS yang sesuai. Untuk host kustom, sesuaikan daftar domain demo di `apps/sites/server/features/site/site.ts`. Aktifkan `NUXT_DEMO=true` pada server demo saja.
 

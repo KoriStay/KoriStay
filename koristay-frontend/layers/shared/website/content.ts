@@ -10,6 +10,18 @@ export interface WebsiteGroups {
   seo: { title: Localized; description: Localized }
   property_texts: { about: Localized; directions: Localized; rules: Localized }
 }
+export interface WebsiteTheme {
+  heading_font: 'template' | 'sans' | 'serif'
+  heading_weight: 'template' | 'regular' | 'bold'
+  corners: 'template' | 'square' | 'soft' | 'round'
+  photo_shape: 'template' | 'plain' | 'arch'
+}
+export const defaultTheme: WebsiteTheme = {
+  heading_font: 'template',
+  heading_weight: 'template',
+  corners: 'template',
+  photo_shape: 'template',
+}
 export interface PageFields {
   slug: string | null
   title: Localized

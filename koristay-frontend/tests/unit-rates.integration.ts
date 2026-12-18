@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('Laravel prices a season the same for the villa website and the console', async ({ request }) => {
   const site = 'http://127.0.0.1:4121'
   const consoleUrl = 'http://127.0.0.1:4122'
-  const guest = { Host: 'villa.example', Origin: 'https://villa.example' }
+  const guest = { Host: 'koricanggu.example', Origin: 'https://koricanggu.example' }
   const owner = { Origin: consoleUrl, 'X-Tenant': 'kori-canggu' }
   const { units } = await (await request.get(site + '/api/site', { headers: guest })).json()
   const unit = units[0].id

@@ -64,7 +64,7 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 
 ### Editor website di console
 
-Modul [editor 3A.2](../../koristay-frontend/README.md#editor-website-3a2) terhubung ke draf dan versi Laravel lewat Nitro. Editor menyimpan perubahan per workspace dan berbagi pustaka foto dengan unit. [Susunan dan halaman tambahan](../../koristay-frontend/README.md#susunan-dan-halaman-website-3b) mengikuti batas paket. Situs tamu membaca versi terbit Laravel. Profil host tetap dipakai sebelum terbit pertama. Lihat [konfigurasi iframe](../../koristay-frontend/README.md#situs-terbit-dan-pratinjau-3a3).
+Modul [editor 3A.2](../../koristay-frontend/README.md#editor-website-3a2) terhubung ke draf dan versi Laravel lewat Nitro. Editor menyimpan perubahan per workspace dan berbagi pustaka foto dengan unit. [Susunan dan halaman tambahan](../../koristay-frontend/README.md#susunan-dan-halaman-website-3b) mengikuti batas paket. Situs tamu membaca versi terbit Laravel. Sebelum terbit pertama, situs memakai nama dari slug dan template Rimba. Lihat [konfigurasi iframe](../../koristay-frontend/README.md#situs-terbit-dan-pratinjau-3a3).
 
 ### Halaman marketing
 
@@ -75,7 +75,7 @@ Lihat [audit marketing](../marketing-audit.md) untuk hasil pengujian dan hal yan
 ### Masih demo atau sementara
 
 - Data pratinjau di landing page adalah ilustrasi lokal.
-- Profil domain situs villa dikonfigurasi manual lewat `NUXT_SITE_HOSTS`. Laravel sudah memetakan subdomain ke workspace lewat `GET /api/public/sites/resolve` (3C.1), dan Nitro beralih ke sana di frontend 3C.1. Domain sendiri menyusul di 3C.2 dan 3C.3.
+- Nitro membaca host aktif dari Laravel lewat `GET /api/public/sites/resolve`. Cache pemetaan GET/HEAD maksimal 60 detik per host. `NUXT_SITE_HOSTS` hanya digunakan untuk demo. Domain sendiri menyusul di 3C.2 dan 3C.3.
 - Harga paket di beranda dan halaman Harga masih berlabel pratinjau. Laravel sudah menegakkan kuota dan masa berlakunya, tetapi pembayaran langganan dicatat super admin secara manual.
 - Ikon kontak di footer belum bertautan. Logo metode pembayaran hanya tampilan.
 - Sesi console disimpan terenkripsi di disk server Nitro (`NUXT_SESSION_DIR`). Beberapa replika memerlukan penyimpanan bersama.

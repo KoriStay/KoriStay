@@ -3,7 +3,11 @@ import { test, expect, type Locator } from '@playwright/test'
 test('Laravel public inventory, booking and owner workflow', async ({ page, request }) => {
   test.setTimeout(60_000)
   const site = 'http://127.0.0.1:4121'
-  const headers = { Host: 'villa.example', Origin: 'https://villa.example', 'X-Tenant': 'ubud-jungle' }
+  const headers = {
+    Host: 'koricanggu.example',
+    Origin: 'https://koricanggu.example',
+    'X-Tenant': 'ubud-jungle',
+  }
   const html = await (await request.get(site + '/', { headers })).text()
   expect(html).toContain('Ocean Pool Villa')
   expect(html).not.toContain('Valley Bamboo Suite')
