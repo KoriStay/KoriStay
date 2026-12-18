@@ -34,6 +34,7 @@ Frontend memakai feature-based architecture. Console memuat workspace dan ringka
 | Super admin, owner, role, cakupan properti | [roles-and-permissions.md](../roles-and-permissions.md) |
 | Pembuatan tenant dan undangan | [onboarding-flow.md](../onboarding-flow.md) |
 | Endpoint dan format respons | [api-conventions.md](../api-conventions.md) |
+| Rancangan website villa (Phase 3) | [website-villa.md](../website-villa.md) |
 | Stack, domain dan SEO frontend | [frontend-stack.md](../frontend-stack.md) |
 | Menjalankan frontend | [README frontend](../../koristay-frontend/README.md) |
 

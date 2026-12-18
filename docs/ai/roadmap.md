@@ -71,6 +71,8 @@ Tamu membayar lewat payment gateway, dan uangnya masuk ke akun villa. Membutuhka
 
 ## Phase 3: website villa
 
+Rancangan 3A sampai 3C ada di [website villa](../website-villa.md).
+
 ### 3A. Website Management
 
 Memilih template, mengedit teks dan gambar, foto unit, serta draf dan versi terbit. Satu website dapat menampilkan beberapa properti.
