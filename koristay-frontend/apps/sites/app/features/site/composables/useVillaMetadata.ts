@@ -17,13 +17,13 @@ export function useVillaMetadata(site: PublishedSite, unit: SiteUnit | undefined
     : (en.value && site.pageTitle?.en) || site.pageTitle?.id || site.name
   const title = unit
     ? name + ' | ' + site.name
-    : (en.value && site.seo?.title.en) || site.seo?.title.id || site.name + ' — ' + site.location
+    : (en.value && site.seo?.title.en) ||
+      site.seo?.title.id ||
+      [site.name, site.location].filter(Boolean).join(' — ')
   const desc =
     (unit ? unit.description : (en.value && site.seo?.description.en) || site.seo?.description.id) ||
     t('Temukan pilihan menginap di ', 'Find your stay at ') +
-      site.name +
-      ', ' +
-      site.location +
+      [site.name, site.location].filter(Boolean).join(', ') +
       '. ' +
       t('Lihat fasilitas dan harga per malam.', 'Explore the amenities and nightly rates.')
   const canonical = site.origin + (en.value ? english : path)

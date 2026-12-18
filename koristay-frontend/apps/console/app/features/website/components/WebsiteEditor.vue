@@ -97,6 +97,11 @@ const title = computed(() => {
   if (tab.value === 'theme') return 'Tema website'
   return tab.value === 'template' ? 'Pilih gaya website' : 'Riwayat terbit'
 })
+const siteUrl = computed(() => {
+  const host = site.value?.primary_host
+  if (!host || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(host)) return
+  return import.meta.dev && host.endsWith('.localhost') ? 'http://' + host + ':3101' : 'https://' + host
+})
 const locked = computed(() => !!busy.value || dirty.value)
 const readonly = computed(() => !editable.value || !!(busy.value && busy.value !== 'saving'))
 const status = computed(() =>
@@ -214,6 +219,14 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
         /></UButton>
       </div>
     </SectionHeader>
+    <a
+      v-if="siteUrl"
+      class="inline-flex items-center gap-2 text-sm text-primary mb-4"
+      :href="siteUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      >{{ site?.primary_host }}<ArrowUpRight :size="16"
+    /></a>
     <p v-if="issue" class="feedback error" role="alert">
       {{ issue }} <UButton v-if="!site" variant="outline" @click="refresh">Coba lagi</UButton
       ><UButton v-else-if="dirty" variant="outline" @click="refresh">Muat ulang draf</UButton>

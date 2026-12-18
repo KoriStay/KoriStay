@@ -3,7 +3,11 @@ import { expect, test } from '@playwright/test'
 test('Laravel holds and confirms a booking with proof, then records a refund', async ({ request }) => {
   const site = 'http://127.0.0.1:4121'
   const consoleUrl = 'http://127.0.0.1:4122'
-  const guest = { Host: 'villa.example', Origin: 'https://villa.example', 'X-Tenant': 'ubud-jungle' }
+  const guest = {
+    Host: 'koricanggu.example',
+    Origin: 'https://koricanggu.example',
+    'X-Tenant': 'ubud-jungle',
+  }
   const owner = { Origin: consoleUrl, 'X-Tenant': 'kori-canggu' }
   const units = await (await request.get(site + '/api/site', { headers: guest })).json()
   const year = new Date().getFullYear() + 1

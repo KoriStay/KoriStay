@@ -30,6 +30,26 @@ createServer(async (req, res) => {
   function respond(data) {
     res.end(JSON.stringify(data))
   }
+  if (path === '/api/public/sites/resolve') {
+    const host = new URL(req.url, 'http://localhost').searchParams.get('host')
+    const tenants = new Map([
+      ['group.example', 'group'],
+      ['villa.example', 'villa-live'],
+      ['empty.example', 'empty'],
+      ['closed.example', 'villa-tutup'],
+      ['alias.example', 'villa-live'],
+    ])
+    if (tenant || !tenants.has(host)) {
+      res.statusCode = 404
+      return respond({})
+    }
+    return respond({
+      data: {
+        tenant: tenants.get(host),
+        primary_host: host === 'alias.example' ? 'villa.example' : host,
+      },
+    })
+  }
   if (tenant === 'group') {
     const empty = { id: null, en: null }
     const properties = ['utara', 'selatan'].map((slug) => ({
@@ -101,12 +121,12 @@ createServer(async (req, res) => {
   if (path === '/visitors') return respond(visitors.splice(0))
   if (path.startsWith('/api/')) visitors.push(req.headers['x-forwarded-for'])
   if (path === '/api/public/site' || /^\/api\/public\/units\/[a-z0-9-]+$/.test(path)) {
-    res.statusCode = tenant === 'villa-closed' ? 403 : 404
+    res.statusCode = tenant === 'villa-tutup' ? 403 : 404
     return respond({})
   }
   if (path === '/api/public/units' && tenant === 'empty')
     return respond({ data: [], meta: { last_page: 1 } })
-  if (path === '/api/public/units' && tenant === 'villa-closed') {
+  if (path === '/api/public/units' && tenant === 'villa-tutup') {
     res.statusCode = 403
     return respond({ message: 'Your organization is not active or unavailable.' })
   }

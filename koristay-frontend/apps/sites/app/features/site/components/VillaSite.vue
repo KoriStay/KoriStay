@@ -71,7 +71,7 @@ const { form, pending, message, receipt, quote, book, availability, availability
           /></a>
         </header>
         <div class="headline">
-          <span><MapPin :size="16" /> {{ site.location }}</span>
+          <span v-if="site.location"><MapPin :size="16" /> {{ site.location }}</span>
           <h1>{{ name }}</h1>
           <p v-if="site.closed">
             {{ t('Pemesanan online sedang ditutup.', 'Online booking is currently closed.') }}

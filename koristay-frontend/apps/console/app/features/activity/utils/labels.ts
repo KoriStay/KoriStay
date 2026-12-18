@@ -21,6 +21,7 @@ const eventLabels: Record<string, string> = {
   'bank_account.created': 'Rekening transfer ditambahkan',
   'bank_account.updated': 'Rekening transfer diubah',
   'bank_account.deleted': 'Rekening transfer dihapus',
+  'tenant.subdomain_changed': 'Subdomain website diubah',
   'tenant.plan_changed': 'Paket workspace diubah',
 }
 

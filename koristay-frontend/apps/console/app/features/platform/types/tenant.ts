@@ -15,6 +15,7 @@ export interface Tenant {
   id: string
   name: string
   slug: string
+  subdomain: string
   timezone: string
   status: 'pending_activation' | 'active' | 'suspended'
   email: string | null

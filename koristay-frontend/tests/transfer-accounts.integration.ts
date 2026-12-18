@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 
 const site = 'http://127.0.0.1:4121'
 const consoleUrl = 'http://127.0.0.1:4122'
-const guest = { Host: 'villa.example', Origin: 'https://villa.example' }
+const guest = { Host: 'koricanggu.example', Origin: 'https://koricanggu.example' }
 const staff = { Origin: consoleUrl, 'X-Tenant': 'kori-canggu' }
 const path = consoleUrl + '/api/erp/bank-accounts'
 

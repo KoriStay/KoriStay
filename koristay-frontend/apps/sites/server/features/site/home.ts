@@ -15,7 +15,7 @@ function photo(key: string, label: string): WebsitePhoto {
   }
 }
 
-// Until the published page API arrives, project the existing host profile onto the v1 sections.
+// Default landing page for demos and active workspaces before their first publication.
 export function homeContent(site: PublishedSite): WebsiteHome {
   const home: WebsiteHome = {
     sections: defaultHome(),

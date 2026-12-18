@@ -16,12 +16,12 @@ Pemilik villa mengubah isi website dari console sambil melihat pratinjaunya, lal
 
 ## Kondisi sekarang
 
-- Nitro memetakan host ke tenant lewat `NUXT_SITE_HOSTS`. Nama villa, lokasi, foto dan template juga diisi di sana, bukan di database.
-- `websiteData()` mengambil semua unit terbit untuk setiap halaman, termasuk halaman satu unit. Unit belum punya foto, jadi semua unit memakai foto profil situs.
+- Nitro membaca slug workspace dan host utama dari Laravel. Identitas dan konten mengikuti versi terbit.
+- Detail unit membaca unit beserta galeri. Halaman tambahan tanpa bagian unit atau fasilitas tidak meminta inventaris.
 - Ada 15 template di [katalog](../koristay-frontend/README.md#galeri-template). Kategori hanya untuk navigasi. Draf dan versi menyimpan satu ID template dari `contracts/website/sections.json`. Nama di desain lama (Standar, Tropical Minimal, Wooden Sanctuary) dan di seeder tidak dipakai lagi.
 - `tenants.subdomain` dan `GET /api/public/sites/resolve` memetakan host ke workspace sejak 3C.1. `tenants.theme_config` dan `tenants.logo` tidak dibaca API.
 - Properti sudah menyimpan alamat, titik peta, jam check-in dan check-out, serta zona waktu.
-- Belum ada izin website, penyimpanan gambar, atau role Manajer bawaan.
+- Editor memakai izin website dan pustaka foto workspace.
 
 ## Keputusan
 
@@ -289,7 +289,7 @@ Nitro mengambil data per halaman, bukan seluruh isi website sekaligus. Untuk sat
 - Setiap website mendapat `{subdomain}.koristay.com`. Subdomain unik, huruf kecil dan angka, minimal 3 karakter. Subdomain sistem dicadangkan, misalnya `www`, `app`, `api`, `admin`, `preview`, `demo`, `mail`, `status`, `blog` dan `help`.
 - DNS memakai wildcard `*.koristay.com` dengan sertifikat wildcard.
 - Nitro bertanya ke Laravel lewat `GET /api/public/sites/resolve?host=...`. Host yang tidak dikenal mendapat 404 tanpa tenant cadangan. Nitro boleh menyimpan jawaban di memori paling lama 60 detik per host.
-- `NUXT_SITE_HOSTS` hanya tersisa untuk situs demo dan pengembangan.
+- `NUXT_SITE_HOSTS` hanya tersisa untuk profil demo.
 - Host yang bukan host utama dialihkan dengan 301 ke path yang sama di host utama.
 
 ### Domain sendiri
@@ -360,7 +360,7 @@ Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, 
 | 3C.2 | Domain sendiri dan pemeriksaan DNS | Pengaturan domain dan petunjuk DNS |
 | 3C.3 | HTTPS, host utama, pemeriksaan harian dan daftar domain admin | Status aktivasi dan pilihan host utama |
 
-`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Backend 3A.3 menyediakan API publik per halaman dan token pratinjau. Gambar pemilih template berasal dari demo. Console membuka pratinjau draf di iframe aplikasi sites. Backend 3B.1 memeriksa penambahan, penghapusan dan urutan bagian menurut paket. Backend 3B.2 menerima halaman tambahan sesuai batas paket dan tema untuk Professional dan Business. Backend 3C.1 menyimpan subdomain per workspace dan menjawab resolve host. Domain sendiri (3C.2) dan HTTPS (3C.3) menyusul. Nitro menggunakan profil host sebelum terbit pertama dan versi Laravel setelahnya. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
+`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Backend 3A.3 menyediakan API publik per halaman dan token pratinjau. Gambar pemilih template berasal dari demo. Console membuka pratinjau draf di iframe aplikasi sites. Backend 3B.1 memeriksa penambahan, penghapusan dan urutan bagian menurut paket. Backend 3B.2 menerima halaman tambahan sesuai batas paket dan tema untuk Professional dan Business. Backend 3C.1 menyimpan subdomain per workspace dan menjawab resolve host. Domain sendiri (3C.2) dan HTTPS (3C.3) menyusul. Nitro menggunakan nama dari slug dan template Rimba sebelum terbit pertama dan versi Laravel setelahnya. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
 
 Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates` dengan gaya tambahan di `layers/shared/villa-themes.css` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
 

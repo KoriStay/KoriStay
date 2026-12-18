@@ -48,7 +48,7 @@ const maxFile = 5 * 1024 * 1024
 
 export async function bookingSupport(event: H3Event, upload: boolean) {
   const config = useRuntimeConfig(event)
-  const site = resolveWebsite(event)
+  const site = await resolveWebsite(event)
   if (String(config.public.manualPayments) !== 'true' || site.demo)
     throw createError({ statusCode: 404 })
   if (getHeader(event, 'origin') !== site.origin) throw createError({ statusCode: 403 })

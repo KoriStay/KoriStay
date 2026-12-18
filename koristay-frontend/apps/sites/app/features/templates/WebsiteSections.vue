@@ -112,7 +112,7 @@ function images(ids: string[]): WebsitePhoto[] {
             :priority="index === 0"
           />
           <div class="headline" :class="section.content.alignment">
-            <div class="eyebrow"><MapPin :size="16" />{{ site.location }}</div>
+            <div v-if="site.location" class="eyebrow"><MapPin :size="16" />{{ site.location }}</div>
             <h1 :lang="language(section.content.title, en)">
               {{ local(section.content.title, en) || site.name }}
             </h1>
@@ -259,7 +259,13 @@ function images(ids: string[]): WebsitePhoto[] {
         {{ en ? 'No matching stays.' : 'Belum ada unit yang sesuai.' }}
       </p>
     </div>
-    <footer>{{ site.legal?.entity || site.name }} · {{ site.legal?.address || site.location }}</footer>
+    <footer>
+      {{
+        [site.legal?.entity || site.name, site.legal?.address || site.location]
+          .filter(Boolean)
+          .join(' · ')
+      }}
+    </footer>
   </div>
 </template>
 <style scoped src="./sections.css"></style>

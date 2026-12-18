@@ -23,6 +23,7 @@ export interface Version {
   restored_from: number | null
 }
 export interface Website {
+  primary_host: string
   revision: number
   draft: Draft
   media: Media[]

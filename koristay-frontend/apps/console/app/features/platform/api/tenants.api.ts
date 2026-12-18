@@ -6,6 +6,12 @@ export function tenantsApi(api: ConsoleApi) {
   return {
     list: (query: CollectionQuery = {}, signal?: AbortSignal) =>
       api.request<PaginatedResponse<Tenant>>('admin/tenants', { query, signal }),
+    subdomain: (id: string, subdomain: string, signal: AbortSignal) =>
+      api.request('admin/tenants/' + id + '/website/subdomain', {
+        method: 'PUT',
+        body: { subdomain },
+        signal,
+      }),
     save: (body: TenantInput, id?: string, signal?: AbortSignal) =>
       api.request('admin/tenants' + (id ? '/' + id : ''), {
         method: id ? 'PATCH' : 'POST',

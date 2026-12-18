@@ -8,7 +8,7 @@ interface Quote {
 
 // Laravel prices the stay with the same rules the booking uses. The browser only shows the result.
 export default defineEventHandler(async (event) => {
-  const site = resolveWebsite(event)
+  const site = await resolveWebsite(event)
   setResponseHeader(event, 'Cache-Control', 'private, no-store')
   if (site.demo) throw createError({ statusCode: 403 })
   const { unit, from, to } = getQuery(event)

@@ -3,7 +3,7 @@ set -eu
 cd ../koristay-backend
 db=$(mktemp --suffix=.sqlite)
 trap 'rm -f -- "$db"' EXIT
-export APP_ENV=testing APP_DEBUG=false APP_CONFIG_CACHE="$db.config" DB_CONNECTION=sqlite DB_DATABASE="$db" DB_URL="" CACHE_STORE=array SESSION_DRIVER=array MAIL_MAILER=array QUEUE_CONNECTION=sync
+export SITES_DOMAIN=example APP_ENV=testing APP_DEBUG=false APP_CONFIG_CACHE="$db.config" DB_CONNECTION=sqlite DB_DATABASE="$db" DB_URL="" CACHE_STORE=array SESSION_DRIVER=array MAIL_MAILER=array QUEUE_CONNECTION=sync
 export APP_KEY="base64:$(openssl rand -base64 32)"
 php artisan migrate --seed --no-interaction
 # Give the second owner a staff membership only in this disposable SQLite database.

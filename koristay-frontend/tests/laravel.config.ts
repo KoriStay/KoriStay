@@ -17,14 +17,6 @@ export default defineConfig({
         HOST: '127.0.0.1',
         PORT: '4121',
         NUXT_API_BASE: 'http://127.0.0.1:4120/api',
-        NUXT_SITE_HOSTS: JSON.stringify({
-          'villa.example': {
-            name: 'Villa Kori Canggu',
-            tenant: 'kori-canggu',
-            location: 'Canggu, Bali',
-            photo: 'pool',
-          },
-        }),
       },
     },
     {
