@@ -49,6 +49,7 @@ use App\Actions\Property\AssignUnitProperty;
 use App\Actions\Property\ListProperties;
 use App\Actions\Property\ManageProperty;
 use App\Actions\Property\ManagePropertyAssignments;
+use App\Actions\Property\ShowPublicProperty;
 use App\Actions\Tenancy\ManageBankAccounts;
 use App\Actions\Tenancy\ManageWorkspaceSettings;
 use App\Actions\Unit\ListPublishedUnits;
@@ -56,10 +57,14 @@ use App\Actions\Unit\ListUnits;
 use App\Actions\Unit\ManageUnit;
 use App\Actions\Unit\ManageUnitRates;
 use App\Actions\Unit\SetUnitPhotos;
+use App\Actions\Unit\ShowPublishedUnit;
 use App\Actions\Unit\ShowUnitPrices;
+use App\Actions\Website\CreateWebsitePreview;
 use App\Actions\Website\ManageWebsiteDraft;
 use App\Actions\Website\ManageWebsiteVersions;
 use App\Actions\Website\PublishWebsite;
+use App\Actions\Website\ShowPublicPage;
+use App\Actions\Website\ShowPublicSite;
 use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -123,6 +128,7 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::post('/website/publish', PublishWebsite::class)->middleware('permission:website.publish');
     Route::get('/website/versions', ManageWebsiteVersions::class)->middleware('permission:website.view');
     Route::post('/website/versions/{version}/restore', ManageWebsiteVersions::class)->whereUlid('version')->middleware('permission:website.update');
+    Route::post('/website/preview', CreateWebsitePreview::class)->middleware('permission:website.view');
     Route::put('/units/{unit}/photos', SetUnitPhotos::class)->whereNumber('unit')->middleware('permission:units.update');
     // Website editors and unit staff both work with photos, so the action checks which one the actor is.
     Route::get('/media', ManageMedia::class);
@@ -173,6 +179,11 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
 Route::prefix('public')->middleware(['tenant.required'])->group(function () {
     Route::middleware('tenant.guests')->group(function () {
         Route::get('/units', ListPublishedUnits::class);
+        Route::get('/units/{slug}', ShowPublishedUnit::class)->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+        Route::get('/properties/{slug}', ShowPublicProperty::class)->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+        Route::get('/site', ShowPublicSite::class);
+        // Without a slug, the home page.
+        Route::get('/site/pages/{slug?}', ShowPublicPage::class)->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
         Route::get('/units/{unit}/availability', ShowUnitAvailability::class)->whereNumber('unit');
         Route::get('/units/{unit}/prices', ShowUnitPrices::class)->whereNumber('unit')->name('public.units.prices');
         Route::get('/units/{unit}/quote', ShowUnitPrices::class)->whereNumber('unit')->name('public.units.quote');

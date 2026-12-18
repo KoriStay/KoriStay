@@ -744,6 +744,53 @@ Semua endpoint selain daftar versi mengembalikan bentuk yang sama dengan status 
 
 Log mencatat `website.published`, `website.draft_discarded` dan `website.version_restored` dengan nomor versi, serta `website.template_changed` dengan template lama dan baru. Simpanan draf biasa tidak dicatat.
 
+### Website untuk tamu dan pratinjau
+
+Server situs villa membaca website per halaman. Semua endpoint publik tanpa login, wajib `X-Tenant`, dan menjawab `403` seperti endpoint publik lain bila paket workspace sudah berakhir.
+
+| Method | Path relatif terhadap prefix API | Isi |
+|---|---|---|
+| GET | `/public/site` | Identitas, template, kontak, info usaha, SEO, navigasi, urutan unit dan logo |
+| GET | `/public/site/pages` | Beranda |
+| GET | `/public/site/pages/{slug}` | Halaman tambahan (3B) |
+| GET | `/public/properties/{slug}` | Satu properti dengan teks website-nya |
+| GET | `/public/units/{slug}` | Satu unit dengan semua fotonya |
+| POST | `/erp/website/preview` | Token pratinjau, untuk `website.view` dengan cakupan `all` |
+
+Tanpa token, `site` dan `pages` membaca versi tayang. Sebelum terbit pertama keduanya menjawab `404` dengan pesan "This website has not been published yet." Server situs tetap memakai profil host sampai pemilik menerbitkan. Slug yang tidak ada juga `404`.
+
+```json
+{
+  "data": {
+    "version": 3,
+    "published_at": "2026-12-18T02:00:00.000000Z",
+    "preview": false,
+    "template": "rimba",
+    "theme": null,
+    "brand": {"name": "Rumah Sawah", "logo": "01JQ8KB0C1D2E3F4G5H6J7K8M9", "color": "#216a3c"},
+    "contact": {"whatsapp": "+6281234567890", "email": null, "instagram": null},
+    "legal": {"entity": null, "address": null},
+    "seo": {"title": {"id": null, "en": null}, "description": {"id": null, "en": null}},
+    "pages": [{"id": "home", "slug": "", "title": {"id": "Beranda", "en": "Home"}}],
+    "unit_order": [12, 7],
+    "media": {"01JQ8KB0C1D2E3F4G5H6J7K8M9": {"id": "01JQ8KB0C1D2E3F4G5H6J7K8M9", "alt": {"id": "Logo", "en": null}, "width": 600, "height": 400, "variants": [{"width": 480, "url": "https://..."}]}}
+  }
+}
+```
+
+- `unit_order` hanya memuat unit yang tayang. Urutkan unit menurut daftar itu, lalu unit lain menurut `id`.
+- Halaman memuat `id`, `slug`, `title`, `seo_title`, `seo_description`, `sections`, `media` dan `properties`. Tamu hanya menerima bagian yang tampil. Bentuk bagian sama dengan draf.
+- `media` berupa objek dengan ULID sebagai kunci, berisi foto `ready` yang dipakai bagian di halaman itu. Tamu hanya menerima foto publik, jadi alamatnya tidak kedaluwarsa. Objeknya `{}` bila kosong.
+- Properti tampil di website selama memiliki unit yang tayang. `properties` di halaman berisi semua properti itu bila halaman punya bagian yang `data`-nya memuat `properties` di kontrak (lokasi dan aturan menginap), selain itu `[]`. `property` di bagian yang menunjuk properti di luar daftar itu dikirim `null`, artinya semua properti.
+- Properti memuat `id`, `name`, `slug`, `type`, `address` (`street`, `city`, `province`, `postal_code`, `country_code`), `coordinates` (`latitude` dan `longitude`, atau null), `timezone`, `check_in_time` dan `check_out_time` (`HH:MM` atau null), serta `about`, `directions` dan `rules` dari `properties` di isi website. Email, telepon, deskripsi internal dan `settings` properti tidak dikirim. Sebelum terbit pertama ketiga teks bernilai null.
+- `GET /public/units` kini memuat `property_id` dan `photos` berisi foto sampul saja. `GET /public/units/{slug}` memuat semua foto unit yang siap sesuai urutan. Foto publik memakai bentuk `id`, `alt`, `width`, `height` dan `variants`. Unit yang tidak tayang menghasilkan `404`.
+
+**Pratinjau.** `POST /erp/website/preview` tanpa body mengembalikan `{"data": {"token": "...", "expires_at": "..."}}`. Token terikat ke satu workspace dan berlaku 15 menit. Minta token baru sebelum habis selama editor terbuka. Laravel tidak bisa mencabutnya lebih awal, jadi token tetap berlaku sampai waktunya habis walau akses pemintanya dicabut.
+
+- Server pratinjau mengirim header `X-Preview-Token` bersama `X-Tenant` workspace yang sama ke `site`, `pages` dan `properties`. Jangan taruh token di URL, karena URL masuk log dan header `Referer`. Console memberikannya ke iframe lewat `postMessage`.
+- Dengan token, jawaban dibaca dari draf, atau draf bawaan bila belum pernah disimpan. `version` dan `published_at` bernilai null dan `preview` bernilai true. Halaman memuat bagian tersembunyi dengan `visible: false` supaya pratinjau bisa memunculkannya lagi tanpa memuat ulang. Foto yang masih privat memakai alamat bertanda tangan yang berlaku 30 menit. Jawaban pratinjau dan token membawa `Cache-Control: private, no-store`.
+- Token yang rusak, kedaluwarsa atau milik workspace lain menghasilkan `401` dengan pesan "The preview has expired. Open it again from the editor." Minta token baru, jangan tampilkan versi tayang sebagai gantinya.
+
 ## Respons yang diharapkan
 
 | HTTP | Penggunaan |

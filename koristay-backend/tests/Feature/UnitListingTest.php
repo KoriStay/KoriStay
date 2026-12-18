@@ -58,7 +58,7 @@ it('lists published units for guests with only the public fields', function () {
 
     expect($response->json('data'))->toHaveCount(2)
         ->and(array_keys($response->json('data.0')))->toBe([
-            'id', 'name', 'slug', 'description', 'base_price', 'weekend_price', 'min_nights', 'max_guests', 'amenities',
+            'id', 'name', 'slug', 'description', 'base_price', 'weekend_price', 'min_nights', 'max_guests', 'amenities', 'property_id', 'photos',
         ])
         ->and($response->json('meta.total'))->toBe(2);
 });

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Unit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 /**
  * Unit as staff see it in the ERP: the public fields plus internal ones.
@@ -18,8 +19,7 @@ class UnitResource extends PublicUnitResource
     public function toArray(Request $request): array
     {
         return [
-            ...parent::toArray($request),
-            'property_id' => $this->property?->ulid,
+            ...Arr::except(parent::toArray($request), 'photos'),
             'is_published' => $this->is_published,
             'photos' => MediaResource::collection($this->whenLoaded('photos')),
             'created_at' => $this->created_at,

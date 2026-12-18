@@ -28,6 +28,9 @@ class PublicUnitResource extends JsonResource
             'min_nights' => $this->min_nights,
             'max_guests' => $this->max_guests,
             'amenities' => $this->amenities,
+            'property_id' => $this->property?->ulid,
+            // In the list only the cover; on the unit page every photo, the cover first.
+            'photos' => PublicMediaResource::collection($this->whenLoaded('photos')),
         ];
     }
 }
