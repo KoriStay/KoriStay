@@ -16,8 +16,9 @@ import ResourceDialog from '~/components/ui/molecules/ResourceDialog.vue'
 import { useWorkspaceContext } from '~/features/workspace/context'
 import { useWebsite } from '../composables/useWebsite'
 import { useInventory } from '../composables/useInventory'
-import { groups, sections, sectionLabels, pageFields } from '../fields'
+import { groups, sections, sectionLabels, pageFields, plans } from '../fields'
 import type { Action, Version, Media } from '../types'
+import LayoutTools from './LayoutTools.vue'
 import ContentFields from './ContentFields.vue'
 import LivePreview from './LivePreview.vue'
 import TemplatePicker from './TemplatePicker.vue'
@@ -59,9 +60,31 @@ const tab = ref<(typeof tabs)[number]['id']>('home')
 const setting = ref<(typeof settings)[number]['id']>('brand')
 const locale = ref<'id' | 'en'>('id')
 const index = ref(0)
-const page = computed(() => draft.value?.pages[0])
+const position = ref(0)
+const rules = computed(() => plans[workspace.access.value?.plan?.name ?? 'starter'] ?? plans.starter)
+watch(draft, (next, old) => {
+  const previous = old?.pages[position.value]
+  const target = next?.pages.findIndex((p) => p.id === previous?.id) ?? -1
+  position.value = Math.max(0, target)
+  if (!next || target < 0) {
+    index.value = 0
+    return
+  }
+  const selected = previous?.sections[index.value]?.id
+  index.value = next.pages[target]!.sections.findIndex((s) => s.id === selected)
+})
+const page = computed(() => draft.value?.pages[position.value])
+const dragging = ref<number>()
+function drop(target: number) {
+  const from = dragging.value
+  dragging.value = undefined
+  const rows = page.value?.sections
+  if (!rows || readonly.value || !rules.value.edit_sections || from === undefined || !rows[from]) return
+  rows.splice(target, 0, ...rows.splice(from, 1))
+  index.value = target
+}
 const section = computed(() => page.value?.sections[index.value])
-const path = (i: number) => 'content.pages.0.sections.' + i
+const path = (i: number) => 'content.pages.' + position.value + '.sections.' + i
 const invalid = (prefix: string) =>
   Object.keys(errors.value).some((k) => k === prefix || k.startsWith(prefix + '.'))
 const title = computed(() => {
@@ -92,7 +115,8 @@ const activeFields = computed(() => {
         values: row.content,
         path: path(index.value) + '.content',
       }
-    if (page.value) return { fields: pageFields, values: page.value, path: 'content.pages.0' }
+    if (page.value)
+      return { fields: pageFields, values: page.value, path: 'content.pages.' + position.value }
   }
   if (tab.value === 'settings' && setting.value !== 'inventory' && draft.value)
     return {
@@ -137,6 +161,7 @@ watch(errors, async (fields) => {
   locale.value = key.endsWith('.en') ? 'en' : 'id'
   if (parts[1] === 'pages') {
     tab.value = 'home'
+    if (draft.value?.pages[Number(parts[2])]) position.value = Number(parts[2])
     index.value = parts[3] === 'sections' ? Number(parts[4]) : -1
   } else if (parts[1] === 'template') tab.value = 'template'
   else {
@@ -185,7 +210,8 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
       </div>
     </SectionHeader>
     <p v-if="issue" class="feedback error" role="alert">
-      {{ issue }} <UButton v-if="!site" variant="outline" @click="refresh">Coba lagi</UButton>
+      {{ issue }} <UButton v-if="!site" variant="outline" @click="refresh">Coba lagi</UButton
+      ><UButton v-else-if="dirty" variant="outline" @click="refresh">Muat ulang draf</UButton>
     </p>
     <p v-if="notice" class="feedback" role="status"><Check :size="16" />{{ notice }}</p>
     <p v-if="!site && busy">Memuat website…</p>
@@ -194,6 +220,7 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
         <LivePreview
           v-if="preview"
           :draft="draft"
+          :position="position"
           :media="media"
           :en="locale === 'en'"
           @close="preview = false"
@@ -217,30 +244,43 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
                 ><LayoutTemplate :size="18" />
               </button>
               <template v-if="tab === 'home'">
-                <p>Isi beranda</p>
-                <button
-                  v-for="(row, i) in page.sections"
-                  :key="row.id"
-                  :aria-pressed="i === index"
-                  @click="index = i"
-                >
-                  <span class="num">{{ String(i + 1).padStart(2, '0') }}</span>{{
-                    sectionLabels[row.type]
-                  }}
-                  <AlertCircle
-                    v-if="invalid(path(i))"
-                    class="ml-auto text-error"
-                    :size="16"
-                    aria-label="Perlu diperiksa"
-                  />
-                  <EyeOff
-                    v-else-if="!row.visible"
-                    class="ml-auto"
-                    :size="15"
-                    aria-label="Disembunyikan"
-                  />
-                </button>
-                <button :aria-pressed="index === -1" @click="index = -1">Judul dan SEO halaman</button>
+                <LayoutTools
+                  v-model="draft"
+                  v-model:position="position"
+                  v-model:index="index"
+                  :readonly="readonly"
+                />
+                <div class="section-list">
+                  <p>{{ position ? 'Isi halaman' : 'Isi beranda' }}</p>
+                  <button
+                    v-for="(row, i) in page.sections"
+                    :key="row.id"
+                    :aria-pressed="i === index"
+                    :draggable="rules.edit_sections && !readonly"
+                    @dragstart="dragging = i"
+                    @dragend="dragging = undefined"
+                    @dragover.prevent
+                    @drop.prevent="drop(i)"
+                    @click="index = i"
+                  >
+                    <span class="num">{{ String(i + 1).padStart(2, '0') }}</span>{{
+                      sectionLabels[row.type]
+                    }}
+                    <AlertCircle
+                      v-if="invalid(path(i))"
+                      class="ml-auto text-error"
+                      :size="16"
+                      aria-label="Perlu diperiksa"
+                    />
+                    <EyeOff
+                      v-else-if="!row.visible"
+                      class="ml-auto"
+                      :size="15"
+                      aria-label="Disembunyikan"
+                    />
+                  </button>
+                  <button :aria-pressed="index === -1" @click="index = -1">Judul dan SEO halaman</button>
+                </div>
               </template>
               <template v-else
                 ><p>Pengaturan</p>
@@ -312,8 +352,24 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
               </template>
               <fieldset v-else :disabled="readonly">
                 <TemplatePicker v-if="tab === 'template'" v-model="draft.template" />
+                <label
+                  v-if="tab === 'home' && position && !section"
+                  class="grid gap-2 mb-4"
+                  :data-field="'content.pages.' + position + '.slug'"
+                  >Alamat halaman
+                  <input
+                    v-model="page.slug"
+                    placeholder="contoh: paket-bulan-madu"
+                    :readonly="readonly || !rules.extra_pages"
+                    maxlength="60"
+                  />
+                  <small v-if="invalid('content.pages.' + position + '.slug')" role="alert"
+                    >Gunakan alamat unik dengan huruf kecil, angka dan tanda hubung. Hindari alamat
+                    sistem.</small
+                  >
+                </label>
                 <ContentFields
-                  v-else-if="activeFields"
+                  v-if="activeFields"
                   :key="activeFields.path"
                   v-bind="activeFields"
                   :readonly="readonly"

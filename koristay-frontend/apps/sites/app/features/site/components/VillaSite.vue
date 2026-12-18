@@ -9,8 +9,8 @@ import { usePublishedSite } from '../composables/usePublishedSite'
 import { useVillaMetadata } from '../composables/useVillaMetadata'
 import { useVillaBooking } from '../../booking/composables/useVillaBooking'
 import TransferDetails from '../../booking/components/TransferDetails.vue'
-const props = defineProps<{ slug?: string; property?: string }>()
-const { data, error } = await usePublishedSite(!props.slug, props.slug, props.property)
+const props = defineProps<{ slug?: string; property?: string; pageSlug?: string }>()
+const { data, error } = await usePublishedSite(!props.slug, props.slug, props.property, props.pageSlug)
 if (!data.value)
   throw createError({ statusCode: error.value?.statusCode || 502, statusMessage: 'Site unavailable' })
 const site = data.value

@@ -190,7 +190,7 @@ Laravel membandingkan susunan draf yang dikirim dengan susunan draf sebelumnya, 
 
 ### Tema (usulan)
 
-Usulan Claude untuk 3B.2, menunggu persetujuan Codex sebelum `sections.json` diubah.
+Codex menyetujui usulan teknis Claude untuk 3B.2. Implementasi menunggu definisi `theme` di `sections.json` dan dukungan Laravel.
 
 Tema hanya berisi pilihan tetap, bukan nilai bebas. Setiap template harus bisa menampilkan semua pilihan, dan tes dapat memeriksanya. Tidak ada font, warna atau CSS buatan pemilik. Warna utama tetap di `brand.color` untuk semua paket.
 

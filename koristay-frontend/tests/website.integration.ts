@@ -4,8 +4,9 @@ const host = 'http://127.0.0.1:4122'
 const headers = { Origin: host, 'X-Tenant': 'kori-canggu' }
 test('owner edits website content, uploads, publishes, restores and discards through Nitro', async ({
   page,
+  playwright,
 }) => {
-  test.setTimeout(60000)
+  test.setTimeout(90000)
   const login = await page.request.post(host + '/api/auth/login', {
     headers,
     data: { email: 'owner@koricanggu.test', password: 'password' },
@@ -128,5 +129,96 @@ test('owner edits website content, uploads, publishes, restores and discards thr
       await page.request.post(base + '/publish', { headers, data: { revision: first.revision } })
     ).status(),
   ).toBe(409)
+
+  const admin = await playwright.request.newContext()
+  expect(
+    (
+      await admin.post(host + '/api/auth/login', {
+        headers,
+        data: { email: 'admin@koristay.test', password: 'password' },
+      })
+    ).ok(),
+  ).toBe(true)
+  const tenants = (await (await admin.get(host + '/api/admin/tenants', { headers })).json()).data
+  const { id, plan } = tenants.find((row: { slug: string }) => row.slug === 'kori-canggu')
+  const change = async (name: string) => {
+    const res = await admin.put(host + '/api/admin/tenants/' + id + '/plan', {
+      headers,
+      data: { plan: name, is_trial: plan.is_trial, ends_on: plan.ends_on },
+    })
+    expect(res.ok()).toBe(true)
+    await page.reload()
+    await expect(editor.getByLabel('Pilih halaman')).toBeVisible()
+  }
+  const click = (name: string) =>
+    editor.getByRole('button', { name, exact: true }).click({ timeout: 5000 })
+  try {
+    await change('professional')
+    await click('Tambah halaman')
+    await editor.getByPlaceholder('contoh: paket-bulan-madu').fill('bulan-madu')
+    await editor.locator('[data-field="content.pages.1.title"] input').fill('Bulan Madu')
+    await editor.locator('[data-field="content.pages.1.seo_title"] input').fill('Liburan berdua')
+    const add = async (kind: string) => {
+      await editor.getByLabel('Jenis bagian').selectOption(kind)
+      await click('Tambah bagian')
+    }
+    await add('text')
+    await editor.locator('[data-field$=".body"] textarea').fill('Paket menginap berdua')
+    await click('Pratinjau')
+    await expect(preview.locator('h1')).toHaveText('Bulan Madu')
+    await expect(preview.getByText('Paket menginap berdua')).toBeVisible()
+    await click('Tutup pratinjau')
+    await add('contact')
+    await click('Naikkan bagian')
+    await expect(editor.getByText('Draf tersimpan')).toBeVisible()
+    const extra = (await read()).draft.pages[1]
+    expect(extra.id).toMatch(/^p_[a-z0-9]{8}$/)
+    expect(extra.sections.map((s: { type: string }) => s.type)).toEqual(['contact', 'text'])
+    await click('Hapus bagian')
+    await click('Ya, hapus')
+    await expect(editor.getByText('Draf tersimpan')).toBeVisible()
+    const get = async (path: string) =>
+      page.request.get(previewUrl + path, { headers: { Host: 'villa.example' } })
+    expect((await get('/bulan-madu')).status()).toBe(404)
+    await publish()
+    await expect(editor.getByText('Versi 3 berhasil diterbitkan.')).toBeVisible()
+    for (const prefix of ['', '/en']) {
+      const path = prefix + '/bulan-madu'
+      const response = await get(path)
+      expect(response.status()).toBe(200)
+      const html = await response.text()
+      expect(html).toContain('Paket menginap berdua')
+      expect(html).toContain('href="https://villa.example' + path + '"')
+      expect(await (await get(prefix || '/')).text()).toContain('href="' + path + '"')
+      expect(await (await get('/sitemap.xml')).text()).toContain(
+        'https://villa.example' + path + '</loc>',
+      )
+      if (!prefix) expect(html).toContain('<title>Liburan berdua</title>')
+    }
+    const downgrade = await admin.put(host + '/api/admin/tenants/' + id + '/plan', {
+      headers,
+      data: { plan: 'starter', is_trial: false, ends_on: null },
+    })
+    expect(downgrade.ok()).toBe(true)
+    await click('Tambah halaman')
+    await expect(editor.getByRole('alert')).toContainText('Paket saat ini')
+    page.once('dialog', (dialog) => dialog.accept())
+    await click('Muat ulang draf')
+    await expect(editor.getByText('Draf tersimpan')).toBeVisible()
+    await editor.getByLabel('Pilih halaman').selectOption('1')
+    await expect(editor.getByPlaceholder('contoh: paket-bulan-madu')).toHaveAttribute('readonly', '')
+    await expect(editor.getByText('Tambah halaman')).toHaveCount(0)
+    await expect(editor.getByText('Tambah bagian')).toHaveCount(0)
+    await click('Hapus halaman')
+    await click('Ya, hapus')
+    await expect(editor.getByText('Draf tersimpan')).toBeVisible()
+    expect((await read()).draft.pages).toHaveLength(1)
+  } finally {
+    await admin.put(host + '/api/admin/tenants/' + id + '/plan', {
+      headers,
+      data: { plan: plan.name, is_trial: plan.is_trial, ends_on: plan.ends_on },
+    })
+    await admin.dispose()
+  }
   expect(errors).toEqual([])
 })

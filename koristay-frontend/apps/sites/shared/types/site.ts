@@ -40,6 +40,9 @@ export interface PublishedSite {
   logo?: WebsitePhoto
   legal?: WebsiteGroups['legal']
   seo?: { title: Localized; description: Localized }
+  pages?: { slug: string; title: Localized }[]
+  pageSlug?: string
+  pageTitle?: Localized
   propertySlug?: string
   home?: WebsiteHome
   name: string

@@ -64,6 +64,7 @@ export function resolveWebsite(event: H3Event) {
 
 interface Identity extends Pick<WebsiteGroups, 'brand' | 'legal' | 'contact' | 'seo'> {
   template: PublishedSite['template']
+  pages: PublishedSite['pages']
   unit_order: number[]
   preview: boolean
   media: Record<string, WebsitePhoto>
@@ -83,6 +84,7 @@ interface HomePage extends PageFields {
 }
 interface Options {
   property?: string
+  pageSlug?: string
   home?: boolean
   slug?: string
   preview?: { tenant: string; token: string }
@@ -100,7 +102,7 @@ export async function websiteData(event: H3Event, options: Options = {}): Promis
       }
     : resolveWebsite(event)
   const base = { name, location, photo, origin, demo, template }
-  if (demo && options.property) throw createError({ statusCode: 404 })
+  if (demo && (options.property || options.pageSlug)) throw createError({ statusCode: 404 })
   if (demo) {
     return {
       ...base,
@@ -150,6 +152,9 @@ export async function websiteData(event: H3Event, options: Options = {}): Promis
     const identity = (await get<{ data: Identity }>('/public/site', true, !options.preview))?.data
     if (options.preview && !identity?.preview) throw createError({ statusCode: 401 })
     const site: PublishedSite = { ...base, units: [] }
+    site.pages = identity?.pages?.filter((p) => p.slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug))
+    if (options.pageSlug && !site.pages?.some((p) => p.slug === options.pageSlug))
+      throw createError({ statusCode: 404 })
     if (identity) {
       site.name = identity.brand.name || name
       site.brand = identity.brand
@@ -158,8 +163,20 @@ export async function websiteData(event: H3Event, options: Options = {}): Promis
       site.template = villaTemplates.includes(identity.template) ? identity.template : template
       site.seo = identity.seo
       if (options.home) {
-        const page = (await get<{ data: HomePage }>('/public/site/pages', true))!.data
-        const fallback = (key: 'id' | 'en') => page.seo_title[key] || identity.seo.title[key]
+        const page = (await get<{ data: HomePage }>(
+          '/public/site/pages' + (options.pageSlug ? '/' + encodeURIComponent(options.pageSlug) : ''),
+          true,
+        ))!.data
+        if (options.pageSlug) {
+          if (page.slug !== options.pageSlug) throw createError({ statusCode: 404 })
+          site.pageSlug = options.pageSlug
+          site.pageTitle = page.title
+        }
+        const fallback = (key: 'id' | 'en') =>
+          page.seo_title[key] ||
+          (options.pageSlug
+            ? (page.title[key] || page.title.id) + ' | ' + site.name
+            : identity.seo.title[key])
         site.seo = {
           title: { id: fallback('id'), en: fallback('en') },
           description: {
@@ -194,7 +211,11 @@ export async function websiteData(event: H3Event, options: Options = {}): Promis
       )
       if (result) units.push(result.data)
     }
-    if (!options.slug || !units.length) {
+    if (
+      (!options.slug || !units.length) &&
+      (!options.pageSlug ||
+        site.home?.sections.some((s) => s.type === 'units' || s.type === 'amenities'))
+    ) {
       for (let page = 1; ; page++) {
         const result = await get<{ data: PublicUnit[]; meta: { last_page: number } }>(
           '/public/units?page=' + page + '&per_page=100',

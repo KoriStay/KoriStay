@@ -53,19 +53,44 @@ function images(ids: string[]): WebsitePhoto[] {
             style="width: 40px; height: 40px; object-fit: contain; filter: none"
           /><img v-else src="/mark.svg" alt="" width="29" height="32" />{{ site.name }}</a
         >
+        <details v-if="site.pages?.length" class="page-menu">
+          <summary>Menu</summary>
+          <nav>
+            <a :href="en ? '/en' : '/'">{{ en ? 'Home' : 'Beranda' }}</a>
+            <a
+              v-for="p in site.pages"
+              :key="p.slug"
+              :aria-current="site.pageSlug === p.slug ? 'page' : undefined"
+              :href="(en ? '/en/' : '/') + p.slug"
+              :lang="language(p.title, en)"
+              >{{ local(p.title, en) }}</a
+            >
+            <a v-if="bookingStatusPath" class="mobile-lookup" :href="bookingStatusPath">{{
+              en ? 'Check booking' : 'Cek booking'
+            }}</a>
+          </nav>
+        </details>
         <a v-if="bookingStatusPath" class="lookup" :href="bookingStatusPath">{{
           en ? 'Check booking' : 'Cek booking'
         }}</a>
         <a
           class="lang"
           :href="
-            site.propertySlug ? (en ? '' : '/en') + '/properti/' + site.propertySlug : en ? '/' : '/en'
+            site.pageSlug
+              ? (en ? '/' : '/en/') + site.pageSlug
+              : site.propertySlug
+                ? (en ? '' : '/en') + '/properti/' + site.propertySlug
+                : en
+                  ? '/'
+                  : '/en'
           "
           :hreflang="en ? 'id' : 'en'"
           >{{ en ? 'ID' : 'EN' }}</a
         >
       </header>
-      <h1 v-if="!hero" class="fallback">{{ site.name }}</h1>
+      <h1 v-if="!hero" class="fallback">
+        {{ site.pageTitle ? local(site.pageTitle, en) || site.name : site.name }}
+      </h1>
       <section
         v-for="({ section, units, properties, amenities }, index) in rows"
         :id="sectionAnchor(section)"
@@ -233,3 +258,53 @@ function images(ids: string[]): WebsitePhoto[] {
   </div>
 </template>
 <style scoped src="./sections.css"></style>
+
+<style scoped>
+.page-menu {
+  position: relative;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.page-menu summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.page-menu nav {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  top: 100%;
+  width: min(255px, 55vw);
+  max-height: 60vh;
+  overflow: auto;
+  background: white;
+  color: #163729;
+  box-shadow: 0 12px 36px #0002;
+  border-radius: 12px;
+  padding: 8px;
+}
+.page-menu nav a {
+  display: block;
+  padding: 10px;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+@media (min-width: 601px) {
+  .page-menu nav a.mobile-lookup {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .page-menu + .lookup {
+    display: none;
+  }
+  .page-menu nav {
+    width: min(255px, 68vw);
+  }
+}
+.page-menu nav a:hover,
+.page-menu nav a[aria-current] {
+  background: #eef5ec;
+  border-radius: 6px;
+}
+</style>

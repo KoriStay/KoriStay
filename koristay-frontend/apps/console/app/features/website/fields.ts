@@ -1,6 +1,6 @@
 import contract from '../../../../../../contracts/website/sections.json' with { type: 'json' }
 import type { SectionKind } from '../../../../../layers/shared/website/registry'
-export const { groups, sections } = contract
+export const { groups, sections, plans, limits, default_home: defaultHome } = contract
 export const { slug, ...pageFields } = contract.page.fields
 export const sectionLabels: Record<SectionKind, string> = {
   hero: 'Pembuka',
@@ -15,6 +15,7 @@ export const sectionLabels: Record<SectionKind, string> = {
   cta: 'Ajakan memesan',
 }
 export const labels: Record<string, string> = {
+  slug: 'Alamat halaman',
   name: 'Nama website',
   logo: 'Logo',
   color: 'Warna utama',
