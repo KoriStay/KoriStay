@@ -196,7 +196,7 @@ Laravel membandingkan susunan draf yang dikirim dengan susunan draf sebelumnya, 
 - Foto unit berupa daftar berurutan, dan foto pertama menjadi sampul. Batas awal 20 foto per unit dan 30 foto di galeri website.
 - Foto yang masih dipakai draf, versi mana pun atau unit tidak dapat dihapus (409).
 - Foto punya `property_id` opsional. Foto yang diunggah untuk unit memakai properti unit itu. Foto yang diunggah dari editor website tidak terikat properti.
-- Staf dengan akses properti terbatas hanya melihat, mengunggah dan menghapus foto milik properti yang dipegangnya. Foto tanpa properti dan foto properti lain tidak terlihat olehnya.
+- Staf dengan akses properti terbatas hanya melihat, mengunggah dan menghapus foto milik properti yang dipegangnya. Foto tanpa properti dan foto properti lain tidak terlihat olehnya, kecuali yang sudah terpasang di unit yang dapat dilihatnya.
 - Foto unit harus foto tanpa properti atau foto dari properti unit itu. Staf terbatas hanya bisa memasang foto yang terlihat olehnya. Pelanggaran ditolak dengan 422 tanpa menyebut apakah fotonya ada.
 - Draf website boleh memakai foto mana pun milik tenant, karena pengelola website memegang semua properti.
 - Produksi memakai penyimpanan yang kompatibel dengan S3. Pengembangan memakai disk lokal.
@@ -297,7 +297,7 @@ Semua tabel memakai `tenant_id`, ULID untuk API, dan foreign key komposit sesuai
 |---|---|
 | `websites` | Satu per tenant: subdomain unik, `draft` (jsonb), `draft_revision`, siapa dan kapan draf terakhir diubah, versi terbit, waktu terbit pertama |
 | `website_versions` | Versi terbit yang tidak dapat diubah: nomor unik per website, `content` (jsonb), versi skema isi, penerbit, waktu terbit, asal versi bila disalin dari versi lama |
-| `media` | Foto per tenant: properti opsional, path, lebar, tinggi, ukuran file, publik atau privat, alt dua bahasa, pengunggah |
+| `media` | Foto per tenant: properti opsional, status pemrosesan, jenis file, lebar, tinggi, lebar salinan WebP, ukuran salinan, publik atau privat, alt dua bahasa, pengunggah. Lokasi file diturunkan dari ULID |
 | `unit_photos` | Foto unit berurutan: unit, foto dan posisi |
 | `website_domains` | Domain sendiri (3C): host unik, host utama atau bukan, status `pending`, `dns_verified`, `ssl_pending`, `active`, `failing` atau `disabled`, alasan gagal, token verifikasi, waktu verifikasi dan pemeriksaan terakhir |
 
@@ -316,7 +316,7 @@ Path relatif terhadap `/api/erp` dan memakai `X-Tenant`. Izin website juga membu
 | `GET /website/versions` | `website.view` | Daftar versi terbit |
 | `POST /website/versions/{id}/restore` | `website.update` | Salin versi lama ke draf, dengan `revision` |
 | `POST /website/preview` | `website.view` | Token pratinjau dan waktu berakhirnya |
-| `GET`, `POST /media`, `DELETE /media/{id}` | `website.update` atau `units.update` | Daftar, unggah dan hapus foto |
+| `GET`, `POST /media`, `PATCH`, `DELETE /media/{id}` | `website.update` atau `units.update` | Daftar, unggah, ubah alt dan hapus foto. Lihat [kontrak API](api-conventions.md#foto-dan-foto-unit) |
 | `PUT /units/{id}/photos` | `units.update` | Ganti daftar foto unit beserta urutannya |
 | `GET`, `POST /website/domains`, `POST /website/domains/{id}/check`, `DELETE /website/domains/{id}` | `website.publish` | Domain sendiri (3C) |
 
@@ -335,7 +335,7 @@ Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, 
 | 3B.2 | Halaman tambahan dan tema | Editor halaman, tipografi dan gaya |
 | 3C | Subdomain, domain, DNS, HTTPS dan resolve host | Pengaturan domain dan status aktivasi |
 
-`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel.
+`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend 3A.1 selesai pada 18 Desember 2026.
 
 Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates/{pesisir,laras,rimba}` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
 

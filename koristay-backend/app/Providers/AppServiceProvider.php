@@ -84,6 +84,11 @@ class AppServiceProvider extends ServiceProvider
                 : Limit::perMinute(60)->by('visitor|'.$request->ip());
         });
 
+        // Each photo can be 10 MB and is processed on the server.
+        RateLimiter::for('media-upload', function (Request $request) {
+            return Limit::perMinute(30)->by('media|'.$request->user()?->id);
+        });
+
         RateLimiter::for('booking-lookup', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });

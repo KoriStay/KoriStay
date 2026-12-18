@@ -38,6 +38,26 @@ return [
             'report' => false,
         ],
 
+        // Website photos. The originals and every size stay here; only photos in use are copied to media_public.
+        'media' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/media'),
+            // Staff open photos that are not public yet through links that expire.
+            'serve' => true,
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/media-files',
+            'throw' => true,
+            'report' => false,
+        ],
+
+        'media_public' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/media'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage/media',
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

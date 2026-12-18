@@ -6,6 +6,7 @@ use App\Actions\Access\WorkspaceAccess;
 use App\Enums\PropertyStatus;
 use App\Enums\PropertyType;
 use App\Http\Resources\PropertyResource;
+use App\Models\Media;
 use App\Models\Property;
 use App\Support\EmailText;
 use App\Support\PlanUsage;
@@ -37,6 +38,8 @@ class ManageProperty
                 WorkspaceAccess::only($request, []);
                 abort_if($model->units()->exists(), 409, 'This property still has units.');
                 $model->propertyMembers()->delete();
+                // Its photos stay in the workspace library, where website editors still see them.
+                Media::query()->where('property_id', $model->id)->update(['property_id' => null]);
                 $model->delete();
                 $access->record('property.deleted', $model, property: $model, old: $model->getAttributes());
 

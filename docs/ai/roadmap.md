@@ -13,7 +13,7 @@ Urutan pengembangan disepakati pada 16 Desember 2026. Dokumen ini menjelaskan ur
 | 2D | Harga musiman dan rate management | 2B | Selesai |
 | 2E | Paket tenant dan pembatasan fitur | 1 | Selesai |
 | 2F | Pembayaran online tamu | 2C, pilihan payment gateway | Direncanakan |
-| 3A | Website Management | 2E | Direncanakan |
+| 3A | Website Management | 2E | Berjalan |
 | 3B | Visual Website Editor | 3A | Direncanakan |
 | 3C | Domain dan publikasi website | 3A | Direncanakan |
 | Pilot | Rilis terbatas untuk beberapa villa | 2C, 3C | Direncanakan |

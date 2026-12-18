@@ -21,6 +21,7 @@ class UnitResource extends PublicUnitResource
             ...parent::toArray($request),
             'property_id' => $this->property?->ulid,
             'is_published' => $this->is_published,
+            'photos' => MediaResource::collection($this->whenLoaded('photos')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

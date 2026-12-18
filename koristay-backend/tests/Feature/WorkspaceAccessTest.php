@@ -30,7 +30,7 @@ beforeEach(function () {
 });
 
 it('manages a custom role and returns only public identifiers', function () {
-    $this->getJson('/api/erp/permissions')->assertOk()->assertJsonCount(29, 'data')->assertJsonFragment(['staff.invite']);
+    $this->getJson('/api/erp/permissions')->assertOk()->assertJsonCount(32, 'data')->assertJsonFragment(['staff.invite']);
     $id = $this->postJson($this->rolesUrl, $this->payload)->assertCreated()->assertJsonMissingPath('data.tenant_id')
         ->assertJsonPath('data.permissions', ['dashboard.view', 'properties.view'])->json('data.id');
     expect(Str::isUlid($id))->toBeTrue();

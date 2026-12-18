@@ -7,6 +7,7 @@ use Database\Factories\UnitFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Unit extends Model
@@ -56,5 +57,11 @@ class Unit extends Model
     public function occupancies(): HasMany
     {
         return $this->hasMany(UnitOccupancy::class);
+    }
+
+    /** In the order guests see them. The first is the cover. */
+    public function photos(): BelongsToMany
+    {
+        return $this->belongsToMany(Media::class, 'unit_photos')->orderByPivot('position');
     }
 }

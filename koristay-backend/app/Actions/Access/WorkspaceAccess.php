@@ -31,7 +31,8 @@ final class WorkspaceAccess
     ) {}
 
     // Serialize changes with invitation acceptance, archival and ownership transfer.
-    public static function change(Request $request, string $ability, Closure $operation): mixed
+    // Without an ability the operation checks permissions itself, for actions that accept one of several.
+    public static function change(Request $request, ?string $ability, Closure $operation): mixed
     {
         return DB::transaction(function () use ($request, $ability, $operation) {
             $tenant = Tenant::where('status', TenantStatus::Active)->lockForUpdate()->findOrFail(app(TenantContext::class)->id());
@@ -42,10 +43,25 @@ final class WorkspaceAccess
             abort_unless($actor->is_super_admin || $member, 403);
             $permissions = $actor->is_super_admin || $member?->is_owner ? [] : $actor->getPermissionsViaRoles()->pluck('name')->all();
             $access = new self($actor, $tenant, $member, $permissions);
-            $access->ensureGrantable([$ability]);
+            if ($ability !== null) {
+                $access->ensureGrantable([$ability]);
+            }
 
             return $operation($access);
         });
+    }
+
+    /** For reads: the same rights as change() without locking the workspace. */
+    public static function current(Request $request): self
+    {
+        $actor = $request->user();
+        $tenant = app(TenantContext::class)->get();
+        abort_unless($actor && $tenant, 403);
+        $member = $request->attributes->get('membership');
+        abort_unless($actor->is_super_admin || $member, 403);
+        $permissions = $actor->is_super_admin || $member?->is_owner ? [] : $actor->getPermissionsViaRoles()->pluck('name')->all();
+
+        return new self($actor, $tenant, $member, $permissions);
     }
 
     public function visibility(): PropertyVisibility
@@ -62,6 +78,12 @@ final class WorkspaceAccess
     public function owner(): bool
     {
         return (bool) $this->member?->is_owner;
+    }
+
+    /** True when the actor holds any of the permissions. */
+    public function can(string ...$permissions): bool
+    {
+        return $this->full() || array_intersect($permissions, $this->permissions) !== [];
     }
 
     public function ensureGrantable(array $permissions): void

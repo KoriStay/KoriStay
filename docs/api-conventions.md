@@ -620,6 +620,74 @@ Booking yang dibatalkan, selesai atau kedaluwarsa langsung membuka tanggalnya. L
 
 Respons hanya memuat rentang, tanpa penyebab, tamu maupun catatan. Booking `pending` ikut tercantum sampai dikonfirmasi atau kedaluwarsa.
 
+### Foto dan foto unit
+
+Foto disimpan per workspace dan dipakai unit serta website. Rancangannya ada di [website villa](website-villa.md#foto).
+
+| Method | Path relatif terhadap prefix API | Akses |
+|---|---|---|
+| GET | `/erp/media` | `website.view`, `website.update` atau `website.publish` dengan cakupan `all`, atau `units.view` atau `units.update` |
+| POST | `/erp/media` | `website.update` dengan cakupan `all`, atau `units.update` |
+| PATCH | `/erp/media/{ulid}` | Sama dengan POST |
+| DELETE | `/erp/media/{ulid}` | Sama dengan POST |
+| PUT | `/erp/units/{unit}/photos` | `units.update` dalam cakupan properti |
+
+Unggahan memakai `multipart/form-data`:
+
+- `file` berupa JPG, PNG atau WebP, paling besar 10 MB dan 6000 piksel per sisi. Console memperkecil foto yang lebih besar sebelum mengunggah.
+- `alt_id` wajib dan `alt_en` opsional, masing-masing paling panjang 150 karakter.
+- `property_id` berupa ULID properti dalam cakupan pengguna. Pengelola website, yaitu pemegang `website.update` dengan cakupan `all`, boleh mengosongkannya. Pengguna lain wajib mengisinya, kalau tidak hasilnya `422` pada `property_id`.
+
+Field lain menghasilkan `422`. Setiap akun dapat mengunggah 30 foto per menit, setelahnya `429`.
+
+Respons `201` berstatus `processing`. Antrean memutar foto sesuai EXIF, membuat salinan WebP selebar 480, 960 dan 1600 piksel, lalu menghapus file asli beserta metadatanya, termasuk lokasi pemotretan. Foto yang lebih sempit tidak diperbesar. Status lalu menjadi `ready` atau `failed`. Console memuat ulang daftar untuk melihat hasilnya.
+
+```json
+{
+  "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+  "property_id": null,
+  "status": "ready",
+  "width": 1600,
+  "height": 1067,
+  "bytes": 418230,
+  "alt": {"id": "Kamar tidur menghadap taman", "en": "Bedroom facing the garden"},
+  "is_public": false,
+  "variants": [
+    {"width": 480, "url": "https://api.example.com/media-files/01JQ8K9Z7V4M2T6W3N5X8Y1ABC/480.webp?expires=1797559146&signature=..."},
+    {"width": 960, "url": "..."},
+    {"width": 1600, "url": "..."}
+  ],
+  "created_at": "2026-12-18T03:00:00.000000Z"
+}
+```
+
+- `variants` bernilai `null` sampai status `ready`, dan cocok untuk `srcset`.
+- Foto privat dibuka lewat alamat bertanda tangan yang berlaku 30 menit. Alamat baru didapat dengan memuat ulang.
+- Foto yang terpasang di unit disalin ke penyimpanan publik. `is_public` menjadi `true` dan alamatnya tetap.
+- `width` dan `height` adalah ukuran foto asli setelah diputar. `bytes` adalah jumlah ukuran semua salinan WebP.
+
+`GET /erp/media` diurutkan dari yang terbaru dengan pagination standar, `filter[property_id]` dan `filter[status]`. Staf dengan cakupan `selected` hanya melihat foto properti yang dipegangnya dan foto yang sudah terpasang di unit yang dapat dilihatnya. `PATCH` hanya mengubah `alt_id` dan `alt_en`. `DELETE` foto yang masih terpasang di unit menghasilkan `409`. Foto di luar cakupan atau milik tenant lain menghasilkan `404`.
+
+`PUT /erp/units/{unit}/photos` mengganti seluruh daftar foto unit.
+
+```json
+{"media": ["01JQ8K9Z7V4M2T6W3N5X8Y1ABC", "01JQ8KA2D5F7H9K1M3P5R7T9VX"]}
+```
+
+- Urutan dipertahankan dan foto pertama menjadi sampul. Daftar kosong melepas semua foto.
+- Paling banyak 20 foto tanpa duplikat, sesuai `limits.unit_photos` di [kontrak website](../contracts/website/sections.json).
+- Setiap foto harus tanpa properti atau dari properti unit itu, terlihat oleh pengguna, dan tidak berstatus `failed`. Foto `processing` boleh dipasang dan menjadi publik setelah siap.
+- Pelanggaran menghasilkan `422` pada `media` dengan pesan "The selected photos are invalid.", tanpa menyebut foto mana.
+- Respons berupa `UnitResource` dengan `photos`. Foto yang tidak lagi dipakai unit mana pun kembali privat.
+
+`UnitResource` ERP memuat `photos` berupa daftar foto berurutan, juga di daftar unit. Resource publik belum memuat foto sampai 3A.3.
+
+Menghapus unit membuat fotonya kembali privat. Menghapus properti mengosongkan `property_id` fotonya, sehingga foto tetap ada di pustaka dan hanya terlihat oleh pengelola website.
+
+Log mencatat `unit.photos_updated` dan `media.deleted`. Unggahan dan perubahan alt tidak dicatat.
+
+Di pengembangan, foto publik disimpan di `storage/app/public/media`. Jalankan `php artisan storage:link` sekali supaya `APP_URL/storage/media/...` dapat dibuka. Penyimpanan S3-compatible untuk production disiapkan bersama deploy.
+
 ## Respons yang diharapkan
 
 | HTTP | Penggunaan |
