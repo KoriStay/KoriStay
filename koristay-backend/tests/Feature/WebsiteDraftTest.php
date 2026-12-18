@@ -200,12 +200,111 @@ it('keeps the contract limits on any plan', function () {
     saveSections([...$sections, ['id' => 's_TOOLOUD1', 'type' => 'text', 'visible' => false]])->assertJsonValidationErrors(['content.pages.0.sections.9.id']);
     saveSections([...$sections, ['id' => 's_0a1b2c3d', 'type' => 'map', 'visible' => false]])->assertJsonValidationErrors(['content.pages.0.sections.9.type']);
     saveSections([...$sections, ...array_map($text, range(1, 12))])->assertJsonValidationErrors(['content.pages.0.sections']);
-
-    // Extra pages arrive with phase 3B.2.
-    $draft = currentDraft()['draft'];
-    $draft['pages'][] = ['id' => 'p_0a1b2c3d', 'slug' => 'tentang', 'title' => ['id' => 'Tentang', 'en' => null], 'sections' => []];
-    $this->patchJson('/api/erp/website/draft', ['revision' => 0, 'content' => $draft])->assertJsonValidationErrors(['content.pages']);
     expect(Website::withoutGlobalScope(TenantScope::class)->count())->toBe(0);
+});
+
+/**
+ * @param  list<array<string, mixed>>  $pages
+ */
+function savePages(array $pages): TestResponse
+{
+    $website = currentDraft();
+    $website['draft']['pages'] = $pages;
+
+    return test()->patchJson('/api/erp/website/draft', ['revision' => $website['revision'], 'content' => $website['draft']]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function extraPage(int $n, array $sections = []): array
+{
+    return ['id' => 'p_'.str_pad((string) $n, 8, '0', STR_PAD_LEFT), 'slug' => "halaman-{$n}", 'title' => ['id' => "Halaman {$n}", 'en' => null], 'sections' => $sections];
+}
+
+function pageIds(): array
+{
+    return array_column(currentDraft()['draft']['pages'], 'id');
+}
+
+it('lets larger plans add, move and readdress pages up to their limit', function (string $plan, int $limit, int $over) {
+    $this->tenant->forceFill(['plan' => $plan])->save();
+    $home = currentDraft()['draft']['pages'][0];
+    $story = ['id' => 's_0a1b2c3d', 'type' => 'text', 'visible' => true, 'content' => ['body' => ['id' => 'Kisah villa kami.', 'en' => null]]];
+    $about = [...extraPage(1, [$story, $home['sections'][8]]), 'slug' => 'tentang', 'title' => ['id' => 'Tentang kami', 'en' => 'About us']];
+
+    savePages([[...$home, 'sections' => array_slice($home['sections'], 0, 8)], $about, extraPage(2)])->assertOk()
+        ->assertJsonPath('data.draft.pages.*.id', ['home', 'p_00000001', 'p_00000002'])
+        ->assertJsonPath('data.draft.pages.1.sections.1.id', 'contact')
+        ->assertJsonPath('data.draft.pages.2.sections', []);
+    $pages = currentDraft()['draft']['pages'];
+    savePages([$pages[0], [...$pages[2], 'slug' => 'galeri'], $pages[1]])->assertOk();
+    expect(pageIds())->toBe(['home', 'p_00000002', 'p_00000001']);
+
+    $pages = currentDraft()['draft']['pages'];
+    savePages([...$pages, ...array_map(fn (int $n) => extraPage($n), range(3, $limit))])->assertOk();
+    expect(pageIds())->toHaveCount($limit + 1);
+    $refused = savePages([...currentDraft()['draft']['pages'], extraPage($limit + 1)])->assertStatus($over);
+    // Business fills the 31 pages the contract allows, so its next page fails validation first.
+    $over === 402 ? $refused->assertJsonPath('message', "The {$plan} plan has room for {$limit} extra pages.") : $refused->assertJsonValidationErrors(['content.pages']);
+
+    saveDraft(['pages.0.sections.0.content.photo' => websitePhoto()])->assertOk();
+    publishWebsite()->assertOk();
+    // Postgres keeps object keys in its own order, so compare without it.
+    expect($this->getJson('/api/public/site')->assertOk()->json('data.pages.2'))->toEqual(['id' => 'p_00000001', 'slug' => 'tentang', 'title' => ['id' => 'Tentang kami', 'en' => 'About us']]);
+    $this->getJson('/api/public/site/pages/tentang')->assertOk()->assertJsonPath('data.sections.*.id', ['s_0a1b2c3d', 'contact']);
+})->with([['professional', 10, 402], ['business', 30, 422]]);
+
+it('checks the identifier and address of extra pages', function () {
+    $home = currentDraft()['draft']['pages'][0];
+
+    savePages([$home, [...extraPage(1), 'slug' => 'unit']])->assertJsonValidationErrors(['content.pages.1.slug']);
+    savePages([$home, [...extraPage(1), 'slug' => 'Tentang Kami']])->assertJsonValidationErrors(['content.pages.1.slug']);
+    savePages([$home, extraPage(1), [...extraPage(2), 'slug' => 'halaman-1']])->assertJsonValidationErrors(['content.pages.2.slug']);
+    savePages([$home, [...extraPage(1), 'id' => 'p_Tentang1']])->assertJsonValidationErrors(['content.pages.1.id']);
+    savePages([extraPage(1), $home])->assertJsonValidationErrors(['content.pages.0.id']);
+    savePages([$home, extraPage(1, [['id' => 'hero', 'type' => 'hero', 'visible' => false]])])->assertJsonValidationErrors(['content.pages.1.sections.0.id']);
+
+    // A page in progress may be saved without its address and title, but not published.
+    savePages([$home, [...extraPage(1), 'slug' => null, 'title' => ['id' => null, 'en' => null]]])->assertOk();
+    saveDraft(['pages.0.sections.0.content.photo' => websitePhoto()])->assertOk();
+    publishWebsite()->assertJsonValidationErrors(['content.pages.1.slug', 'content.pages.1.title.id']);
+});
+
+it('lets the Starter plan remove extra pages but not add, move or readdress them', function () {
+    $this->tenant->forceFill(['plan' => 'starter'])->save();
+    $home = currentDraft()['draft']['pages'][0];
+    savePages([$home, extraPage(1)])->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot add pages.');
+
+    $this->tenant->forceFill(['plan' => 'professional'])->save();
+    savePages([$home, extraPage(1, [['id' => 's_0a1b2c3d', 'type' => 'faq', 'visible' => false]]), extraPage(2)])->assertOk();
+    $this->tenant->forceFill(['plan' => 'starter'])->save();
+    [$home, $first, $second] = currentDraft()['draft']['pages'];
+
+    savePages([$home, [...$first, 'title' => ['id' => 'Tanya jawab', 'en' => null]], $second])->assertOk();
+    savePages([$home, [...$first, 'slug' => 'tanya-jawab'], $second])->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot change page addresses.');
+    savePages([$home, $second, $first])->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot change the order of pages.');
+    // A section moved to another page is new there.
+    savePages([$home, [...$first, 'sections' => []], [...$second, 'sections' => $first['sections']]])
+        ->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot add sections.');
+    savePages([[...$home, 'sections' => array_slice($home['sections'], 0, 8)], [...$first, 'sections' => [...$first['sections'], $home['sections'][8]]], $second])
+        ->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot remove default sections. Hide them instead.');
+    savePages([$home, [...$first, 'sections' => []], $second])->assertOk();
+    savePages([$home, $second])->assertOk();
+    expect(pageIds())->toBe(['home', 'p_00000002']);
+});
+
+it('keeps pages beyond the limit after a downgrade, but adds no more', function () {
+    $home = currentDraft()['draft']['pages'][0];
+    savePages([$home, ...array_map(fn (int $n) => extraPage($n), range(1, 12))])->assertOk();
+    $this->tenant->forceFill(['plan' => 'professional'])->save();
+    $pages = currentDraft()['draft']['pages'];
+
+    savePages([$pages[0], [...$pages[1], 'slug' => 'baru'], ...array_slice($pages, 2)])->assertOk();
+    savePages([...array_slice(currentDraft()['draft']['pages'], 0, 12), extraPage(13)])->assertStatus(402)
+        ->assertJsonPath('message', 'The professional plan has room for 10 extra pages.');
+    savePages(array_slice(currentDraft()['draft']['pages'], 0, 12))->assertOk();
+    expect(pageIds())->toHaveCount(12);
 });
 
 it('lets the Starter plan hide sections and remove only sections from a larger plan', function () {
