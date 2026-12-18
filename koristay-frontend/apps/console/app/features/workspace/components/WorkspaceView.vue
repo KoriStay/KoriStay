@@ -51,6 +51,7 @@ const loading = ref(true)
 const ready = ref(false)
 const message = ref('')
 const content = ref<{
+  canLeave?: () => boolean
   refresh: () => Promise<void>
   create?: (preset?: BookingPreset) => void
   loading?: boolean
@@ -62,7 +63,11 @@ const role = computed(() =>
 )
 const choices = computed(() =>
   workspace
-    ? workspaceSections.filter((section) => can(section.permission))
+    ? workspaceSections.filter(
+        (section) =>
+          can(section.permission) &&
+          (section.key !== 'website' || full() || access.value?.property_access === 'all'),
+      )
     : props.admin
       ? platformSections
       : [],
@@ -84,6 +89,7 @@ const visibleSpaces = computed(() => {
   return [...props.spaces, { slug: workspace, name: current.name || workspace }]
 })
 const modules: Record<string, Component> = {
+  website: lazyModule(() => import('~/features/website/components/WebsiteEditor.vue')),
   properties: PropertiesModule,
   units: UnitsModule,
   bookings: BookingsModule,
@@ -204,7 +210,11 @@ watch(
   },
   { flush: 'post' },
 )
+function mayLeave() {
+  return content.value?.canLeave?.() ?? true
+}
 function show(key: string) {
+  if (active.value !== key && !mayLeave()) return
   if (key !== 'overview' && !choices.value.some((choice) => choice.key === key)) return
   pendingCreate = undefined
   if (active.value === 'bookings' && key !== 'bookings') guestEmail.value = undefined
@@ -242,9 +252,9 @@ onBeforeUnmount(() => {
     :choices="choices"
     :loading="loading || !!content?.loading"
     @go="show"
-    @switch="emit('switch', $event)"
-    @logout="emit('logout')"
-    @invite="emit('invite')"
+    @switch="mayLeave() && emit('switch', $event)"
+    @logout="mayLeave() && emit('logout')"
+    @invite="mayLeave() && emit('invite')"
     @refresh="refresh"
   >
     <PlanNotice v-if="ready && workspace" />

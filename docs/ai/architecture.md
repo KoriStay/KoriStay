@@ -62,6 +62,10 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 - Situs villa SSR per host dengan 15 template dan dua bahasa. Beranda memakai renderer 10 jenis bagian dari [kontrak website](../../contracts/website/sections.json). Lihat [cara memperbarui tipe](../../koristay-frontend/README.md#bagian-website-villa-3a1).
 - Console: login, undangan, pemulihan password, pemilih workspace, Ringkasan sesuai izin, tenant, tim, properti, unit, kalender, detail dan perubahan reservasi, daftar tamu, pengaturan workspace dan log aktivitas.
 
+### Editor website di console
+
+Modul [editor 3A.2](../../koristay-frontend/README.md#editor-website-3a2) terhubung ke draf dan versi Laravel lewat Nitro. Editor menyimpan perubahan per workspace dan menyediakan unggahan foto. Aplikasi situs tamu masih memakai profil host sampai 3A.3.
+
 ### Halaman marketing
 
 Beranda, katalog fitur, panduan Cara Kerja, Harga, Template dan FAQ memakai layout, navbar, dan footer bersama. Katalog `/fitur` dan `/en/features` masing-masing memiliki halaman detail reservasi, website villa, dan akses tim. Nuxt melakukan prerender berdasarkan daftar di `koristay-frontend/apps/marketing/app/features/product-features/data/features.ts`. Panduan pemilik di `/cara-kerja` dan `/en/how-it-works` juga melalui prerender. Halaman Harga di `/harga` dan `/en/pricing` memakai data paket yang sama dengan kartu harga di beranda dari `koristay-frontend/apps/marketing/app/features/pricing/data/pricing.ts`. Katalog `/template` dan `/en/templates` menampilkan pratinjau desktop dan ponsel dari `layers/shared/templates.ts` dengan tautan ke demo sesuai bahasa. FAQ di `/faq` dan `/en/faq` menggunakan data yang sama dengan ringkasan beranda dari `koristay-frontend/apps/marketing/app/features/faq/data/faq.ts`. Semua jawaban dan skema FAQPage tersedia dalam HTML awal. Pencarian berjalan di browser. Kelima bagian memakai `MarketingPageTools` untuk metadata, hreflang dan breadcrumb. Nuxt SEO menghasilkan canonical.

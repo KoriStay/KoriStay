@@ -16,6 +16,15 @@ Jalankan perintah dari `koristay-frontend` dengan folder [contracts](../contract
 
 Untuk sementara, Nitro membentuk beranda di `apps/sites/server/features/site/home.ts` dari profil host dan inventaris publik yang sudah tersedia. Hanya host demo yang diberi konten ilustrasi untuk sepuluh jenis bagian. Detail unit dan cek booking tidak meminta susunan beranda. Endpoint publik per halaman, foto publik dari Laravel dan pratinjau draf menunggu 3A.3.
 
+## Editor website (3A.2)
+
+Buka **Pengelolaan → Website** di workspace dengan izin `website.view` dan akses semua properti. Pemilik dan super admin memiliki akses penuh. Modul `apps/console/app/features/website` dimuat saat dibuka. Editor membaca draf Laravel, daftar bagian tetap dan definisi isian dari kontrak. Pemilihan properti dan pengurutan unit menggunakan izin baca resource masing-masing.
+
+- `website.update` mengaktifkan perubahan konten, pilihan template, foto, buang draf dan penyalinan versi. Draf disimpan sekitar satu detik setelah berhenti mengetik. Saat terjadi konflik revisi, console memuat ulang draf dan memperingatkan pengguna. Perubahan lokal yang belum tersimpan perlu dimasukkan lagi.
+- `website.publish` mengaktifkan penerbitan versi ketika tidak ada simpanan tertunda. Situs tamu baru akan membaca versi terbit setelah integrasi 3A.3. Gambar di `apps/console/app/features/website/thumbnails` adalah cuplikan demo, bukan konten workspace.
+- Nitro meneruskan GET dan POST `erp/media` untuk pustaka dan unggahan website. Jalankan antrean Laravel agar foto selesai diproses. Tautan privat diperbarui tanpa mengganti draf. Panel pengelolaan foto unit merupakan tugas terpisah.
+- Uji editor dengan `npm test -- tests/website-editor.spec.ts` dan `npm run test:laravel -- website.integration.ts` setelah build. Integrasi memakai SQLite sementara.
+
 ## Pengembangan di WSL
 
 Gunakan Node 26. Jalankan `nvm use` lalu `npm ci` dari direktori ini. Jalankan masing-masing perintah di terminal terpisah.

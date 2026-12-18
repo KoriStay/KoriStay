@@ -6,7 +6,7 @@ export function createConsoleApi(workspace: string) {
       path: string,
       options: {
         method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-        body?: Record<string, unknown>
+        body?: Record<string, unknown> | FormData
         query?: CollectionQuery
         signal?: AbortSignal
       } = {},
