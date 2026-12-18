@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Booking;
+use App\Models\Media;
 use App\Models\Property;
 use App\Models\Role;
 use App\Models\Tenant;
@@ -28,6 +29,7 @@ class ActivityLogResource extends JsonResource
             User::class => 'user',
             Unit::class => 'unit',
             Booking::class => 'booking',
+            Media::class => 'media',
             default => null,
         };
         $subjectId = $metadata['subject_ulid'] ?? null;

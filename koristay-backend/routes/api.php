@@ -40,6 +40,7 @@ use App\Actions\Booking\LookUpBooking;
 use App\Actions\Booking\ShowBooking;
 use App\Actions\Booking\UpdateBooking;
 use App\Actions\Dashboard\ShowDashboard;
+use App\Actions\Media\ManageMedia;
 use App\Actions\Payment\ListTransferProofs;
 use App\Actions\Payment\ManagePayments;
 use App\Actions\Payment\ReviewTransferProofs;
@@ -54,6 +55,7 @@ use App\Actions\Unit\ListPublishedUnits;
 use App\Actions\Unit\ListUnits;
 use App\Actions\Unit\ManageUnit;
 use App\Actions\Unit\ManageUnitRates;
+use App\Actions\Unit\SetUnitPhotos;
 use App\Actions\Unit\ShowUnitPrices;
 use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Support\Facades\Route;
@@ -112,6 +114,12 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::delete('/properties/{property}', ManageProperty::class)->whereUlid('property')->middleware('permission:properties.delete');
     Route::get('/staff/{member}/properties', ManagePropertyAssignments::class)->whereUlid('member')->middleware('permission:staff.view');
     Route::put('/staff/{member}/properties', ManagePropertyAssignments::class)->whereUlid('member')->middleware('permission:staff.update');
+    Route::put('/units/{unit}/photos', SetUnitPhotos::class)->whereNumber('unit')->middleware('permission:units.update');
+    // Website editors and unit staff both work with photos, so the action checks which one the actor is.
+    Route::get('/media', ManageMedia::class);
+    Route::post('/media', ManageMedia::class)->middleware('throttle:media-upload');
+    Route::patch('/media/{media}', ManageMedia::class)->whereUlid('media');
+    Route::delete('/media/{media}', ManageMedia::class)->whereUlid('media');
     Route::put('/units/{unit}/property', AssignUnitProperty::class)->whereNumber('unit')->middleware('permission:units.update');
 
     Route::get('/units', ListUnits::class)->middleware('permission:units.view');

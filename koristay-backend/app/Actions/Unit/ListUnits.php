@@ -33,7 +33,7 @@ class ListUnits
             ->when($property, fn ($q) => $q->whereHas('property', fn ($locations) => $locations->where('ulid', $property)))
             ->when($search !== null, fn ($q) => $q->where(fn ($units) => $units->whereLike('name', '%'.$search.'%')->orWhereLike('slug', '%'.$search.'%')))
             ->when($published !== null, fn ($q) => $q->where('is_published', $published))
-            ->with('property:id,ulid')->orderBy('id')->paginate($perPage)->withQueryString();
+            ->with(['property:id,ulid', 'photos.property:id,ulid'])->orderBy('id')->paginate($perPage)->withQueryString();
     }
 
     public function asController(ActionRequest $request): AnonymousResourceCollection

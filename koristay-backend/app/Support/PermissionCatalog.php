@@ -32,6 +32,7 @@ final class PermissionCatalog
         'staff.view', 'staff.invite', 'staff.update', 'staff.remove',
         'roles.view', 'roles.create', 'roles.update', 'roles.delete',
         'settings.view', 'settings.update', 'activity-logs.view',
+        'website.view', 'website.update', 'website.publish',
     ];
 
     public static function seed(): void

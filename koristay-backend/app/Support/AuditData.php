@@ -67,7 +67,7 @@ final class AuditData
             $allowed = [...self::PROFILE, ...self::PROPERTY, ...self::TENANT, 'settings', 'address', 'description', 'email', 'phone', 'postal_code', 'latitude', 'longitude', 'permissions',
                 'base_price', 'max_guests', 'amenities', 'is_published', 'property_id', 'start_date', 'end_date', 'reason', 'note',
                 'unit_id', 'check_in', 'check_out', 'guests', 'guest_name', 'guest_email', 'guest_phone', 'internal_note',
-                'weekend_price', 'min_nights', 'price', 'kind', 'bank_name', 'account_number', 'account_holder'];
+                'weekend_price', 'min_nights', 'price', 'kind', 'bank_name', 'account_number', 'account_holder', 'photos'];
             $result['fields'] = array_values(array_filter($input['fields'], fn ($field) => in_array($field, $allowed, true)));
         }
 

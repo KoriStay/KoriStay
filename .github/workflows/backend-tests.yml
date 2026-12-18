@@ -3,9 +3,9 @@ name: backend tests
 on:
   push:
     branches: [main]
-    paths: ['koristay-backend/**', '.github/workflows/backend-tests.yml']
+    paths: ['koristay-backend/**', 'contracts/**', '.github/workflows/backend-tests.yml']
   pull_request:
-    paths: ['koristay-backend/**', '.github/workflows/backend-tests.yml']
+    paths: ['koristay-backend/**', 'contracts/**', '.github/workflows/backend-tests.yml']
 
 concurrency:
   group: backend-tests-${{ github.ref }}
