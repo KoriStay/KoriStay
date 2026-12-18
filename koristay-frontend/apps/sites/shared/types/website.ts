@@ -11,6 +11,7 @@ type PropertyTexts = WebsiteGroups['property_texts']
 export interface WebsiteProperty extends PropertyTexts {
   id: string
   name: string
+  slug?: string
   address: string
   checkIn: string | null
   checkOut: string | null

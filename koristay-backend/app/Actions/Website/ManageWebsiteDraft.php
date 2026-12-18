@@ -7,8 +7,8 @@ use App\Http\Resources\WebsiteResource;
 use App\Models\Website;
 use App\Support\WebsiteContent;
 use App\Support\WebsiteEditor;
+use App\Support\WebsiteLayout;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -50,10 +50,7 @@ class ManageWebsiteDraft
             }
 
             $content = $checker->normalize($data['content']);
-            // Adding, removing and moving sections and pages arrives with phase 3B, together with the plan rules.
-            if (WebsiteContent::layout($content) !== WebsiteContent::layout($website->draft)) {
-                throw ValidationException::withMessages(['content.pages' => ['Adding, removing or moving pages and sections is not available yet.']]);
-            }
+            WebsiteLayout::check($website->draft, $content, $access->tenant->plan);
             if ($website->exists && WebsiteContent::canonical($content) === WebsiteContent::canonical($website->draft)) {
                 return $website;
             }

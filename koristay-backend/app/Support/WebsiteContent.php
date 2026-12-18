@@ -183,18 +183,6 @@ final class WebsiteContent
     }
 
     /**
-     * Pages and sections in order. Until phase 3B, editors change what is in them but not which there are.
-     *
-     * @param  array<string, mixed>  $content
-     * @return list<array{0: string, 1: ?string, 2: list<string>}>
-     */
-    public static function layout(array $content): array
-    {
-        return array_map(fn (array $page) => [$page['id'], $page['slug'],
-            array_map(fn (array $section) => $section['id'].':'.$section['type'], $page['sections'])], $content['pages']);
-    }
-
-    /**
      * How many parts differ: each group, each page's own fields, and each section. Pages or sections that were added,
      * removed or moved count once each.
      *

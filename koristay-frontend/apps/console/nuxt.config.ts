@@ -13,6 +13,11 @@ export default defineNuxtConfig({
   ui: { fonts: false, colorMode: false },
   runtimeConfig: {
     public: {
+      previewOrigin:
+        process.env.NODE_ENV === 'production'
+          ? 'https://preview.koristay.com'
+          : 'http://preview.localhost:3101',
+
       unitWrites: true,
       manualPayments: true,
       marketingUrl:

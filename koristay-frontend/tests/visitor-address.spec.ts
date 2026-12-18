@@ -12,7 +12,8 @@ test('Laravel receives the address our proxy saw, not the one a visitor claims',
   await seen()
 
   expect((await request.get('http://127.0.0.1:4101/api/site', { headers: site })).ok()).toBe(true)
-  expect(await seen()).toEqual(['203.0.113.7'])
+  // Site identity and inventory each receive the same verified client address.
+  expect(await seen()).toEqual(['203.0.113.7', '203.0.113.7'])
 
   const booking = await request.post('http://127.0.0.1:4101/api/bookings', { headers: site, data: {} })
   expect(booking.ok()).toBe(true)
@@ -27,5 +28,5 @@ test('Laravel receives the address our proxy saw, not the one a visitor claims',
   await request.get('http://127.0.0.1:4101/api/site', {
     headers: { ...site, 'X-Forwarded-For': 'bukan-ip' },
   })
-  expect(await seen()).toEqual(['127.0.0.1'])
+  expect(await seen()).toEqual(['127.0.0.1', '127.0.0.1'])
 })

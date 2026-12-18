@@ -1,3 +1,5 @@
+import type { WebsiteHome, WebsitePhoto } from '../../../shared/types/website'
+import type { WebsiteGroups, PageFields } from '../../../../../layers/shared/website/content'
 import { demoUnits, type DemoUnit } from '../../../../../layers/shared/demoUnits'
 import type { H3Event } from 'h3'
 import { villaTemplates, demoProfiles } from '../../../../../layers/shared/templates'
@@ -60,9 +62,45 @@ export function resolveWebsite(event: H3Event) {
   return { ...profile, origin, demo, template }
 }
 
-export async function websiteData(event: H3Event): Promise<PublishedSite> {
-  const { tenant, name, location, photo, origin, demo, template } = resolveWebsite(event)
+interface Identity extends Pick<WebsiteGroups, 'brand' | 'legal' | 'contact' | 'seo'> {
+  template: PublishedSite['template']
+  unit_order: number[]
+  preview: boolean
+  media: Record<string, WebsitePhoto>
+}
+interface HomePage extends PageFields {
+  sections: WebsiteHome['sections']
+  media: WebsiteHome['media']
+  properties: (WebsiteGroups['property_texts'] & {
+    id: string
+    name: string
+    slug: string
+    address: Record<string, string | null>
+    coordinates?: { latitude: number; longitude: number }
+    check_in_time: string | null
+    check_out_time: string | null
+  })[]
+}
+interface Options {
+  property?: string
+  home?: boolean
+  slug?: string
+  preview?: { tenant: string; token: string }
+}
+export async function websiteData(event: H3Event, options: Options = {}): Promise<PublishedSite> {
+  const { tenant, name, location, photo, origin, demo, template } = options.preview
+    ? {
+        tenant: options.preview.tenant,
+        name: 'Villa',
+        location: '',
+        photo: 'pool',
+        origin: '',
+        demo: false,
+        template: 'rimba' as const,
+      }
+    : resolveWebsite(event)
   const base = { name, location, photo, origin, demo, template }
+  if (demo && options.property) throw createError({ statusCode: 404 })
   if (demo) {
     return {
       ...base,
@@ -81,31 +119,91 @@ export async function websiteData(event: H3Event): Promise<PublishedSite> {
       })),
     }
   }
-  const units: PublicUnit[] = []
-  let page = 1
-  while (true) {
-    const result = await $fetch<{ data: PublicUnit[]; meta: { last_page: number } }>('/public/units', {
-      baseURL: useRuntimeConfig(event).apiBase,
-      headers: {
-        'X-Tenant': tenant,
-        'X-Forwarded-For': visitorAddress(event),
-        Accept: 'application/json',
-      },
-      query: { page, per_page: 100 },
-      timeout: 6000,
-      retry: 0,
-    }).catch((error) => {
-      if (error.statusCode === 403) return null
-      throw createError({ statusCode: 502, statusMessage: 'Inventory unavailable' })
-    })
-    if (!result) return { ...base, closed: true, units: [] }
-    units.push(...result.data)
-    if (page >= result.meta.last_page) break
-    page++
+
+  const config = useRuntimeConfig(event)
+  const headers = {
+    'X-Tenant': tenant,
+    'X-Forwarded-For': visitorAddress(event),
+    Accept: 'application/json',
   }
-  return {
-    ...base,
-    units: units.map((u) => ({
+  async function get<T>(path: string, preview = false, optional = false) {
+    try {
+      return await $fetch<T>(path, {
+        baseURL: config.apiBase,
+        headers:
+          preview && options.preview
+            ? { ...headers, 'X-Preview-Token': options.preview.token }
+            : headers,
+        timeout: 10000,
+        retry: 0,
+        redirect: 'error',
+      })
+    } catch (err) {
+      const status = (err as { statusCode?: number }).statusCode
+      if (optional && status === 404) return null
+      throw createError({
+        statusCode: status === 403 || status === 401 || status === 404 ? status : 502,
+      })
+    }
+  }
+  try {
+    const identity = (await get<{ data: Identity }>('/public/site', true, !options.preview))?.data
+    if (options.preview && !identity?.preview) throw createError({ statusCode: 401 })
+    const site: PublishedSite = { ...base, units: [] }
+    if (identity) {
+      site.name = identity.brand.name || name
+      site.brand = identity.brand
+      site.legal = identity.legal
+      site.logo = identity.media[identity.brand.logo || '']
+      site.template = villaTemplates.includes(identity.template) ? identity.template : template
+      site.seo = identity.seo
+      if (options.home) {
+        const page = (await get<{ data: HomePage }>('/public/site/pages', true))!.data
+        const fallback = (key: 'id' | 'en') => page.seo_title[key] || identity.seo.title[key]
+        site.seo = {
+          title: { id: fallback('id'), en: fallback('en') },
+          description: {
+            id: page.seo_description.id || identity.seo.description.id,
+            en: page.seo_description.en || identity.seo.description.en,
+          },
+        }
+        site.home = {
+          sections: page.sections,
+          media: page.media,
+          contact: identity.contact,
+          unit_order: identity.unit_order,
+          properties: page.properties.map((p) => ({
+            ...p,
+            address: [p.address.street, p.address.city, p.address.province, p.address.postal_code]
+              .filter(Boolean)
+              .join(', '),
+            checkIn: p.check_in_time,
+            checkOut: p.check_out_time,
+            coordinates: p.coordinates ?? undefined,
+          })),
+        }
+        site.location = page.properties[0]?.address.city || location
+      }
+    }
+    const units: PublicUnit[] = []
+    if (options.slug) {
+      const result = await get<{ data: PublicUnit }>(
+        '/public/units/' + encodeURIComponent(options.slug),
+        false,
+        !identity,
+      )
+      if (result) units.push(result.data)
+    }
+    if (!options.slug || !units.length) {
+      for (let page = 1; ; page++) {
+        const result = await get<{ data: PublicUnit[]; meta: { last_page: number } }>(
+          '/public/units?page=' + page + '&per_page=100',
+        )
+        units.push(...result!.data)
+        if (page >= result!.meta.last_page) break
+      }
+    }
+    site.units = units.map((u) => ({
       id: u.id,
       slug: u.slug,
       name: u.name,
@@ -116,6 +214,59 @@ export async function websiteData(event: H3Event): Promise<PublishedSite> {
       price: u.base_price,
       minNights: u.min_nights ?? 1,
       image: photo,
-    })),
+      photos: u.photos,
+      propertyId: u.property_id ?? undefined,
+    }))
+    if (options.property) {
+      if (!site.home || site.home.properties.length < 2) throw createError({ statusCode: 404 })
+      const match = site.home.properties.find((p) => p.slug === options.property)
+      if (!match) throw createError({ statusCode: 404 })
+      const property = (await get<{ data: HomePage['properties'][number] }>(
+        '/public/properties/' + encodeURIComponent(match.slug!),
+      ))!.data
+      if (property.id !== match.id) throw createError({ statusCode: 404 })
+      site.propertySlug = property.slug
+      site.location = property.address.city || match.address || location
+      site.seo = {
+        title: { id: property.name + ' | ' + site.name, en: property.name + ' | ' + site.name },
+        description: property.about,
+      }
+      site.units = site.units.filter((u) => u.propertyId === match.id)
+      site.home.properties = [
+        { ...match, about: property.about, directions: property.directions, rules: property.rules },
+      ]
+      const photos = site.units.flatMap((u) => u.photos || [])
+      photos.forEach((photo, i) => {
+        site.home!.media['property' + i] = photo
+      })
+      site.home.sections = site.home.sections.filter(
+        (s) =>
+          !('property' in s.content && s.content.property && s.content.property !== match.id) &&
+          !['text', 'gallery'].includes(s.type),
+      )
+      for (const row of site.home.sections) {
+        if (row.type === 'hero') {
+          row.content.title = { id: property.name, en: property.name }
+          row.content.subtitle = property.about
+          if (photos.length) row.content.photo = 'property0'
+        }
+      }
+      if (photos.length > 1)
+        site.home.sections.push({
+          id: 'gallery',
+          visible: true,
+          type: 'gallery',
+          content: {
+            heading: { id: 'Galeri', en: 'Gallery' },
+            layout: 'carousel',
+            photos: photos.map((_, i) => 'property' + i),
+          },
+        })
+    }
+    return site
+  } catch (error) {
+    if (!options.preview && (error as { statusCode?: number }).statusCode === 403)
+      return { ...base, closed: true, units: [] }
+    throw error
   }
 }

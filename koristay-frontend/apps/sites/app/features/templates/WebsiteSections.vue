@@ -26,7 +26,15 @@ function images(ids: string[]): WebsitePhoto[] {
 }
 </script>
 <template>
-  <div class="villa-home" :class="site.template">
+  <div
+    class="villa-home"
+    :style="
+      site.brand?.color
+        ? { '--ink': site.brand.color, '--accent': site.brand.color, '--label': 'white' }
+        : undefined
+    "
+    :class="site.template"
+  >
     <p v-if="site.demo" class="demo">
       {{
         en
@@ -37,12 +45,25 @@ function images(ids: string[]): WebsitePhoto[] {
     <div class="page">
       <header :class="{ overlay: rows[0]?.section.type === 'hero' }">
         <a class="brand" :href="en ? '/en' : '/'"
-          ><img src="/mark.svg" alt="" width="29" height="32" />{{ site.name }}</a
+          ><SectionImage
+            v-if="site.logo"
+            :photo="site.logo"
+            :en="en"
+            sizes="40px"
+            style="width: 40px; height: 40px; object-fit: contain; filter: none"
+          /><img v-else src="/mark.svg" alt="" width="29" height="32" />{{ site.name }}</a
         >
         <a v-if="bookingStatusPath" class="lookup" :href="bookingStatusPath">{{
           en ? 'Check booking' : 'Cek booking'
         }}</a>
-        <a class="lang" :href="en ? '/' : '/en'" :hreflang="en ? 'id' : 'en'">{{ en ? 'ID' : 'EN' }}</a>
+        <a
+          class="lang"
+          :href="
+            site.propertySlug ? (en ? '' : '/en') + '/properti/' + site.propertySlug : en ? '/' : '/en'
+          "
+          :hreflang="en ? 'id' : 'en'"
+          >{{ en ? 'ID' : 'EN' }}</a
+        >
       </header>
       <h1 v-if="!hero" class="fallback">{{ site.name }}</h1>
       <section
@@ -172,7 +193,11 @@ function images(ids: string[]): WebsitePhoto[] {
           </template>
           <template v-else-if="section.type === 'location' || section.type === 'rules'">
             <article v-for="property in properties" :key="property.id">
-              <h3 v-if="properties.length > 1">{{ property.name }}</h3>
+              <h3 v-if="home.properties.length > 1">
+                <a v-if="property.slug" :href="(en ? '/en' : '') + '/properti/' + property.slug"
+                  >{{ property.name }} <ArrowUpRight :size="16" /></a
+                ><template v-else>{{ property.name }}</template>
+              </h3>
               <template v-if="section.type === 'location'">
                 <p>{{ property.address }}</p>
                 <p v-if="property.directions.id" :lang="language(property.directions, en)">
@@ -204,7 +229,7 @@ function images(ids: string[]): WebsitePhoto[] {
         {{ en ? 'No matching stays.' : 'Belum ada unit yang sesuai.' }}
       </p>
     </div>
-    <footer>{{ site.name }} · {{ site.location }}</footer>
+    <footer>{{ site.legal?.entity || site.name }} · {{ site.legal?.address || site.location }}</footer>
   </div>
 </template>
 <style scoped src="./sections.css"></style>

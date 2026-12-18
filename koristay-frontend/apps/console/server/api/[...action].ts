@@ -23,6 +23,7 @@ const readRoutes = [
   'admin/activity-logs',
 ]
 const writeRoutes = [
+  'erp/website/preview',
   'erp/bookings',
   'erp/availability-blocks',
   'erp/bank-accounts',
