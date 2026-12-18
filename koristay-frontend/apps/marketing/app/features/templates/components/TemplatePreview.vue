@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import '../../../../../../layers/shared/villa-themes.css'
 import { demoUnits } from '../../../../../../layers/shared/demoUnits'
-import { demoProfiles, type VillaTemplate } from '../../../../../../layers/shared/templates'
+import {
+  villaLayouts,
+  demoProfiles,
+  type VillaTemplate,
+} from '../../../../../../layers/shared/templates'
 const {
   theme,
   en = false,
@@ -14,7 +19,7 @@ const currency = new Intl.NumberFormat('id-ID', {
 const profile = computed(() => demoProfiles[theme])
 </script>
 <template>
-  <div class="stage" :class="theme">
+  <div class="stage" :class="theme" :data-villa-layout="villaLayouts[theme]">
     <div v-for="device in ['desktop', 'phone']" :key="device" :class="device">
       <div class="chrome"><i /><i /><i /></div>
       <div
@@ -55,7 +60,10 @@ const profile = computed(() => demoProfiles[theme])
         </div>
         <div class="units">{{ en ? 'Places to stay' : 'Pilihan menginap' }}</div>
         <div class="rooms">
-          <div v-for="[slug, name, english, guests, price, image] in demoUnits[theme]" :key="slug">
+          <div
+            v-for="[slug, name, english, guests, price, image] in demoUnits[profile.inventory]"
+            :key="slug"
+          >
             <img :src="'/images/' + image + '-sm.webp'" width="820" height="640" loading="lazy" alt="" />
             <div>
               <strong>{{ en ? english : name }}</strong>

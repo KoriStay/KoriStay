@@ -359,3 +359,42 @@ test('navigation cancels a quick action while the reservations module loads', as
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Reservasi')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
+
+test('guest phone and reservation summary occupy separate rows', async ({ page }) => {
+  const guest = {
+    name: 'Dina',
+    email: 'dina@example.org',
+    phone: '081234567890',
+    bookings: 1,
+    stays: 0,
+    last_check_in: '2026-12-19',
+  }
+  await page.route(host + '/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/me') return route.fulfill({ json: profile })
+    if (path === '/api/erp/workspace')
+      return route.fulfill({ json: { data: { permissions: ['bookings.view'] } } })
+    const data =
+      path === '/api/erp/guests' ? [guest, { ...guest, email: 'other@example.org', phone: null }] : []
+    return route.fulfill({ json: { data, meta: { total: data.length, last_page: 1 } } })
+  })
+  await page.goto(host)
+  await page.getByRole('button', { name: 'Tamu', exact: true }).click()
+  const cards = page.locator('.cards article')
+  await expect(cards).toHaveCount(2)
+  const phone = cards.first().getByText(guest.phone)
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 850 })
+    await expect.poll(async () => (await phone.boundingBox())!.width).toBeGreaterThan(160)
+    const box = (await phone.boundingBox())!
+    expect(box.height).toBeLessThanOrEqual(24)
+    for (const card of await cards.all()) {
+      const summary = (await card.locator('dl').boundingBox())!
+      expect(summary.width).toBeGreaterThanOrEqual(box.width - 1)
+      expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    }
+    expect((await cards.first().locator('dl').boundingBox())!.y).toBeGreaterThanOrEqual(
+      box.y + box.height,
+    )
+  }
+})

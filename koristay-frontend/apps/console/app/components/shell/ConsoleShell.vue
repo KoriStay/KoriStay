@@ -51,6 +51,7 @@ const icons: Record<string, typeof House> = {
   'staff/invitations': Mail,
   roles: ShieldCheck,
   'activity-logs': History,
+  website: Globe,
   settings: Settings,
   tenants: Building2,
 }
@@ -64,7 +65,7 @@ const groups = computed(() => [
   {
     label: 'Pengelolaan',
     items: props.choices.filter((i) =>
-      ['staff', 'staff/invitations', 'roles', 'activity-logs', 'settings'].includes(i.key),
+      ['website', 'staff', 'staff/invitations', 'roles', 'activity-logs', 'settings'].includes(i.key),
     ),
   },
 ])

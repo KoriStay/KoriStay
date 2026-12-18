@@ -1,0 +1,287 @@
+.editor {
+  container: editor / inline-size;
+  overflow-wrap: anywhere;
+}
+.actions,
+.tabs,
+.tabs button,
+.heading,
+.locale,
+.visibility,
+.status,
+.foot,
+.feedback,
+nav button {
+  display: flex;
+  align-items: center;
+  gap: var(--ks-space);
+}
+.actions,
+.foot,
+.visibility {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.status,
+.visibility,
+.hint,
+.foot,
+.panel :deep(small) {
+  font-size: 13px;
+  color: var(--sub);
+}
+.status {
+  margin-right: 6px;
+}
+.feedback {
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--accent);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.error {
+  background: var(--ui-bg);
+  color: var(--ui-error);
+}
+.tabs {
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+  overflow: auto;
+}
+.tabs button {
+  border-bottom: 2px solid transparent;
+  color: var(--sub);
+  font-weight: 500;
+  padding: 12px 2px;
+  white-space: nowrap;
+}
+.tabs button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.layout {
+  display: grid;
+  grid-template-columns: clamp(226px, 26%, 300px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--ks-radius);
+  min-width: 0;
+}
+nav {
+  padding: 12px;
+}
+nav p {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--sub);
+  letter-spacing: 0.09em;
+  margin: 18px 12px 8px;
+}
+nav button {
+  padding: 11px 12px;
+  width: 100%;
+  font-size: 13px;
+  border-radius: 10px;
+  text-align: left;
+}
+nav button[aria-pressed='true'],
+nav button:hover {
+  color: var(--accent);
+  background: var(--soft);
+}
+nav button[aria-pressed='true'] {
+  font-weight: 600;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--sub);
+  min-width: 19px;
+}
+.theme {
+  gap: 12px;
+  padding: 6px 6px 14px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.theme img {
+  width: 34%;
+  max-width: 92px;
+  aspect-ratio: 1.55;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.theme span {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--sub);
+}
+.theme strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 15px;
+  text-transform: capitalize;
+}
+.panel {
+  padding: clamp(18px, 3cqw, 38px);
+}
+.heading,
+.visibility,
+.foot {
+  justify-content: space-between;
+}
+.heading {
+  margin-bottom: 18px;
+}
+h2 {
+  font-size: clamp(18px, 2cqw, 24px);
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.locale {
+  border-radius: 28px;
+  background: var(--soft);
+  padding: 3px;
+  gap: 0;
+}
+.locale button {
+  font-size: 12px;
+  padding: 7px 13px;
+  font-weight: 500;
+  border-radius: 22px;
+}
+.locale button[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+}
+.visibility,
+.hint {
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.visibility span {
+  flex: 1 1 190px;
+}
+.foot {
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 24px;
+}
+.panel :deep(label) {
+  font-size: 13px;
+  font-weight: 500;
+  display: block;
+  margin-bottom: 6px;
+}
+.panel :deep(:is(input, textarea, select):not([type='checkbox'])) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--ui-bg);
+  padding: 11px 13px;
+  border: 1px solid var(--ks-line);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  font-weight: 400;
+}
+.panel :deep(input[type='color']:not([type='checkbox'])) {
+  padding: 3px;
+  width: 50px;
+  height: 46px;
+  flex: none;
+}
+.panel :deep(:is(input, textarea, select):focus) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.panel :deep(.fields > div:has(> [role='alert']) > :is(input, textarea, select)) {
+  border-color: var(--ui-error);
+}
+.panel :deep(fieldset) {
+  min-width: 0;
+}
+.panel :deep(:disabled) {
+  cursor: default;
+}
+@container editor (max-width:740px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    gap: 4px;
+    scrollbar-width: thin;
+    padding: 7px;
+  }
+  nav p,
+  .theme,
+  nav .num {
+    display: none;
+  }
+  nav button {
+    white-space: nowrap;
+    width: auto;
+    flex: none;
+    padding: 10px;
+  }
+  .tabs {
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+  .tabs button {
+    font-size: 13px;
+  }
+  .tabs svg {
+    display: none;
+  }
+}
+@container editor (max-width:420px) {
+  .tabs {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding: 10px 0;
+  }
+}
+
+.actions :deep(button.save) {
+  background: white;
+  color: var(--accent);
+}
+@container editor (max-width:600px) {
+  .actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .actions :deep(button) {
+    flex: 1 0 auto;
+  }
+  .status {
+    width: auto;
+    margin-right: auto;
+  }
+  .panel :deep(:is(input, textarea, select):not([type='checkbox'])) {
+    font-size: 16px;
+  }
+}

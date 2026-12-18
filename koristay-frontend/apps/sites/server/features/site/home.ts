@@ -1,3 +1,4 @@
+import { centeredTemplates } from '../../../../../layers/shared/templates'
 import { defaultContent, defaultHome } from '../../../../../layers/shared/website/registry'
 import type { PublishedSite } from '../../../shared/types/site'
 import type { WebsiteHome, WebsitePhoto } from '../../../shared/types/website'
@@ -31,7 +32,7 @@ export function homeContent(site: PublishedSite): WebsiteHome {
         en: 'Choose your villa and book directly with our team.',
       }
       section.content.photo = site.photo
-      section.content.alignment = site.template === 'pesisir' ? 'center' : 'left'
+      section.content.alignment = centeredTemplates.has(site.template) ? 'center' : 'left'
       section.content.button_label = { id: 'Pilihan villa', en: 'Our stays' }
     }
   }

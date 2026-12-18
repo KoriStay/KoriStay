@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import '../../../../../../layers/shared/villa-themes.css'
+import { villaLayouts } from '../../../../../../layers/shared/templates'
 import { MapPin, ArrowLeft, ArrowDown } from '@lucide/vue'
 import WebsiteSections from '../../templates/WebsiteSections.vue'
 import { usePublishedSite } from '../composables/usePublishedSite'
@@ -30,7 +32,7 @@ const { form, pending, message, receipt, quote, book, availability, availability
 </script>
 
 <template>
-  <main :class="site.template">
+  <main :class="site.template" :data-villa-layout="villaLayouts[site.template]">
     <WebsiteSections
       v-if="site.home && !unit && !site.closed"
       :site="site"

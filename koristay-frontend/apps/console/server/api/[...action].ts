@@ -2,6 +2,9 @@ import { z } from 'zod'
 
 const readRoutes = [
   'auth/me',
+  'erp/website',
+  'erp/website/versions',
+  'erp/media',
   'erp/permissions',
   'erp/staff/invitations',
   'erp/workspace',
@@ -70,7 +73,15 @@ export default defineEventHandler(async (event) => {
   const unitRate = /^erp\/unit-rates\/[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(route)
   const unitPrice =
     method === 'GET' ? /^erp\/units\/[1-9]\d*\/(quote|prices)$/.exec(route)?.[1] : undefined
+  const upload = route === 'erp/media' && method === 'POST'
+  const websiteWrite =
+    (route === 'erp/website/draft' && (method === 'PATCH' || method === 'DELETE')) ||
+    (method === 'POST' &&
+      (route === 'erp/website/publish' ||
+        /^erp\/website\/versions\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/restore$/i.test(route)))
   const allowed =
+    upload ||
+    websiteWrite ||
     unitPrice ||
     (unitRates && (method === 'GET' || (unitWrites && method === 'POST'))) ||
     (unitWrites && unitRate && (method === 'PATCH' || method === 'DELETE')) ||
@@ -102,7 +113,9 @@ export default defineEventHandler(async (event) => {
   if (
     write &&
     (getHeader(event, 'origin') !== config.consoleOrigin ||
-      !getHeader(event, 'content-type')?.startsWith('application/json'))
+      !getHeader(event, 'content-type')?.startsWith(
+        upload ? 'multipart/form-data;' : 'application/json',
+      ))
   ) {
     throw createError({ statusCode: 403 })
   }
@@ -241,22 +254,53 @@ export default defineEventHandler(async (event) => {
     })
     return sendStream(event, response.body)
   }
+  let form: FormData | undefined
+  if (upload) {
+    const length = Number(getHeader(event, 'content-length'))
+    const limit = 10 * 1024 * 1024
+    if (!Number.isSafeInteger(length) || length < 1 || length > limit + 16384)
+      throw createError({ statusCode: 413 })
+    const parts = await readMultipartFormData(event)
+    const file = parts?.find((part) => part.name === 'file' && part.filename)
+    if (
+      !file ||
+      !file.type ||
+      !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
+      file.data.length > limit
+    )
+      throw createError({ statusCode: 422 })
+    form = new FormData()
+    form.set('file', new Blob([new Uint8Array(file.data)], { type: file.type }), file.filename)
+    for (const key of ['alt_id', 'alt_en']) {
+      const alt = parts?.find((part) => part.name === key)?.data.toString()
+      if (alt) form.set(key, alt)
+    }
+  }
   const result = await $fetch<Record<string, unknown>>('/' + route, {
     baseURL: config.apiBase,
     method,
     headers,
-    body: write && !removeStaff ? await readBody(event) : undefined,
-    query: write || route === 'erp/dashboard' || route === 'erp/settings' ? undefined : query,
+    body: form ?? (write && !removeStaff ? await readBody(event) : undefined),
+    query:
+      write || route === 'erp/website' || route === 'erp/dashboard' || route === 'erp/settings'
+        ? undefined
+        : query,
     retry: 0,
-    timeout: 10000,
+    timeout: upload ? 60000 : 10000,
     redirect: 'error',
   }).catch(async (err) => {
-    const statusCode = [401, 402, 403, 404, 409, 422, 429].includes(err.statusCode)
+    const statusCode = [401, 402, 403, 404, 409, 413, 422, 429].includes(err.statusCode)
       ? err.statusCode
       : 502
     if ((statusCode === 401 || route === 'auth/logout') && id && session) {
       await dropSession(id)
       deleteCookie(event, key, { path: '/', secure })
+    }
+    if (websiteWrite && statusCode === 422) {
+      const errors = z
+        .record(z.string().regex(/^(content|revision)(\.[a-z_0-9]+)*$/), z.array(z.string()))
+        .safeParse(err.data?.errors)
+      if (errors.success) throw createError({ statusCode, data: { errors: errors.data } })
     }
     if (route === 'erp/settings' && statusCode === 422) {
       const field = z.array(z.string()).optional()

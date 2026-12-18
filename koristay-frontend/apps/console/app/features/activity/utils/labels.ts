@@ -1,4 +1,8 @@
 const eventLabels: Record<string, string> = {
+  'website.template_changed': 'Template website diganti',
+  'website.published': 'Website diterbitkan',
+  'website.draft_discarded': 'Draf website dibuang',
+  'website.version_restored': 'Versi website disalin ke draf',
   'staff.removed': 'Staf dikeluarkan dari workspace',
   'booking.updated': 'Reservasi diperbarui',
   'payment.recorded': 'Pembayaran dicatat',

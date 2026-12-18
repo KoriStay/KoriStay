@@ -49,8 +49,8 @@ defineExpose({ refresh, loading })
           ><small>{{ row.email }}</small>
         </div>
       </header>
-      <p v-if="row.phone" class="text-sm">{{ row.phone }}</p>
-      <dl class="grid grid-cols-2 gap-3 text-sm">
+      <p v-if="row.phone" class="col-span-full text-sm">{{ row.phone }}</p>
+      <dl class="col-span-full grid grid-cols-2 gap-3 text-sm">
         <div>
           <dt>Total reservasi</dt>
           <dd>{{ row.bookings }}</dd>
