@@ -116,17 +116,15 @@ final class WebsiteContent
         if (! in_array($template, $this->contract['templates'], true)) {
             $this->error('content.template', 'Choose one of: '.implode(', ', $this->contract['templates']).'.');
         }
-        // Theme settings arrive with the theme editor in phase 3B.
-        if (($input['theme'] ?? null) !== null) {
-            $this->error('content.theme', 'Themes are not available yet.');
-        }
+        $theme = $this->object('content.theme', $this->contract['theme'], $input['theme'] ?? null);
 
         $content = ['schema_version' => $this->contract['schema_version'], 'template' => $template];
         foreach (self::GROUPS as $group) {
             $content[$group] = $this->object("content.{$group}", $this->contract['groups'][$group], $input[$group] ?? null);
         }
         $content += [
-            'theme' => null,
+            // A theme that only follows the template is stored as null, like websites from before themes.
+            'theme' => array_unique(array_values($theme)) === ['template'] ? null : $theme,
             'properties' => $this->propertyTexts($input['properties'] ?? null),
             'unit_order' => $this->unitOrder($input['unit_order'] ?? null),
             'pages' => $this->pages($input['pages'] ?? null),

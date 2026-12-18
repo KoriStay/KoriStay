@@ -55,6 +55,12 @@
       "rules": {"type": "localized_paragraphs", "max": 1000, "required": false, "default": {"id": null, "en": null}}
     }
   },
+  "theme": {
+    "heading_font": {"type": "select", "options": ["template", "sans", "serif"], "default": "template"},
+    "heading_weight": {"type": "select", "options": ["template", "regular", "bold"], "default": "template"},
+    "corners": {"type": "select", "options": ["template", "square", "soft", "round"], "default": "template"},
+    "photo_shape": {"type": "select", "options": ["template", "plain", "arch"], "default": "template"}
+  },
   "page": {
     "reserved_slugs": ["en", "id", "api", "unit", "units", "properti", "property", "cek-booking", "syarat", "privasi", "preview", "_nuxt", "sitemap.xml", "robots.txt"],
     "fields": {
