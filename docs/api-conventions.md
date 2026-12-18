@@ -752,6 +752,30 @@ Semua endpoint selain daftar versi mengembalikan bentuk yang sama dengan status 
 
 Log mencatat `website.published`, `website.draft_discarded` dan `website.version_restored` dengan nomor versi, serta `website.template_changed` dengan template lama dan baru. Simpanan draf biasa tidak dicatat.
 
+### Host situs villa
+
+Setiap workspace punya subdomain sendiri, misalnya `rumahsawah.koristay.com`. Domain platform diatur `SITES_DOMAIN` di Laravel, misalnya `localhost` di pengembangan. Subdomain berisi 3 sampai 63 huruf kecil atau angka. Workspace baru mendapat slug tanpa tanda hubung, diberi angka bila sudah dipakai, termasuk oleh workspace yang diarsipkan, atau bila namanya dicadangkan (`www`, `app`, `api`, `admin`, `preview`, `demo`, `mail`, `status`, `blog`, `help`). Hanya super admin yang dapat menggantinya.
+
+Server situs bertanya ke Laravel sebelum tahu workspace-nya.
+
+| Method | Path | Isi |
+|---|---|---|
+| GET | `/public/sites/resolve?host=rumahsawah.koristay.com` | Tanpa login dan tanpa `X-Tenant` |
+
+```json
+{
+  "data": {
+    "tenant": "rumah-sawah",
+    "primary_host": "rumahsawah.koristay.com"
+  }
+}
+```
+
+- `tenant` adalah slug untuk `X-Tenant` pada request publik berikutnya. Bila host request berbeda dari `primary_host`, server situs mengalihkan dengan `301` ke path yang sama di `primary_host`. Sampai domain sendiri tersedia, host utama selalu subdomain.
+- Huruf besar, port dan titik di akhir host diabaikan. Host lain, subdomain bertingkat, dan workspace yang belum aktif, ditangguhkan atau diarsipkan menjawab `404` "This site does not exist." tanpa workspace cadangan. Tanpa `host` atau lebih dari 255 karakter `422`. Server situs boleh menyimpan jawaban paling lama 60 detik per host.
+- `X-Tenant` hanya menerima slug. Domain tidak lagi diterima di header itu.
+- `GET /erp/website` mengirim `primary_host` supaya console dapat menautkan situs tayang.
+
 ### Website untuk tamu dan pratinjau
 
 Server situs villa membaca website per halaman. Semua endpoint publik tanpa login, wajib `X-Tenant`, dan menjawab `403` seperti endpoint publik lain bila paket workspace sudah berakhir.
@@ -824,6 +848,7 @@ Gunakan Bearer token super admin aktif dengan email terverifikasi. Backend menga
 | `GET /{tenant}` | Profil, owner dan undangan owner yang masih terbuka. |
 | `PATCH /{tenant}` | Ubah nama, slug atau profil tanpa mengubah status dan owner. |
 | `PUT /{tenant}/plan` | Tetapkan [paket tenant](#paket-tenant). |
+| `PUT /{tenant}/website/subdomain` | Ganti `subdomain` situs villa. Format salah, nama cadangan atau subdomain yang sudah dipakai `422`. Alamat lama langsung berhenti dan tidak dialihkan. Tercatat sebagai `tenant.subdomain_changed`. |
 | `DELETE /{tenant}` | Arsipkan tenant dan cabut semua undangan terbuka. |
 | `POST /{tenant}/restore` | Pulihkan tenant tanpa menghidupkan kembali undangan. |
 | `POST /{tenant}/suspend` | Tangguhkan tenant aktif. |
@@ -843,7 +868,7 @@ Contoh body minimal untuk membuat tenant
 }
 ```
 
-Profil opsional mencakup `email`, `phone`, `country_code`, `currency_code`, `timezone` dan `locale`. Respons `201` berisi `data.id`, status `pending_activation` dan `data.owner_invitation.id`. Token hanya dikirim lewat email. Tenant aktif setelah owner menerima undangan melalui `POST /api/auth/invitations/accept`. Jika status atau owner berubah sebelum permintaan diproses, muat ulang detail tenant setelah respons `409`.
+Profil opsional mencakup `email`, `phone`, `country_code`, `currency_code`, `timezone` dan `locale`. Respons `201` berisi `data.id`, `data.subdomain`, status `pending_activation` dan `data.owner_invitation.id`. Token hanya dikirim lewat email. Tenant aktif setelah owner menerima undangan melalui `POST /api/auth/invitations/accept`. Jika status atau owner berubah sebelum permintaan diproses, muat ulang detail tenant setelah respons `409`.
 
 ## Paket tenant
 

@@ -30,13 +30,8 @@ class ResolveTenant
                 abort(403, 'Your account is not active.');
             }
             if ($request->is('api/erp/*', 'api/public/*') && ($identifier = $request->header('X-Tenant')) !== null) {
-                $tenant = Tenant::where('status', TenantStatus::Active)
-                    ->where(function ($query) use ($identifier, $request) {
-                        $query->where('slug', $identifier);
-                        if ($request->is('api/public/*')) {
-                            $query->orWhere('custom_domain', $identifier);
-                        }
-                    })->first();
+                // The villa website finds the slug for its host through public/sites/resolve.
+                $tenant = Tenant::where('status', TenantStatus::Active)->where('slug', $identifier)->first();
                 if (! $tenant) {
                     abort(403, 'Your organization is not active or unavailable.');
                 }

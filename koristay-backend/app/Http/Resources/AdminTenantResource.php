@@ -25,6 +25,7 @@ class AdminTenantResource extends JsonResource
             'id' => $this->ulid,
             'name' => $this->name,
             'slug' => $this->slug,
+            'subdomain' => $this->subdomain,
             'status' => $this->status->value,
             'email' => $this->email,
             'phone' => $this->phone,

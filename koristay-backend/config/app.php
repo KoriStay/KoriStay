@@ -56,6 +56,9 @@ return [
 
     'frontend_url' => env('FRONTEND_URL'),
 
+    // Every villa website gets {subdomain}.{sites_domain}.
+    'sites_domain' => env('SITES_DOMAIN', 'koristay.com'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

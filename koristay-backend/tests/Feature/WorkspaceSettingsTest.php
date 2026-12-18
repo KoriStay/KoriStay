@@ -57,7 +57,7 @@ it('keeps the fields managed by the platform out of reach', function (array $inp
     'currency' => [['currency_code' => 'USD']],
     'time zone' => [['timezone' => 'Asia/Jayapura']],
     'status' => [['status' => 'suspended']],
-    'custom domain' => [['custom_domain' => 'villa.example']],
+    'subdomain' => [['subdomain' => 'villabaru']],
 ]);
 
 it('rejects an empty change and invalid values', function () {

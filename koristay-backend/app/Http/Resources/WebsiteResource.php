@@ -4,6 +4,8 @@ namespace App\Http\Resources;
 
 use App\Models\Media;
 use App\Models\Website;
+use App\Support\SiteHost;
+use App\Support\TenantContext;
 use App\Support\WebsiteContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,6 +37,8 @@ class WebsiteResource extends JsonResource
             'published' => $live ? new WebsiteVersionResource($live) : null,
             // Null until the first version is published.
             'unpublished_changes' => $live ? WebsiteContent::changes($this->draft, $live->content) : null,
+            // Where guests reach the website, without the scheme.
+            'primary_host' => SiteHost::primary(app(TenantContext::class)->get()),
             // Photos in the draft, so the editor can show them.
             'media' => MediaResource::collection($media),
         ];

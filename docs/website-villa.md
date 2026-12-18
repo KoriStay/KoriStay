@@ -19,7 +19,7 @@ Pemilik villa mengubah isi website dari console sambil melihat pratinjaunya, lal
 - Nitro memetakan host ke tenant lewat `NUXT_SITE_HOSTS`. Nama villa, lokasi, foto dan template juga diisi di sana, bukan di database.
 - `websiteData()` mengambil semua unit terbit untuk setiap halaman, termasuk halaman satu unit. Unit belum punya foto, jadi semua unit memakai foto profil situs.
 - Ada 15 template di [katalog](../koristay-frontend/README.md#galeri-template). Kategori hanya untuk navigasi. Draf dan versi menyimpan satu ID template dari `contracts/website/sections.json`. Nama di desain lama (Standar, Tropical Minimal, Wooden Sanctuary) dan di seeder tidak dipakai lagi.
-- `tenants.custom_domain` sudah dibaca `ResolveTenant` untuk route publik. `tenants.theme_config` dan `tenants.logo` tidak dibaca API.
+- `tenants.subdomain` dan `GET /api/public/sites/resolve` memetakan host ke workspace sejak 3C.1. `tenants.theme_config` dan `tenants.logo` tidak dibaca API.
 - Properti sudah menyimpan alamat, titik peta, jam check-in dan check-out, serta zona waktu.
 - Belum ada izin website, penyimpanan gambar, atau role Manajer bawaan.
 
@@ -317,14 +317,14 @@ Semua tabel memakai `tenant_id`, ULID untuk API, dan foreign key komposit sesuai
 
 | Tabel | Isi |
 |---|---|
-| `websites` | Satu per tenant: `draft` (jsonb), `draft_revision`, nomor versi yang terakhir disalin ke draf, siapa dan kapan draf terakhir diubah. Versi tayang adalah versi bernomor terbesar. Kolom subdomain unik ditambahkan di 3C |
+| `websites` | Satu per tenant: `draft` (jsonb), `draft_revision`, nomor versi yang terakhir disalin ke draf, siapa dan kapan draf terakhir diubah. Versi tayang adalah versi bernomor terbesar. Subdomain disimpan di `tenants.subdomain`, karena host harus dikenali sebelum website dibuat |
 | `website_versions` | Versi terbit yang tidak dapat diubah: nomor unik per website, `content` (jsonb), versi skema isi, penerbit, waktu terbit, asal versi bila disalin dari versi lama |
 | `website_media` | Foto yang dipakai draf atau setiap versi. Foto di sini tidak dapat dihapus, dan foto versi tayang menjadi publik |
 | `media` | Foto per tenant: properti opsional, status pemrosesan, jenis file, lebar, tinggi, lebar salinan WebP, ukuran salinan, publik atau privat, alt dua bahasa, pengunggah. Lokasi file diturunkan dari ULID |
 | `unit_photos` | Foto unit berurutan: unit, foto dan posisi |
 | `website_domains` | Domain sendiri (3C): host unik, host utama atau bukan, status `pending`, `dns_verified`, `ssl_pending`, `active`, `failing` atau `disabled`, alasan gagal, token verifikasi, waktu verifikasi dan pemeriksaan terakhir |
 
-`tenants.custom_domain` digantikan `website_domains` di 3C. `tenants.theme_config` dan `tenants.logo` dihapus setelah datanya pindah.
+`tenants.custom_domain` dihapus di 3C.1. Domain sendiri disimpan di `website_domains`. `tenants.theme_config` dan `tenants.logo` dihapus setelah datanya pindah.
 
 ## API console
 
@@ -356,9 +356,11 @@ Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, 
 | 3A.3 | API publik per halaman dan token pratinjau | Situs villa membaca dari Laravel, iframe pratinjau |
 | 3B.1 | Validasi susunan bagian dan batas paket | Seret dan urutkan bagian |
 | 3B.2 | Halaman tambahan dan tema | Editor halaman, tipografi dan gaya |
-| 3C | Subdomain, domain, DNS, HTTPS dan resolve host | Pengaturan domain dan status aktivasi |
+| 3C.1 | Subdomain dan resolve host | Nitro memakai resolve dan pengalihan 301 |
+| 3C.2 | Domain sendiri dan pemeriksaan DNS | Pengaturan domain dan petunjuk DNS |
+| 3C.3 | HTTPS, host utama, pemeriksaan harian dan daftar domain admin | Status aktivasi dan pilihan host utama |
 
-`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Backend 3A.3 menyediakan API publik per halaman dan token pratinjau. Gambar pemilih template berasal dari demo. Console membuka pratinjau draf di iframe aplikasi sites. Backend 3B.1 memeriksa penambahan, penghapusan dan urutan bagian menurut paket. Backend 3B.2 menerima halaman tambahan sesuai batas paket dan tema untuk Professional dan Business. Nitro menggunakan profil host sebelum terbit pertama dan versi Laravel setelahnya. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
+`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Backend 3A.3 menyediakan API publik per halaman dan token pratinjau. Gambar pemilih template berasal dari demo. Console membuka pratinjau draf di iframe aplikasi sites. Backend 3B.1 memeriksa penambahan, penghapusan dan urutan bagian menurut paket. Backend 3B.2 menerima halaman tambahan sesuai batas paket dan tema untuk Professional dan Business. Backend 3C.1 menyimpan subdomain per workspace dan menjawab resolve host. Domain sendiri (3C.2) dan HTTPS (3C.3) menyusul. Nitro menggunakan profil host sebelum terbit pertama dan versi Laravel setelahnya. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
 
 Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates` dengan gaya tambahan di `layers/shared/villa-themes.css` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
 
