@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "locales": ["id", "en"],
+  "templates": ["pesisir", "laras", "rimba"],
+  "default_template": "rimba",
+  "ids": {
+    "page": "^(?:home|p_[a-z0-9]{8})$",
+    "section": "^(?:[a-z]{2,20}|s_[a-z0-9]{8})$",
+    "item": "^i_[a-z0-9]{8}$"
+  },
+  "formats": {
+    "slug": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    "hex_color": "^#[0-9a-f]{6}$",
+    "phone": "^\\+[1-9][0-9]{7,14}$",
+    "email": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+    "instagram": "^[a-z0-9._]{1,30}$"
+  },
+  "limits": {
+    "sections_per_page": 20,
+    "unit_photos": 20
+  },
+  "plans": {
+    "starter": {"extra_pages": 0, "edit_sections": false, "theme": false},
+    "professional": {"extra_pages": 10, "edit_sections": true, "theme": true},
+    "business": {"extra_pages": 30, "edit_sections": true, "theme": true}
+  },
+  "groups": {
+    "brand": {
+      "name": {"type": "text", "max": 60, "required": true, "default": null},
+      "logo": {"type": "media", "required": false, "default": null},
+      "color": {"type": "text", "format": "hex_color", "max": 7, "contrast_with": "#ffffff", "min_contrast": 4.5, "required": false, "default": null}
+    },
+    "contact": {
+      "whatsapp": {"type": "text", "format": "phone", "max": 16, "required": false, "default": null},
+      "email": {"type": "text", "format": "email", "max": 120, "required": false, "default": null},
+      "instagram": {"type": "text", "format": "instagram", "max": 30, "required": false, "default": null}
+    },
+    "legal": {
+      "entity": {"type": "text", "max": 120, "required": false, "default": null},
+      "address": {"type": "text", "max": 300, "required": false, "default": null}
+    },
+    "seo": {
+      "title": {"type": "localized_text", "max": 60, "required": false, "default": {"id": null, "en": null}},
+      "description": {"type": "localized_text", "max": 160, "required": false, "default": {"id": null, "en": null}}
+    },
+    "property_texts": {
+      "about": {"type": "localized_paragraphs", "max": 1500, "required": false, "default": {"id": null, "en": null}},
+      "directions": {"type": "localized_paragraphs", "max": 600, "required": false, "default": {"id": null, "en": null}},
+      "rules": {"type": "localized_paragraphs", "max": 1000, "required": false, "default": {"id": null, "en": null}}
+    }
+  },
+  "page": {
+    "reserved_slugs": ["en", "id", "api", "unit", "units", "properti", "property", "cek-booking", "syarat", "privasi", "preview", "_nuxt", "sitemap.xml", "robots.txt"],
+    "fields": {
+      "slug": {"type": "text", "format": "slug", "max": 60, "required": true, "default": null},
+      "title": {"type": "localized_text", "max": 60, "required": true, "default": {"id": null, "en": null}},
+      "seo_title": {"type": "localized_text", "max": 60, "required": false, "default": {"id": null, "en": null}},
+      "seo_description": {"type": "localized_text", "max": 160, "required": false, "default": {"id": null, "en": null}}
+    }
+  },
+  "sections": {
+    "hero": {
+      "description": "Pembuka besar dengan foto dan tombol ke daftar unit.",
+      "max_per_page": 1,
+      "data": [],
+      "fields": {
+        "title": {"type": "localized_text", "max": 80, "required": true, "default": {"id": null, "en": null}},
+        "subtitle": {"type": "localized_text", "max": 160, "required": false, "default": {"id": null, "en": null}},
+        "photo": {"type": "media", "required": true, "default": null},
+        "alignment": {"type": "select", "options": ["left", "center"], "default": "center"},
+        "button_label": {"type": "localized_text", "max": 30, "required": true, "default": {"id": "Pesan sekarang", "en": "Book now"}}
+      }
+    },
+    "text": {
+      "description": "Judul, paragraf dan satu foto opsional.",
+      "max_per_page": null,
+      "data": [],
+      "fields": {
+        "heading": {"type": "localized_text", "max": 80, "required": false, "default": {"id": null, "en": null}},
+        "body": {"type": "localized_paragraphs", "max": 2000, "required": true, "default": {"id": null, "en": null}},
+        "photo": {"type": "media", "required": false, "default": null},
+        "photo_side": {"type": "select", "options": ["left", "right"], "default": "right"}
+      }
+    },
+    "units": {
+      "description": "Kartu unit terbit, urut menurut unit_order.",
+      "max_per_page": null,
+      "data": ["units", "unit_order"],
+      "fields": {
+        "heading": {"type": "localized_text", "max": 80, "required": false, "default": {"id": "Pilihan menginap", "en": "Places to stay"}},
+        "intro": {"type": "localized_text", "max": 200, "required": false, "default": {"id": null, "en": null}},
+        "property": {"type": "property_ref", "required": false, "default": null}
+      }
+    },
+    "gallery": {
+      "description": "Kumpulan foto website.",
+      "max_per_page": null,
+      "data": [],
+      "fields": {
+        "heading": {"type": "localized_text", "max": 80, "required": false, "default": {"id": "Galeri", "en": "Gallery"}},
+        "photos": {"type": "media_list", "min": 1, "max": 30, "default": []},
+        "layout": {"type": "select", "options": ["grid", "carousel"], "default": "grid"}
+      }
+    },
+    "amenities": {
+      "description": "Fasilitas dari unit terbit.",
+      "max_per_page": null,
+      "data": ["units"],
+      "fields": {
+        "heading": {"type": "localized_text", "max": 80, "required": false, "default": {"id": "Fasilitas", "en": "Amenities"}},
+        "intro": {"type": "localized_text", "max": 200, "required": false, "default": {"id": null, "en": null}},
+        "property": {"type": "property_ref", "required": false, "default": null}
+      }
+    },
+    "location": {
+      "description": "Alamat, peta dan petunjuk arah properti.",
+      "max_per_page": null,
+      "data": ["properties", "property_texts"],
+      "fields": {
+        "heading": {"type": "localized_text", "max": 80, "required": false, "default": {"id": "Lokasi", "en": "Location"}},
+        "property": {"type": "property_ref", "required": false, "default": null},
+        "show_map": {"type": "boolean", "default": true}
+      }
+    },
+    "rules": {
+      "description": "Jam check-in dan check-out serta aturan rumah properti.",
+      "max_per_page": null,
+      "data": ["properties", "property_texts"],
+      "fields": {
+        "heading": {"type": "localized_text", "max": 80, "required": false, "default": {"id": "Aturan menginap", "en": "House rules"}},
+        "property": {"type": "property_ref", "required": false, "default": null}
+      }
+    },
+    "contact": {
+      "description": "WhatsApp, email dan Instagram dari kontak website.",
+      "max_per_page": null,
+      "data": ["contact"],
+      "fields": {
+        "heading": {"type": "localized_text", "max": 80, "required": false, "default": {"id": "Hubungi kami", "en": "Contact us"}},
+        "intro": {"type": "localized_text", "max": 200, "required": false, "default": {"id": null, "en": null}}
+      }
+    },
+    "faq": {
+      "description": "Daftar pertanyaan dan jawaban.",
+      "max_per_page": null,
+      "data": [],
+      "fields": {
+        "heading": {"type": "localized_text", "max": 80, "required": false, "default": {"id": "Pertanyaan umum", "en": "Frequently asked questions"}},
+        "items": {
+          "type": "repeater",
+          "min": 1,
+          "max": 20,
+          "default": [],
+          "item": {
+            "question": {"type": "localized_text", "max": 150, "required": true, "default": {"id": null, "en": null}},
+            "answer": {"type": "localized_paragraphs", "max": 1000, "required": true, "default": {"id": null, "en": null}}
+          }
+        }
+      }
+    },
+    "cta": {
+      "description": "Ajakan memesan dengan tombol ke daftar unit.",
+      "max_per_page": null,
+      "data": [],
+      "fields": {
+        "heading": {"type": "localized_text", "max": 80, "required": true, "default": {"id": null, "en": null}},
+        "text": {"type": "localized_text", "max": 200, "required": false, "default": {"id": null, "en": null}},
+        "button_label": {"type": "localized_text", "max": 30, "required": true, "default": {"id": "Pesan sekarang", "en": "Book now"}},
+        "photo": {"type": "media", "required": false, "default": null}
+      }
+    }
+  },
+  "default_home": [
+    {"id": "hero", "type": "hero", "visible": true},
+    {"id": "about", "type": "text", "visible": false},
+    {"id": "units", "type": "units", "visible": true},
+    {"id": "gallery", "type": "gallery", "visible": false},
+    {"id": "amenities", "type": "amenities", "visible": true},
+    {"id": "location", "type": "location", "visible": true},
+    {"id": "rules", "type": "rules", "visible": true},
+    {"id": "faq", "type": "faq", "visible": false},
+    {"id": "contact", "type": "contact", "visible": true}
+  ]
+}

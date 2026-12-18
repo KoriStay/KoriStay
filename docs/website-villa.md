@@ -59,13 +59,13 @@ Disetujui pemilik pada 18 Desember 2026.
 
 ### Halaman dan bagian sejak 3A
 
-Isi memakai halaman dan bagian sejak 3A. Di 3A pemilik hanya mengisi bagian pada susunan bawaan template. 3B membuka kemampuan menambah, menghapus dan mengurutkan bagian, tanpa mengubah bentuk data, API, renderer atau versi lama.
+Isi memakai halaman dan bagian sejak 3A. Di 3A pemilik mengisi, menyembunyikan dan menampilkan bagian pada susunan bawaan. 3B membuka kemampuan menambah, menghapus dan mengurutkan bagian, tanpa mengubah bentuk data, API, renderer atau versi lama.
 
 ```json
 {
   "schema_version": 1,
   "template": "rimba",
-  "brand": {"name": "Villa Contoh", "logo": null, "color": "#237A3B"},
+  "brand": {"name": "Villa Contoh", "logo": null, "color": "#237a3b"},
   "theme": null,
   "contact": {"whatsapp": "+620000000000", "email": "halo@example.com", "instagram": "villacontoh"},
   "legal": {"entity": "PT Contoh Villa", "address": "..."},
@@ -84,50 +84,79 @@ Isi memakai halaman dan bagian sejak 3A. Di 3A pemilik hanya mengisi bagian pada
       "id": "home",
       "slug": "",
       "title": {"id": "Beranda", "en": "Home"},
-      "seo": null,
+      "seo_title": {"id": null, "en": null},
+      "seo_description": {"id": null, "en": null},
       "sections": [
         {
-          "id": "s_7f3k2m9q",
+          "id": "hero",
           "type": "hero",
+          "visible": true,
           "content": {
             "title": {"id": "Tiga unit di tepi sawah.", "en": null},
-            "photo": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC"
+            "subtitle": {"id": null, "en": null},
+            "photo": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+            "alignment": "center",
+            "button_label": {"id": "Pesan sekarang", "en": "Book now"}
           }
         },
-        {"id": "s_2p8x4n1c", "type": "units", "content": {}}
+        {
+          "id": "s_7f3k2m9q",
+          "type": "units",
+          "visible": true,
+          "content": {"heading": {"id": "Pilihan menginap", "en": "Places to stay"}, "intro": {"id": null, "en": null}, "property": null}
+        }
       ]
     }
   ]
 }
 ```
 
-- ID bagian tetap sama walau urutannya berubah. Console membuat ID itu, dan Laravel memeriksa bentuknya serta keunikannya di dalam halaman. ID dipakai untuk menyeret bagian, memilih bagian di pratinjau dan memperbarui komponen.
+- ID bagian tetap sama walau urutannya berubah, dan unik di seluruh website. Bagian dari susunan bawaan memakai ID bawaannya, misalnya `hero` dan `about`. Bagian yang ditambahkan kemudian memakai `s_` dan 8 huruf kecil atau angka, dibuat console dan diperiksa Laravel. ID dipakai untuk menyeret bagian, memilih bagian di pratinjau dan memperbarui komponen.
+- Setiap bagian punya `visible`. Bagian yang disembunyikan tetap tersimpan, tidak dirender, dan tidak diperiksa saat terbit. Semua paket boleh menyembunyikan dan menampilkan bagian.
+- Halaman tambahan memakai ID `p_` dan 8 huruf kecil atau angka. Beranda selalu ber-ID `home` dengan slug kosong.
 - Header dan footer bukan bagian. Isinya berasal dari `brand`, `contact`, navigasi halaman dan `legal`, dan tampilannya diatur template.
 - Halaman unit, halaman properti, Cek booking dan halaman hukum adalah halaman sistem. Halaman sistem tidak berisi bagian yang bisa diatur.
 - Teks yang dibaca tamu disimpan dalam dua bahasa. `en` boleh null. Isian English yang kosong menampilkan teks Indonesia dengan `lang="id"`, sesuai keputusan 3 Desember.
-- Warna utama berupa kode hex. Laravel menolak warna yang kontrasnya di bawah 4,5:1 terhadap teks putih.
+- Warna utama berupa kode hex huruf kecil. Laravel menolak warna yang kontrasnya di bawah 4,5:1 terhadap teks putih. `null` berarti warna bawaan template.
+- `theme` tetap `null` sampai 3B mendefinisikan isiannya.
+- `properties` memuat teks per properti, dikunci dengan ULID properti milik tenant. `unit_order` memuat ID unit milik tenant. Unit yang belum ada di daftar tampil setelahnya, dan ID properti atau unit yang sudah dihapus diabaikan saat dirender lalu dibuang pada simpanan berikutnya.
 - Teks panjang di 3A hanya teks biasa dengan pemisah paragraf. Tautan di dalam teks menunggu 3B.
 
 ### Definisi bagian
 
-Jenis bagian, isian, batas karakter dan pilihan ditulis sekali di `contracts/website/sections.json` di root repo. Laravel membangun aturan validasi dari file itu. Nuxt memakainya untuk tipe dan formulir editor. Komponen Vue setiap bagian tetap ditulis biasa, tidak dihasilkan dari JSON.
+Jenis bagian, isian, batas karakter, nilai bawaan dan susunan awal ditulis sekali di [`contracts/website/sections.json`](../contracts/website/sections.json). Laravel membangun aturan validasi dari file itu. Nuxt memakainya untuk tipe dan formulir editor. Komponen Vue setiap bagian tetap ditulis biasa, tidak dihasilkan dari JSON.
 
-```json
-{
-  "type": "hero",
-  "version": 1,
-  "fields": {
-    "title": {"type": "localized_text", "max": 80, "required": true},
-    "photo": {"type": "media"},
-    "alignment": {"type": "select", "options": ["left", "center"]}
-  }
-}
-```
+| Jenis isian | Nilai | Nilai kosong | `required` berarti |
+|---|---|---|---|
+| `text` | String satu baris, bisa dengan `format` | `null` | Tidak `null` |
+| `localized_text` | `{"id": string atau null, "en": string atau null}`, satu baris | `{"id": null, "en": null}` | `id` tidak `null` |
+| `localized_paragraphs` | Sama, paragraf dipisah baris kosong | `{"id": null, "en": null}` | `id` tidak `null` |
+| `select` | Salah satu `options` | Tidak ada, selalu berisi | Tidak dipakai |
+| `boolean` | `true` atau `false` | Tidak ada, selalu berisi | Tidak dipakai |
+| `media` | ULID foto | `null` | Tidak `null` |
+| `property_ref` | ULID properti. `null` berarti semua properti | `null` | Tidak `null` |
+| `media_list` | Daftar ULID foto, urutan dipertahankan | `[]` | Memakai `min` |
+| `repeater` | Daftar item `{"id": "i_...", "content": {...}}` | `[]` | Memakai `min` |
 
-- Jenis isian dibatasi pada daftar kecil, misalnya `localized_text`, `localized_paragraphs`, `media`, `media_list`, `select`, `boolean` dan `url`. Tidak memakai JSON Schema penuh, supaya Laravel tidak butuh paket tambahan.
-- Jenis bagian awal: `hero`, `text`, `units`, `gallery`, `amenities`, `location`, `rules`, `contact`, `faq` dan `cta`. Bagian ulasan menunggu modul ulasan.
-- Setiap template wajib dapat menampilkan semua jenis bagian, dan tes memeriksanya.
-- Folder `contracts/` harus ikut di deploy backend dan frontend. CI backend sekarang hanya berjalan untuk `koristay-backend/**`, jadi path itu ditambahkan.
+- Setiap isian punya `default`. Laravel mengisi kunci yang hilang dengan nilai bawaannya, dan menolak kunci yang tidak ada di kontrak.
+- Spasi di awal dan akhir teks dibuang, dan string kosong disimpan sebagai `null`. `en` hanya boleh terisi bila `id` terisi. Batas `max` dihitung dalam karakter, bukan byte.
+- `repeater` hanya satu tingkat. Isian di dalam item tidak boleh berupa `repeater` atau `media_list`. ID item memakai `i_` dan 8 huruf kecil atau angka, dan tetap sama walau urutannya berubah.
+- Draf boleh belum lengkap. Saat draf disimpan, Laravel memeriksa jenis nilai, `max`, `format`, pilihan, ID, kepemilikan foto dan properti, serta aturan paket. `required` dan `min` baru diperiksa saat terbit, hanya untuk halaman dan bagian yang tampil. Penolakan terbit menyebut halaman, bagian dan isian yang kurang.
+- Bagian yang mengambil data dari modul lain (`units`, `amenities`, `location`, `rules`, `contact`) tidak dirender bila datanya kosong.
+- `max_per_page` membatasi jumlah bagian sejenis di satu halaman. Saat ini hanya `hero`, satu per halaman.
+- Warna utama dibandingkan dengan teks putih (`contrast_with`) dan harus mencapai `min_contrast`.
+
+Jenis bagian awal: `hero`, `text`, `units`, `gallery`, `amenities`, `location`, `rules`, `contact`, `faq` dan `cta`. Bagian ulasan menunggu modul ulasan. Setiap template wajib dapat menampilkan semua jenis bagian dan semua pilihannya, dan tes memeriksanya. Template tidak boleh menambah isian sendiri.
+
+Versi isi berlaku untuk seluruh website lewat `schema_version`, bukan per jenis bagian. Kontrak yang mengubah bentuk isi menaikkan `schema_version` dan disertai migrasi isi untuk draf dan versi lama.
+
+Folder `contracts/` harus ikut di deploy backend dan frontend. CI backend sekarang hanya berjalan untuk `koristay-backend/**`, jadi path itu ditambahkan bersama kode Laravel yang membacanya.
+
+### Website baru dan ganti template
+
+- Saat website dibuat, Laravel menyusun beranda dari `default_home`: ID bawaan, nilai bawaan setiap isian, dan `visible` sesuai kontrak. `brand.name` dan judul `hero` diisi nama workspace, kontak diisi dari profil workspace bila ada.
+- Dengan susunan itu, terbit pertama hanya membutuhkan foto `hero`. Bagian Tentang, Galeri dan Tanya-jawab awalnya disembunyikan sampai diisi.
+- Mengganti template hanya mengubah `template`. Halaman, bagian, ID, `visible` dan isi tidak berubah, karena semua template menampilkan semua jenis bagian. `default_home` hanya dipakai saat website dibuat.
 
 ### Draf, terbit dan versi
 
@@ -140,9 +169,24 @@ Jenis bagian, isian, batas karakter dan pilihan ditulis sekali di `contracts/web
 
 ### Turun paket
 
-- Laravel hanya menolak tindakan yang membutuhkan paket lebih tinggi: menambah halaman di atas batas, menambah, menghapus atau mengurutkan bagian, dan mengubah tema. Penolakannya 402.
-- Mengubah isi, termasuk isi halaman dan bagian yang dibuat saat paket masih tinggi, selalu boleh. Menerbitkan juga selalu boleh.
-- Halaman dan bagian dari paket sebelumnya tidak dihapus. Console menandainya dan menawarkan untuk menghapusnya bila pemilik ingin menyesuaikan dengan paket sekarang.
+Laravel membandingkan susunan draf yang dikirim dengan susunan draf sebelumnya, lalu memeriksa setiap perubahan terhadap paket saat ini. Penolakannya 402.
+
+| Perubahan | Starter | Professional dan Business |
+|---|---|---|
+| Mengubah isi bagian, halaman dan grup | Boleh | Boleh |
+| Menyembunyikan atau menampilkan bagian | Boleh | Boleh |
+| Menghapus bagian ber-ID `s_` atau halaman tambahan | Boleh | Boleh |
+| Menghapus bagian bawaan seperti `hero` | Tidak, hanya disembunyikan | Boleh |
+| Menambah atau mengurutkan bagian | Tidak | Boleh |
+| Menambah halaman | Tidak | Sampai batas paket |
+| Mengubah tema atau slug halaman | Tidak | Boleh |
+| Menyalin versi lama ke draf | Boleh | Boleh |
+| Menerbitkan | Boleh | Boleh |
+
+- Halaman, bagian dan tema dari paket sebelumnya tidak pernah dihapus otomatis. Isinya tetap dapat diubah dan diterbitkan.
+- Pengecualian penghapusan di Starter ada supaya pemilik bisa menyesuaikan website dengan paketnya sendiri. Console menandai halaman dan bagian dari paket sebelumnya dan menyediakan tombol hapus untuk keduanya.
+- Bagian bawaan tidak bisa dihapus di Starter, karena Starter tidak dapat menambahkannya kembali.
+- Menyalin versi lama selalu boleh, walau versi itu memakai susunan dari paket yang lebih tinggi, karena isinya milik pemilik sendiri.
 
 ### Foto
 
@@ -151,6 +195,10 @@ Jenis bagian, isian, batas karakter dan pilihan ditulis sekali di `contracts/web
 - Foto baru bersifat privat. Pratinjau memakai alamat sementara bertanda tangan. Foto menjadi publik saat dipakai unit atau versi yang diterbitkan.
 - Foto unit berupa daftar berurutan, dan foto pertama menjadi sampul. Batas awal 20 foto per unit dan 30 foto di galeri website.
 - Foto yang masih dipakai draf, versi mana pun atau unit tidak dapat dihapus (409).
+- Foto punya `property_id` opsional. Foto yang diunggah untuk unit memakai properti unit itu. Foto yang diunggah dari editor website tidak terikat properti.
+- Staf dengan akses properti terbatas hanya melihat, mengunggah dan menghapus foto milik properti yang dipegangnya. Foto tanpa properti dan foto properti lain tidak terlihat olehnya.
+- Foto unit harus foto tanpa properti atau foto dari properti unit itu. Staf terbatas hanya bisa memasang foto yang terlihat olehnya. Pelanggaran ditolak dengan 422 tanpa menyebut apakah fotonya ada.
+- Draf website boleh memakai foto mana pun milik tenant, karena pengelola website memegang semua properti.
 - Produksi memakai penyimpanan yang kompatibel dengan S3. Pengembangan memakai disk lokal.
 
 ### Hak akses
@@ -182,7 +230,7 @@ Log aktivitas mencatat penerbitan, pembuangan draf, penyalinan versi lama, pengg
 └─────────────────┴────────────────────────────────────────────┘
 ```
 
-- Ketiga paket memakai editor yang sama. Starter melihat daftar bagian tanpa pegangan seret dan tanpa "Tambah bagian". Professional dan Business juga melihat Halaman dan Tema.
+- Ketiga paket memakai editor yang sama. Starter melihat daftar bagian dengan tombol tampil dan sembunyi, tanpa pegangan seret dan tanpa "Tambah bagian". Professional dan Business juga melihat Halaman dan Tema.
 - Pengurutan bagian hanya vertikal. Tidak ada pengaturan posisi bebas per piksel.
 - Di HP, editor berganti antara mode Edit dan Pratinjau.
 - Pratinjau dibuka di `preview.koristay.com`, dilayani aplikasi `apps/sites` yang sama dengan website terbit. Editor tetap jalan sebelum domain villa aktif, dan tidak ada renderer kedua.
@@ -231,10 +279,13 @@ pending → dns_verified → ssl_pending → active → host utama
 1. Pemilik memasukkan domainnya, misalnya `villacontoh.com`. Laravel menormalkannya (huruf kecil, nama domain internasional diubah ke punycode), lalu menolak subdomain KoriStay dan domain yang sudah dipakai tenant lain.
 2. Console menampilkan data DNS: TXT `_koristay.villacontoh.com` berisi token, CNAME `www` ke host situs KoriStay, dan A record domain utama ke alamat IP server.
 3. Laravel memeriksa DNS ketika pemilik menekan Periksa, dan secara berkala selama 72 jam. Bila token cocok dan record mengarah ke KoriStay, status menjadi `dns_verified`.
-4. Sertifikat diterbitkan reverse proxy, misalnya Caddy, saat domain pertama kali dibuka. Proxy bertanya ke Laravel lebih dulu, dan Laravel hanya mengizinkan domain `dns_verified` atau `active`. Endpoint itu hanya bisa diakses dari proxy. Tanpa pemeriksaan itu, siapa pun dapat mengarahkan domain acak ke server dan menghabiskan batas penerbitan sertifikat.
-5. Laravel membuka domain lewat HTTPS. Bila sertifikat sah dan situs menjawab, status menjadi `active`. Baru setelah itu domain menjadi host utama dan subdomain dialihkan ke sana. Pemilik memilih antara `villacontoh.com` dan `www.villacontoh.com`, lalu yang lain dialihkan.
-6. Domain aktif diperiksa ulang setiap hari. Bila tidak lagi mengarah ke KoriStay selama tiga hari, statusnya menjadi `failing`, owner mendapat email, dan subdomain kembali menjadi host utama.
-7. Menghapus domain mengembalikan subdomain sebagai host utama.
+4. Job antrean mengubah status menjadi `ssl_pending`, lalu membuka `https://villacontoh.com/` tanpa mengikuti pengalihan. Permintaan itu membuat reverse proxy, misalnya Caddy, menerbitkan sertifikat. Sebelum menerbitkan, proxy bertanya ke Laravel, dan Laravel hanya mengizinkan host berstatus `dns_verified`, `ssl_pending` atau `active`. Endpoint itu hanya bisa diakses dari proxy. Tanpa pemeriksaan itu, siapa pun dapat mengarahkan domain acak ke server dan menghabiskan batas penerbitan sertifikat.
+5. Selama `ssl_pending`, Nitro sudah mengenali host itu, tetapi host utama tetap subdomain. Pengunjung domain baru dialihkan ke subdomain, jadi tidak pernah diarahkan ke alamat yang HTTPS-nya belum siap.
+6. Job mencoba lagi dengan jeda yang makin panjang. Berhasil bila sertifikatnya sah untuk host itu dan jawabannya datang dari situs KoriStay, berupa halaman situs atau pengalihan ke host utama website itu. Status lalu menjadi `active`.
+7. Bila setelah 24 jam belum berhasil, misalnya karena record CAA menolak penerbit sertifikat, status menjadi `failing` dengan alasan `ssl` dan owner mendapat email. Tombol Periksa mengulang dari langkah 3.
+8. Setelah `active`, domain menjadi host utama dan subdomain dialihkan ke sana. Pemilik memilih antara `villacontoh.com` dan `www.villacontoh.com`. Setiap host punya status sendiri, dan host utama hanya berpindah ke host yang sudah `active`.
+9. Domain aktif diperiksa ulang setiap hari. Bila tidak lagi mengarah ke KoriStay selama tiga hari, statusnya menjadi `failing` dengan alasan `dns`, owner mendapat email, dan subdomain kembali menjadi host utama.
+10. Menghapus domain mengembalikan subdomain sebagai host utama. Super admin yang mematikan domain mengubah statusnya menjadi `disabled`.
 
 Satu domain sendiri per website, ditambah versi `www`-nya. Super admin melihat daftar domain beserta statusnya dan dapat mematikan domain yang disalahgunakan. Semua tindakan tercatat di log aktivitas.
 
@@ -246,9 +297,9 @@ Semua tabel memakai `tenant_id`, ULID untuk API, dan foreign key komposit sesuai
 |---|---|
 | `websites` | Satu per tenant: subdomain unik, `draft` (jsonb), `draft_revision`, siapa dan kapan draf terakhir diubah, versi terbit, waktu terbit pertama |
 | `website_versions` | Versi terbit yang tidak dapat diubah: nomor unik per website, `content` (jsonb), versi skema isi, penerbit, waktu terbit, asal versi bila disalin dari versi lama |
-| `media` | Foto per tenant: path, lebar, tinggi, ukuran file, publik atau privat, alt dua bahasa, pengunggah |
+| `media` | Foto per tenant: properti opsional, path, lebar, tinggi, ukuran file, publik atau privat, alt dua bahasa, pengunggah |
 | `unit_photos` | Foto unit berurutan: unit, foto dan posisi |
-| `website_domains` | Domain sendiri (3C): host unik, host utama atau bukan, status, token verifikasi, waktu verifikasi dan pemeriksaan terakhir |
+| `website_domains` | Domain sendiri (3C): host unik, host utama atau bukan, status `pending`, `dns_verified`, `ssl_pending`, `active`, `failing` atau `disabled`, alasan gagal, token verifikasi, waktu verifikasi dan pemeriksaan terakhir |
 
 `tenants.custom_domain` digantikan `website_domains` di 3C. `tenants.theme_config` dan `tenants.logo` dihapus setelah datanya pindah.
 
@@ -293,11 +344,13 @@ Di frontend, console memuat editor di `apps/console/app/features/website`. `apps
 - Draf tenant A tidak pernah muncul di route publik. Token pratinjau A tidak dapat membaca B. Request A → B → A tidak membawa isi tenant lain, termasuk metadata dan sitemap.
 - Dua simpanan dengan `revision` yang sama: satu berhasil, satu 409. Hal yang sama untuk terbit, buang draf dan salin versi lama.
 - Terbitkan, salin versi lama, lalu terbitkan lagi menghasilkan isi yang benar, dan versi lama tidak berubah.
-- Foto milik tenant lain ditolak. Foto privat tidak dapat dibuka tanpa alamat bertanda tangan.
-- Setelah turun paket, isi tetap dapat diubah dan diterbitkan, tetapi bagian tidak dapat ditambah atau diurutkan.
+- Foto milik tenant lain ditolak. Foto privat tidak dapat dibuka tanpa alamat bertanda tangan. Staf yang hanya memegang properti A tidak dapat melihat atau memasang foto properti B.
+- Setelah turun paket, isi tetap dapat diubah dan diterbitkan, bagian `s_` dan halaman tambahan dapat dihapus, tetapi bagian tidak dapat ditambah atau diurutkan.
+- Mengganti template tidak mengubah ID, urutan, `visible` atau isi bagian.
+- Setiap isian di kontrak punya `default` yang lolos aturannya sendiri, dan PHP serta Node membaca kontrak yang sama.
 - Halaman unit hanya mengambil data unit itu.
 - Halaman pratinjau menolak ditampilkan dari origin selain console.
-- Host yang tidak dikenal mendapat 404. Domain baru aktif tanpa deploy ulang dan baru menjadi host utama setelah HTTPS siap. Endpoint sertifikat menolak domain yang belum diverifikasi.
+- Host yang tidak dikenal mendapat 404. Domain baru aktif tanpa deploy ulang dan baru menjadi host utama setelah HTTPS siap. Selama `ssl_pending`, domain itu mengalihkan ke subdomain. Endpoint sertifikat menolak domain yang belum diverifikasi.
 - HTML dari server memuat title, canonical, `hreflang` dan JSON-LD sebelum JavaScript berjalan.
 
 ## Di luar rancangan ini
