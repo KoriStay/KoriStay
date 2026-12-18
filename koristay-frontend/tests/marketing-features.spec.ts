@@ -290,3 +290,28 @@ for (const width of [390, 1440]) {
     expect(documents).toEqual([])
   })
 }
+
+for (const width of [390, 1440]) {
+  test('template screens scroll independently at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(host + '/#template', { waitUntil: 'networkidle' })
+    const gallery = page.locator('#template')
+    const desktop = gallery.locator('.desktop .viewport')
+    const phone = gallery.locator('.phone .viewport')
+    for (const theme of ['pesisir', 'laras', 'rimba']) {
+      await gallery.getByRole('button', { name: new RegExp(theme, 'i') }).click()
+      await expect(gallery.locator('.stage')).toHaveClass(new RegExp(theme))
+      for (const screen of [desktop, phone]) {
+        expect(await screen.evaluate((el) => el.scrollTop)).toBe(0)
+        await screen.press('End')
+        await expect
+          .poll(() =>
+            screen.evaluate(
+              (el) => el.scrollTop > 0 && el.scrollHeight - el.clientHeight - el.scrollTop < 2,
+            ),
+          )
+          .toBe(true)
+      }
+    }
+  })
+}

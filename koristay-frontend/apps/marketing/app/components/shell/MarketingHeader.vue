@@ -153,6 +153,8 @@ header.scrolled::before {
   transform: translateY(0);
 }
 header.scrolled {
+  --language-active-bg: var(--green);
+  --language-active-text: white;
   color: black;
 }
 .mark {
@@ -223,9 +225,14 @@ nav a:is(:hover, [aria-current])::after {
   border-color: black;
   color: black;
 }
-.scrolled .login:hover {
-  background: black;
+.scrolled .login:is(:hover, :focus-visible) {
+  background: var(--green);
+  border-color: var(--green);
   color: white;
+}
+.scrolled .login:is(:hover, :focus-visible) .avatar {
+  background: white;
+  color: var(--green);
 }
 .login:hover {
   background: var(--ks-lime);

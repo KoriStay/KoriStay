@@ -1,0 +1,305 @@
+# Rancangan website villa
+
+[Roadmap](ai/roadmap.md) · [Kontrak API](api-conventions.md) · [Arsitektur frontend](frontend-stack.md) · [Design system](ai/design-system.md)
+
+Rancangan Phase 3A, 3B dan 3C. Keputusan produk disetujui pemilik pada 18 Desember 2026, setelah dibahas bersama Codex. Bentuk akhir endpoint ditulis di [kontrak API](api-conventions.md) bersama kodenya.
+
+## Ringkasan
+
+Pemilik villa mengubah isi website dari console sambil melihat pratinjaunya, lalu menerbitkannya. Tamu hanya melihat versi yang sudah terbit. Setiap penerbitan disimpan sebagai versi, jadi pemilik bisa kembali ke versi sebelumnya. Website tampil di subdomain KoriStay atau domain sendiri tanpa deploy ulang.
+
+| Phase | Isi | Selesai bila |
+|---|---|---|
+| 3A | Isi website, foto, draf, terbit, versi dan pratinjau langsung | Pemilik dapat mengubah dan menerbitkan website tanpa bantuan KoriStay, dan dapat kembali ke versi sebelumnya |
+| 3B | Halaman tambahan, susunan bagian, tema dan batas per paket | Batas tiap paket ditegakkan Laravel, dan hasil editor tetap cepat, responsif dan terbaca mesin pencari |
+| 3C | Subdomain, domain sendiri, HTTPS dan pemetaan host dari database | Domain baru aktif tanpa deploy ulang, dan host yang tidak dikenal tetap mendapat 404 |
+
+## Kondisi sekarang
+
+- Nitro memetakan host ke tenant lewat `NUXT_SITE_HOSTS`. Nama villa, lokasi, foto dan template juga diisi di sana, bukan di database.
+- `websiteData()` mengambil semua unit terbit untuk setiap halaman, termasuk halaman satu unit. Unit belum punya foto, jadi semua unit memakai foto profil situs.
+- Ada tiga template, yaitu `pesisir`, `laras` dan `rimba` di `layers/shared/templates.ts`. Nama di desain lama (Standar, Tropical Minimal, Wooden Sanctuary) dan di seeder tidak dipakai lagi.
+- `tenants.custom_domain` sudah dibaca `ResolveTenant` untuk route publik. `tenants.theme_config` dan `tenants.logo` tidak dibaca API.
+- Properti sudah menyimpan alamat, titik peta, jam check-in dan check-out, serta zona waktu.
+- Belum ada izin website, penyimpanan gambar, atau role Manajer bawaan.
+
+## Keputusan
+
+Disetujui pemilik pada 18 Desember 2026.
+
+1. **Template** dipilih sendiri oleh pemilik di semua paket, sebagai perubahan draf. Super admin juga dapat mengganti template ke draf. Ini menggantikan keputusan 1 Desember bahwa template dipilih KoriStay.
+2. **Satu website per workspace.** Beranda menampilkan semua properti aktif. Bila ada lebih dari satu properti, setiap properti mendapat halaman sendiri.
+3. **Data operasional langsung tampil.** Foto, deskripsi, harga dan status tayang unit, serta alamat dan jam properti, tampil begitu disimpan di modulnya. Draf hanya untuk isi website.
+4. **Izin** `website.view`, `website.update` untuk draf dan `website.publish` untuk terbit. Role bawaan front desk dan housekeeping tidak mendapatkannya, tetapi owner bisa memberikannya lewat role. Manajer berarti role yang memegang `website.publish`. Tombol "Minta diterbitkan" menunggu modul Permintaan.
+5. **Kembali ke versi lama** berarti versi itu disalin ke draf, lalu diterbitkan seperti biasa.
+6. **Perbedaan paket.** Ketiga paket memakai editor yang sama. Kemampuannya disesuaikan dengan paket.
+
+   | Kemampuan | Starter | Professional | Business |
+   |---|:---:|:---:|:---:|
+   | Memilih template | ✓ | ✓ | ✓ |
+   | Mengubah teks dan foto | ✓ | ✓ | ✓ |
+   | Logo dan warna utama | ✓ | ✓ | ✓ |
+   | Pratinjau langsung | ✓ | ✓ | ✓ |
+   | Domain sendiri | ✓ | ✓ | ✓ |
+   | Menambah, menghapus dan mengurutkan bagian | | ✓ | ✓ |
+   | Tema: tipografi dan gaya bagian | | ✓ | ✓ |
+   | Halaman tambahan | | 10 | 30 |
+
+7. **Domain sendiri dipasang pemilik.** Console menampilkan petunjuk DNS, lalu sistem memeriksa dan mengaktifkannya otomatis. Admin melihat daftar dan dapat mematikan domain.
+
+## Aturan umum
+
+- Isi website disimpan sebagai JSON dengan skema yang diperiksa Laravel. Kunci di luar skema ditolak. Villa tidak dapat memasukkan HTML, CSS atau JavaScript. Peta dibuat dari titik koordinat properti, bukan dari iframe yang ditempel.
+- Laravel memutuskan validasi akhir, kepemilikan foto, izin dan batas paket. Console hanya menyembunyikan atau menonaktifkan kontrol.
+- Pengelola website wajib memiliki akses ke semua properti workspace. Staf dengan akses properti terbatas tetap dapat mengatur foto unit sesuai izin `units.update` dan cakupan propertinya.
+- Subdomain disimpan di kolom sendiri, awalnya slug tanpa tanda hubung, misalnya `rumahsawah`. Hanya super admin yang dapat menggantinya. Slug tetap dipakai di API dan `X-Tenant`.
+- Tidak ada cache HTML bersama. Data operasional dapat berubah tanpa versi website baru, jadi nomor versi saja tidak cukup sebagai kunci cache. Cache baru ditambahkan bersama mekanisme pembatalan untuk perubahan unit, properti, harga dan foto.
+
+## Isi website
+
+### Halaman dan bagian sejak 3A
+
+Isi memakai halaman dan bagian sejak 3A. Di 3A pemilik hanya mengisi bagian pada susunan bawaan template. 3B membuka kemampuan menambah, menghapus dan mengurutkan bagian, tanpa mengubah bentuk data, API, renderer atau versi lama.
+
+```json
+{
+  "schema_version": 1,
+  "template": "rimba",
+  "brand": {"name": "Villa Contoh", "logo": null, "color": "#237A3B"},
+  "theme": null,
+  "contact": {"whatsapp": "+620000000000", "email": "halo@example.com", "instagram": "villacontoh"},
+  "legal": {"entity": "PT Contoh Villa", "address": "..."},
+  "seo": {"title": {"id": "...", "en": null}, "description": {"id": "...", "en": null}},
+  "properties": [
+    {
+      "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABE",
+      "about": {"id": "...", "en": null},
+      "directions": {"id": "...", "en": null},
+      "rules": {"id": "...", "en": null}
+    }
+  ],
+  "unit_order": [3, 1, 2],
+  "pages": [
+    {
+      "id": "home",
+      "slug": "",
+      "title": {"id": "Beranda", "en": "Home"},
+      "seo": null,
+      "sections": [
+        {
+          "id": "s_7f3k2m9q",
+          "type": "hero",
+          "content": {
+            "title": {"id": "Tiga unit di tepi sawah.", "en": null},
+            "photo": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC"
+          }
+        },
+        {"id": "s_2p8x4n1c", "type": "units", "content": {}}
+      ]
+    }
+  ]
+}
+```
+
+- ID bagian tetap sama walau urutannya berubah. Console membuat ID itu, dan Laravel memeriksa bentuknya serta keunikannya di dalam halaman. ID dipakai untuk menyeret bagian, memilih bagian di pratinjau dan memperbarui komponen.
+- Header dan footer bukan bagian. Isinya berasal dari `brand`, `contact`, navigasi halaman dan `legal`, dan tampilannya diatur template.
+- Halaman unit, halaman properti, Cek booking dan halaman hukum adalah halaman sistem. Halaman sistem tidak berisi bagian yang bisa diatur.
+- Teks yang dibaca tamu disimpan dalam dua bahasa. `en` boleh null. Isian English yang kosong menampilkan teks Indonesia dengan `lang="id"`, sesuai keputusan 3 Desember.
+- Warna utama berupa kode hex. Laravel menolak warna yang kontrasnya di bawah 4,5:1 terhadap teks putih.
+- Teks panjang di 3A hanya teks biasa dengan pemisah paragraf. Tautan di dalam teks menunggu 3B.
+
+### Definisi bagian
+
+Jenis bagian, isian, batas karakter dan pilihan ditulis sekali di `contracts/website/sections.json` di root repo. Laravel membangun aturan validasi dari file itu. Nuxt memakainya untuk tipe dan formulir editor. Komponen Vue setiap bagian tetap ditulis biasa, tidak dihasilkan dari JSON.
+
+```json
+{
+  "type": "hero",
+  "version": 1,
+  "fields": {
+    "title": {"type": "localized_text", "max": 80, "required": true},
+    "photo": {"type": "media"},
+    "alignment": {"type": "select", "options": ["left", "center"]}
+  }
+}
+```
+
+- Jenis isian dibatasi pada daftar kecil, misalnya `localized_text`, `localized_paragraphs`, `media`, `media_list`, `select`, `boolean` dan `url`. Tidak memakai JSON Schema penuh, supaya Laravel tidak butuh paket tambahan.
+- Jenis bagian awal: `hero`, `text`, `units`, `gallery`, `amenities`, `location`, `rules`, `contact`, `faq` dan `cta`. Bagian ulasan menunggu modul ulasan.
+- Setiap template wajib dapat menampilkan semua jenis bagian, dan tes memeriksanya.
+- Folder `contracts/` harus ikut di deploy backend dan frontend. CI backend sekarang hanya berjalan untuk `koristay-backend/**`, jadi path itu ditambahkan.
+
+### Draf, terbit dan versi
+
+- Setiap workspace memiliki satu website. Sebelum terbit pertama kali, tamu melihat halaman "Segera dibuka" dengan `noindex`, sesuai keputusan 10 Desember.
+- Console menyimpan draf otomatis sekitar satu detik setelah pemilik berhenti mengetik, dan hanya satu simpanan berjalan dalam satu waktu. Pratinjau tidak menunggu simpanan.
+- Setiap simpanan menaikkan `revision`. Simpanan, terbit, buang draf dan salin versi lama dengan `revision` lama ditolak dengan 409, supaya dua orang tidak saling menimpa tanpa sadar.
+- Menerbitkan membuat versi baru yang tidak dapat diubah, berisi nomor, penerbit dan waktunya. Situs langsung memakai versi itu.
+- Saat menyalin versi lama, console menulis: "Versi ini akan disalin ke draf. Harga, ketersediaan, foto unit dan informasi properti tetap memakai data terbaru."
+- Semua versi terbit disimpan. Laravel mencatat total ukuran foto per tenant, supaya aturan penghapusan dapat diputuskan dari data pemakaian.
+
+### Turun paket
+
+- Laravel hanya menolak tindakan yang membutuhkan paket lebih tinggi: menambah halaman di atas batas, menambah, menghapus atau mengurutkan bagian, dan mengubah tema. Penolakannya 402.
+- Mengubah isi, termasuk isi halaman dan bagian yang dibuat saat paket masih tinggi, selalu boleh. Menerbitkan juga selalu boleh.
+- Halaman dan bagian dari paket sebelumnya tidak dihapus. Console menandainya dan menawarkan untuk menghapusnya bila pemilik ingin menyesuaikan dengan paket sekarang.
+
+### Foto
+
+- Unggahan JPG, PNG atau WebP sampai 10 MB. Laravel membuang metadata, termasuk lokasi GPS, lalu membuat WebP lebar 480, 960 dan 1600 piksel lewat antrean.
+- Alt bahasa Indonesia wajib, English opsional.
+- Foto baru bersifat privat. Pratinjau memakai alamat sementara bertanda tangan. Foto menjadi publik saat dipakai unit atau versi yang diterbitkan.
+- Foto unit berupa daftar berurutan, dan foto pertama menjadi sampul. Batas awal 20 foto per unit dan 30 foto di galeri website.
+- Foto yang masih dipakai draf, versi mana pun atau unit tidak dapat dihapus (409).
+- Produksi memakai penyimpanan yang kompatibel dengan S3. Pengembangan memakai disk lokal.
+
+### Hak akses
+
+Owner dan super admin selalu dapat melakukan semuanya. Akses super admin ke workspace tetap tercatat.
+
+| Tindakan | Izin staf |
+|---|---|
+| Membuka editor, versi dan pratinjau | `website.view` dan akses semua properti |
+| Mengubah draf, mengunggah foto website, membuang draf, menyalin versi lama ke draf | `website.update` dan akses semua properti |
+| Menerbitkan, mengatur domain sendiri | `website.publish` dan akses semua properti |
+| Mengatur foto unit | `units.update` dalam cakupan properti |
+| Mengganti subdomain | Hanya super admin |
+
+Log aktivitas mencatat penerbitan, pembuangan draf, penyalinan versi lama, penggantian template dan perubahan domain. Simpanan draf tidak dicatat satu per satu. Website menyimpan siapa dan kapan draf terakhir diubah.
+
+## Editor dan pratinjau
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ ← Website    Beranda ▾       Desktop  HP    Tersimpan   Terbitkan │
+├─────────────────┬────────────────────────────────────────────┤
+│ Bagian halaman  │                                            │
+│ ⠿ Hero          │        Pratinjau situs villa (iframe)       │
+│ ⠿ Tentang       │                                            │
+│ ⠿ Galeri        │                                            │
+│ ⠿ Daftar unit   │                                            │
+│ + Tambah bagian │                                            │
+└─────────────────┴────────────────────────────────────────────┘
+```
+
+- Ketiga paket memakai editor yang sama. Starter melihat daftar bagian tanpa pegangan seret dan tanpa "Tambah bagian". Professional dan Business juga melihat Halaman dan Tema.
+- Pengurutan bagian hanya vertikal. Tidak ada pengaturan posisi bebas per piksel.
+- Di HP, editor berganti antara mode Edit dan Pratinjau.
+- Pratinjau dibuka di `preview.koristay.com`, dilayani aplikasi `apps/sites` yang sama dengan website terbit. Editor tetap jalan sebelum domain villa aktif, dan tidak ada renderer kedua.
+- Console mengirim draf ke iframe lewat `postMessage` dengan `targetOrigin` eksplisit. Iframe memeriksa `event.origin`, `event.source` dan bentuk pesan. Pratinjau berubah tanpa memuat ulang, dan posisi gulir tetap.
+- Halaman pratinjau hanya boleh ditampilkan console lewat CSP `frame-ancestors`, memakai `noindex` dan `private, no-store`, dan pemesanan dimatikan.
+- Token pratinjau terikat ke satu tenant dan berlaku 15 menit. Console memperbaruinya selama editor terbuka dan sesi masih berlaku.
+- Komponen template hanya ada di `apps/sites`, jadi tidak ikut membesarkan JavaScript console.
+
+## Website untuk tamu
+
+Nitro mengambil data per halaman, bukan seluruh isi website sekaligus. Untuk satu halaman, Nitro boleh menggabungkan beberapa jawaban Laravel dalam satu respons SSR, supaya browser tidak membuat banyak request berurutan.
+
+| Endpoint publik | Isi | Phase |
+|---|---|---|
+| `GET /public/site` | Identitas website, template, tema, navigasi, kontak dan pengaturan umum dari versi terbit | 3A |
+| `GET /public/site/pages/{slug}` | Bagian satu halaman | 3A |
+| `GET /public/properties/{slug}` | Detail properti dan teksnya | 3A |
+| `GET /public/units` | Ringkasan unit dengan foto sampul, sudah ada dan ditambah sampul | 3A |
+| `GET /public/units/{slug}` | Detail satu unit dengan semua fotonya | 3A |
+| `GET /public/units/{id}/quote` dan `/prices` | Harga, sudah ada | |
+| `GET /public/sites/resolve?host=` | Tenant dan host utama | 3C |
+
+- Dengan token pratinjau, endpoint website membaca draf tenant pemilik token. Tanpa token, hanya versi terbit.
+- Alamat halaman: `/`, `/unit/{slug}`, `/properti/{slug}` bila ada lebih dari satu properti, dan halaman tambahan di `/{slug}`. Versi English diawali `/en`. Slug halaman tambahan tidak boleh memakai path sistem seperti `unit`, `properti`, `cek-booking` atau `en`.
+- Workspace nonaktif atau paket yang berakhir tetap menampilkan halaman tutup dari Phase 2E.
+- Halaman hukum memakai template KoriStay atas nama villa, sesuai keputusan 3 Desember. Isi finalnya menunggu konsultan hukum.
+- SEO mengikuti [design system](ai/design-system.md#seo): title, description, canonical di domain utama, `hreflang`, sitemap berisi halaman terbit, serta JSON-LD LodgingBusiness atau VacationRental dari alamat dan titik peta properti. Tidak ada rating sampai modul ulasan ada.
+- Semua bagian dirender di server. Hanya foto pembuka yang diprioritaskan. Ukur LCP, INP dan CLS di HP sesuai skill `frontend-performance`.
+
+## Domain (3C)
+
+### Subdomain dan pemetaan host
+
+- Setiap website mendapat `{subdomain}.koristay.com`. Subdomain unik, huruf kecil dan angka, minimal 3 karakter. Subdomain sistem dicadangkan, misalnya `www`, `app`, `api`, `admin`, `preview`, `demo`, `mail`, `status`, `blog` dan `help`.
+- DNS memakai wildcard `*.koristay.com` dengan sertifikat wildcard.
+- Nitro bertanya ke Laravel lewat `GET /api/public/sites/resolve?host=...`. Host yang tidak dikenal mendapat 404 tanpa tenant cadangan. Nitro boleh menyimpan jawaban di memori paling lama 60 detik per host.
+- `NUXT_SITE_HOSTS` hanya tersisa untuk situs demo dan pengembangan.
+- Host yang bukan host utama dialihkan dengan 301 ke path yang sama di host utama.
+
+### Domain sendiri
+
+```text
+pending → dns_verified → ssl_pending → active → host utama
+```
+
+1. Pemilik memasukkan domainnya, misalnya `villacontoh.com`. Laravel menormalkannya (huruf kecil, nama domain internasional diubah ke punycode), lalu menolak subdomain KoriStay dan domain yang sudah dipakai tenant lain.
+2. Console menampilkan data DNS: TXT `_koristay.villacontoh.com` berisi token, CNAME `www` ke host situs KoriStay, dan A record domain utama ke alamat IP server.
+3. Laravel memeriksa DNS ketika pemilik menekan Periksa, dan secara berkala selama 72 jam. Bila token cocok dan record mengarah ke KoriStay, status menjadi `dns_verified`.
+4. Sertifikat diterbitkan reverse proxy, misalnya Caddy, saat domain pertama kali dibuka. Proxy bertanya ke Laravel lebih dulu, dan Laravel hanya mengizinkan domain `dns_verified` atau `active`. Endpoint itu hanya bisa diakses dari proxy. Tanpa pemeriksaan itu, siapa pun dapat mengarahkan domain acak ke server dan menghabiskan batas penerbitan sertifikat.
+5. Laravel membuka domain lewat HTTPS. Bila sertifikat sah dan situs menjawab, status menjadi `active`. Baru setelah itu domain menjadi host utama dan subdomain dialihkan ke sana. Pemilik memilih antara `villacontoh.com` dan `www.villacontoh.com`, lalu yang lain dialihkan.
+6. Domain aktif diperiksa ulang setiap hari. Bila tidak lagi mengarah ke KoriStay selama tiga hari, statusnya menjadi `failing`, owner mendapat email, dan subdomain kembali menjadi host utama.
+7. Menghapus domain mengembalikan subdomain sebagai host utama.
+
+Satu domain sendiri per website, ditambah versi `www`-nya. Super admin melihat daftar domain beserta statusnya dan dapat mematikan domain yang disalahgunakan. Semua tindakan tercatat di log aktivitas.
+
+## Data
+
+Semua tabel memakai `tenant_id`, ULID untuk API, dan foreign key komposit sesuai [aturan database](ai/database.md). Hak akses tidak disimpan di JSON.
+
+| Tabel | Isi |
+|---|---|
+| `websites` | Satu per tenant: subdomain unik, `draft` (jsonb), `draft_revision`, siapa dan kapan draf terakhir diubah, versi terbit, waktu terbit pertama |
+| `website_versions` | Versi terbit yang tidak dapat diubah: nomor unik per website, `content` (jsonb), versi skema isi, penerbit, waktu terbit, asal versi bila disalin dari versi lama |
+| `media` | Foto per tenant: path, lebar, tinggi, ukuran file, publik atau privat, alt dua bahasa, pengunggah |
+| `unit_photos` | Foto unit berurutan: unit, foto dan posisi |
+| `website_domains` | Domain sendiri (3C): host unik, host utama atau bukan, status, token verifikasi, waktu verifikasi dan pemeriksaan terakhir |
+
+`tenants.custom_domain` digantikan `website_domains` di 3C. `tenants.theme_config` dan `tenants.logo` dihapus setelah datanya pindah.
+
+## API console
+
+Path relatif terhadap `/api/erp` dan memakai `X-Tenant`. Izin website juga membutuhkan akses semua properti.
+
+| Metode dan path | Izin staf | Hasil |
+|---|---|---|
+| `GET /website` | `website.view` | Draf, `revision`, versi terbit dan jumlah perubahan yang belum terbit |
+| `PATCH /website/draft` | `website.update` | Simpan draf dengan `revision`. 409 bila sudah lama, 402 bila perubahan susunan di luar paket |
+| `DELETE /website/draft` | `website.update` | Kembalikan draf ke versi terbit, dengan `revision` |
+| `POST /website/publish` | `website.publish` | Terbitkan draf dengan `revision` |
+| `GET /website/versions` | `website.view` | Daftar versi terbit |
+| `POST /website/versions/{id}/restore` | `website.update` | Salin versi lama ke draf, dengan `revision` |
+| `POST /website/preview` | `website.view` | Token pratinjau dan waktu berakhirnya |
+| `GET`, `POST /media`, `DELETE /media/{id}` | `website.update` atau `units.update` | Daftar, unggah dan hapus foto |
+| `PUT /units/{id}/photos` | `units.update` | Ganti daftar foto unit beserta urutannya |
+| `GET`, `POST /website/domains`, `POST /website/domains/{id}/check`, `DELETE /website/domains/{id}` | `website.publish` | Domain sendiri (3C) |
+
+Untuk super admin: `PUT /api/admin/tenants/{tenant}/website/subdomain`, serta `GET /api/admin/domains` dan `POST /api/admin/domains/{id}/disable` di 3C.
+
+## Urutan kerja
+
+Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, frontend oleh Codex. Pemilik dapat memindahkan tugas.
+
+| Langkah | Backend | Frontend |
+|---|---|---|
+| 3A.1 | `contracts/website/sections.json`, tabel, unggah foto dan foto unit | Struktur template per bagian di `apps/sites` |
+| 3A.2 | Draf, terbit, `revision` dan riwayat versi | Editor isi dan simpan otomatis |
+| 3A.3 | API publik per halaman dan token pratinjau | Situs villa membaca dari Laravel, iframe pratinjau |
+| 3B.1 | Validasi susunan bagian dan batas paket | Seret dan urutkan bagian |
+| 3B.2 | Halaman tambahan dan tema | Editor halaman, tipografi dan gaya |
+| 3C | Subdomain, domain, DNS, HTTPS dan resolve host | Pengaturan domain dan status aktivasi |
+
+`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel.
+
+Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates/{pesisir,laras,rimba}` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
+
+## Tes penerimaan
+
+- Draf tenant A tidak pernah muncul di route publik. Token pratinjau A tidak dapat membaca B. Request A → B → A tidak membawa isi tenant lain, termasuk metadata dan sitemap.
+- Dua simpanan dengan `revision` yang sama: satu berhasil, satu 409. Hal yang sama untuk terbit, buang draf dan salin versi lama.
+- Terbitkan, salin versi lama, lalu terbitkan lagi menghasilkan isi yang benar, dan versi lama tidak berubah.
+- Foto milik tenant lain ditolak. Foto privat tidak dapat dibuka tanpa alamat bertanda tangan.
+- Setelah turun paket, isi tetap dapat diubah dan diterbitkan, tetapi bagian tidak dapat ditambah atau diurutkan.
+- Halaman unit hanya mengambil data unit itu.
+- Halaman pratinjau menolak ditampilkan dari origin selain console.
+- Host yang tidak dikenal mendapat 404. Domain baru aktif tanpa deploy ulang dan baru menjadi host utama setelah HTTPS siap. Endpoint sertifikat menolak domain yang belum diverifikasi.
+- HTML dari server memuat title, canonical, `hreflang` dan JSON-LD sebelum JavaScript berjalan.
+
+## Di luar rancangan ini
+
+Fasilitas standar KoriStay, modul Permintaan termasuk "Minta diterbitkan", ulasan, isi final halaman hukum, cache HTML bersama, marketplace dan paket Free (3D).
