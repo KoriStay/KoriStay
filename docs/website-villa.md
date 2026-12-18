@@ -246,14 +246,15 @@ Nitro mengambil data per halaman, bukan seluruh isi website sekaligus. Untuk sat
 | Endpoint publik | Isi | Phase |
 |---|---|---|
 | `GET /public/site` | Identitas website, template, tema, navigasi, kontak dan pengaturan umum dari versi terbit | 3A |
-| `GET /public/site/pages/{slug}` | Bagian satu halaman | 3A |
+| `GET /public/site/pages/{slug}` | Bagian satu halaman. Tanpa slug untuk beranda | 3A |
 | `GET /public/properties/{slug}` | Detail properti dan teksnya | 3A |
 | `GET /public/units` | Ringkasan unit dengan foto sampul, sudah ada dan ditambah sampul | 3A |
 | `GET /public/units/{slug}` | Detail satu unit dengan semua fotonya | 3A |
 | `GET /public/units/{id}/quote` dan `/prices` | Harga, sudah ada | |
 | `GET /public/sites/resolve?host=` | Tenant dan host utama | 3C |
 
-- Dengan token pratinjau, endpoint website membaca draf tenant pemilik token. Tanpa token, hanya versi terbit.
+- Dengan token pratinjau di header `X-Preview-Token`, endpoint website membaca draf tenant pemilik token. Tanpa token, hanya versi terbit. Lihat [kontrak API](api-conventions.md#website-untuk-tamu-dan-pratinjau).
+- Properti tampil di website selama memiliki unit yang tayang.
 - Alamat halaman: `/`, `/unit/{slug}`, `/properti/{slug}` bila ada lebih dari satu properti, dan halaman tambahan di `/{slug}`. Versi English diawali `/en`. Slug halaman tambahan tidak boleh memakai path sistem seperti `unit`, `properti`, `cek-booking` atau `en`.
 - Workspace nonaktif atau paket yang berakhir tetap menampilkan halaman tutup dari Phase 2E.
 - Halaman hukum memakai template KoriStay atas nama villa, sesuai keputusan 3 Desember. Isi finalnya menunggu konsultan hukum.
@@ -336,7 +337,7 @@ Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, 
 | 3B.2 | Halaman tambahan dan tema | Editor halaman, tipografi dan gaya |
 | 3C | Subdomain, domain, DNS, HTTPS dan resolve host | Pengaturan domain dan status aktivasi |
 
-`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Gambar pemilih template berasal dari demo. Pratinjau draf langsung menunggu 3A.3. Sampai 3B.1, Laravel menolak perubahan susunan halaman dan bagian untuk semua paket. Selama menunggu API 3A.3, Nitro menyusun isi dari profil host dan unit publik. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
+`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Backend 3A.3 menyediakan API publik per halaman dan token pratinjau. Gambar pemilih template berasal dari demo. Pratinjau draf langsung menunggu 3A.3. Sampai 3B.1, Laravel menolak perubahan susunan halaman dan bagian untuk semua paket. Selama menunggu API 3A.3, Nitro menyusun isi dari profil host dan unit publik. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
 
 Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates` dengan gaya tambahan di `layers/shared/villa-themes.css` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
 

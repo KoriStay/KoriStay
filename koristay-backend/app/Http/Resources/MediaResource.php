@@ -31,7 +31,7 @@ class MediaResource extends JsonResource
             'bytes' => $this->bytes,
             'alt' => ['id' => $this->alt_id, 'en' => $this->alt_en],
             'is_public' => $this->is_public,
-            'variants' => $this->variants(),
+            'variants' => self::variants($this->resource),
             'created_at' => $this->created_at,
         ];
     }
@@ -41,15 +41,15 @@ class MediaResource extends JsonResource
      *
      * @return list<array{width: int, url: string}>|null
      */
-    private function variants(): ?array
+    public static function variants(Media $media): ?array
     {
-        if ($this->status !== MediaStatus::Ready) {
+        if ($media->status !== MediaStatus::Ready) {
             return null;
         }
-        $disk = Storage::disk($this->is_public ? Media::PUBLIC_DISK : Media::DISK);
+        $disk = Storage::disk($media->is_public ? Media::PUBLIC_DISK : Media::DISK);
         $expires = now()->addMinutes(self::LINK_MINUTES);
 
-        return array_map(fn (int $width) => ['width' => $width, 'url' => $this->is_public
-            ? $disk->url($this->path($width)) : $disk->temporaryUrl($this->path($width), $expires)], $this->resource->variants);
+        return array_map(fn (int $width) => ['width' => $width, 'url' => $media->is_public
+            ? $disk->url($media->path($width)) : $disk->temporaryUrl($media->path($width), $expires)], $media->variants);
     }
 }
