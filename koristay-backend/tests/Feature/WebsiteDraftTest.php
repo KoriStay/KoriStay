@@ -144,21 +144,109 @@ it('refuses content outside the contract', function (string $path, mixed $value,
     'unit order with text' => ['unit_order', ['satu'], 'content.unit_order.0'],
 ]);
 
-it('keeps the layout fixed until sections can be added and moved in phase 3B', function () {
-    $draft = currentDraft()['draft'];
-    $sections = $draft['pages'][0]['sections'];
+/**
+ * @param  list<array<string, mixed>>  $sections
+ */
+function saveSections(array $sections): TestResponse
+{
+    $website = currentDraft();
+    $website['draft']['pages'][0]['sections'] = $sections;
 
-    foreach ([
-        array_slice($sections, 1),
-        [$sections[1], $sections[0], ...array_slice($sections, 2)],
-        [...$sections, ['id' => 's_0a1b2c3d', 'type' => 'cta', 'visible' => true, 'content' => []]],
-    ] as $layout) {
-        data_set($draft, 'pages.0.sections', $layout);
-        $this->patchJson('/api/erp/website/draft', ['revision' => 0, 'content' => $draft])->assertJsonValidationErrors(['content.pages']);
-    }
-    data_set($draft, 'pages.0.sections', [...$sections, ['id' => 'about', 'type' => 'text', 'visible' => true, 'content' => []]]);
-    $this->patchJson('/api/erp/website/draft', ['revision' => 0, 'content' => $draft])->assertJsonValidationErrors(['content.pages.0.sections.9.id']);
-    saveDraft(['pages.0.sections.3.visible' => true, 'template' => 'laras'])->assertOk()->assertJsonPath('data.draft.pages.0.sections.3.visible', true);
+    return test()->patchJson('/api/erp/website/draft', ['revision' => $website['revision'], 'content' => $website['draft']]);
+}
+
+/**
+ * @return list<array<string, mixed>>
+ */
+function draftSections(): array
+{
+    return currentDraft()['draft']['pages'][0]['sections'];
+}
+
+function sectionIds(): array
+{
+    return array_column(draftSections(), 'id');
+}
+
+it('lets larger plans add, remove and move sections', function (string $plan) {
+    $this->tenant->forceFill(['plan' => $plan])->save();
+    [$hero, $about, $units, $gallery, $amenities, $location, $rules, $faq, $contact] = draftSections();
+    $cta = ['id' => 's_0a1b2c3d', 'type' => 'cta', 'visible' => true, 'content' => ['heading' => ['id' => 'Pesan langsung', 'en' => null]]];
+    $story = ['id' => 's_9z8y7x6w', 'type' => 'text', 'visible' => false];
+
+    saveSections([$units, $cta, $story, $about, $contact, $faq])->assertOk()
+        ->assertJsonPath('data.draft.pages.0.sections.*.id', ['units', 's_0a1b2c3d', 's_9z8y7x6w', 'about', 'contact', 'faq'])
+        // Missing content is filled from the contract.
+        ->assertJsonPath('data.draft.pages.0.sections.1.content.button_label', ['id' => 'Pesan sekarang', 'en' => 'Book now'])
+        ->assertJsonPath('data.draft.pages.0.sections.2.content.photo_side', 'right');
+    // A default section can come back with its own identifier.
+    saveSections([...draftSections(), $hero])->assertOk();
+    expect(sectionIds())->toBe(['units', 's_0a1b2c3d', 's_9z8y7x6w', 'about', 'contact', 'faq', 'hero']);
+
+    $photo = websitePhoto();
+    saveSections([...array_slice(draftSections(), 0, 6), [...$hero, 'content' => [...$hero['content'], 'photo' => $photo]]])->assertOk();
+    publishWebsite()->assertOk()->assertJsonPath('data.published.number', 1);
+    $this->getJson('/api/public/site/pages')->assertOk()->assertJsonPath('data.sections.*.id', ['units', 's_0a1b2c3d', 'contact', 'hero']);
+})->with(['professional', 'business']);
+
+it('keeps the contract limits on any plan', function () {
+    $this->tenant->forceFill(['plan' => 'business'])->save();
+    $sections = draftSections();
+    $text = fn (int $i) => ['id' => 's_'.str_pad((string) $i, 8, '0', STR_PAD_LEFT), 'type' => 'text', 'visible' => false];
+
+    saveSections([...$sections, ['id' => 'about', 'type' => 'text', 'visible' => true]])->assertJsonValidationErrors(['content.pages.0.sections.9.id']);
+    saveSections([...$sections, ['id' => 'hero', 'type' => 'text', 'visible' => true]])->assertJsonValidationErrors(['content.pages.0.sections.9.id']);
+    saveSections([...$sections, ['id' => 's_0a1b2c3d', 'type' => 'hero', 'visible' => false]])->assertJsonValidationErrors(['content.pages.0.sections.9.type']);
+    saveSections([...$sections, ['id' => 's_TOOLOUD1', 'type' => 'text', 'visible' => false]])->assertJsonValidationErrors(['content.pages.0.sections.9.id']);
+    saveSections([...$sections, ['id' => 's_0a1b2c3d', 'type' => 'map', 'visible' => false]])->assertJsonValidationErrors(['content.pages.0.sections.9.type']);
+    saveSections([...$sections, ...array_map($text, range(1, 12))])->assertJsonValidationErrors(['content.pages.0.sections']);
+
+    // Extra pages arrive with phase 3B.2.
+    $draft = currentDraft()['draft'];
+    $draft['pages'][] = ['id' => 'p_0a1b2c3d', 'slug' => 'tentang', 'title' => ['id' => 'Tentang', 'en' => null], 'sections' => []];
+    $this->patchJson('/api/erp/website/draft', ['revision' => 0, 'content' => $draft])->assertJsonValidationErrors(['content.pages']);
+    expect(Website::withoutGlobalScope(TenantScope::class)->count())->toBe(0);
+});
+
+it('lets the Starter plan hide sections and remove only sections from a larger plan', function () {
+    $this->tenant->forceFill(['plan' => 'starter'])->save();
+    $sections = draftSections();
+    $extra = ['id' => 's_0a1b2c3d', 'type' => 'cta', 'visible' => true];
+
+    saveSections([...$sections, $extra])->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot add sections.');
+    saveSections(array_slice($sections, 1))->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot remove default sections. Hide them instead.');
+    saveSections([$sections[1], $sections[0], ...array_slice($sections, 2)])->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot change the order of sections.');
+    saveDraft(['pages.0.sections.0.visible' => false, 'template' => 'laras'])->assertOk()->assertJsonPath('data.draft.pages.0.sections.0.visible', false);
+
+    // After a downgrade the sections of the larger plan stay, can still be edited, and can be removed.
+    $this->tenant->forceFill(['plan' => 'professional'])->save();
+    saveSections([...draftSections(), $extra, ['id' => 's_9z8y7x6w', 'type' => 'text', 'visible' => false]])->assertOk();
+    $this->tenant->forceFill(['plan' => 'starter'])->save();
+    $current = draftSections();
+    saveDraft(['pages.0.sections.9.content.heading.id' => 'Pesan sekarang juga'])->assertOk();
+    saveSections([...array_slice($current, 0, 9), $current[10], $current[9]])->assertStatus(402);
+    // The same identifier with another type is a new section.
+    saveSections([...array_slice($current, 0, 9), ['id' => 's_9z8y7x6w', 'type' => 'faq', 'visible' => false]])->assertStatus(402);
+    saveSections(array_slice(draftSections(), 0, 10))->assertOk();
+    expect(sectionIds())->toBe(['hero', 'about', 'units', 'gallery', 'amenities', 'location', 'rules', 'faq', 'contact', 's_0a1b2c3d'])
+        ->and(ActivityLog::withoutGlobalScope(TenantScope::class)->where('event', 'like', 'website.section%')->count())->toBe(0);
+});
+
+it('lets the Starter plan restore and publish a version arranged on a larger plan', function () {
+    $this->tenant->forceFill(['plan' => 'business'])->save();
+    $photo = websitePhoto();
+    [$hero, $about] = draftSections();
+    saveSections([[...$hero, 'content' => [...$hero['content'], 'photo' => $photo]], $about])->assertOk();
+    publishWebsite()->assertOk();
+    saveSections([...draftSections(), ['id' => 's_0a1b2c3d', 'type' => 'contact', 'visible' => true]])->assertOk();
+    publishWebsite()->assertOk();
+
+    $this->tenant->forceFill(['plan' => 'starter'])->save();
+    $first = $this->getJson('/api/erp/website/versions')->json('data.1.id');
+    $this->postJson("/api/erp/website/versions/{$first}/restore", ['revision' => currentDraft()['revision']])->assertOk();
+    expect(sectionIds())->toBe(['hero', 'about']);
+    publishWebsite()->assertOk()->assertJsonPath('data.published.number', 3);
+    $this->deleteJson('/api/erp/website/draft', ['revision' => currentDraft()['revision']])->assertOk();
 });
 
 it('drops properties and units that no longer exist', function () {
