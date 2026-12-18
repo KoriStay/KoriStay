@@ -57,6 +57,9 @@ use App\Actions\Unit\ManageUnit;
 use App\Actions\Unit\ManageUnitRates;
 use App\Actions\Unit\SetUnitPhotos;
 use App\Actions\Unit\ShowUnitPrices;
+use App\Actions\Website\ManageWebsiteDraft;
+use App\Actions\Website\ManageWebsiteVersions;
+use App\Actions\Website\PublishWebsite;
 use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -114,6 +117,12 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::delete('/properties/{property}', ManageProperty::class)->whereUlid('property')->middleware('permission:properties.delete');
     Route::get('/staff/{member}/properties', ManagePropertyAssignments::class)->whereUlid('member')->middleware('permission:staff.view');
     Route::put('/staff/{member}/properties', ManagePropertyAssignments::class)->whereUlid('member')->middleware('permission:staff.update');
+    Route::get('/website', ManageWebsiteDraft::class)->middleware('permission:website.view');
+    Route::patch('/website/draft', ManageWebsiteDraft::class)->middleware('permission:website.update');
+    Route::delete('/website/draft', ManageWebsiteDraft::class)->middleware('permission:website.update');
+    Route::post('/website/publish', PublishWebsite::class)->middleware('permission:website.publish');
+    Route::get('/website/versions', ManageWebsiteVersions::class)->middleware('permission:website.view');
+    Route::post('/website/versions/{version}/restore', ManageWebsiteVersions::class)->whereUlid('version')->middleware('permission:website.update');
     Route::put('/units/{unit}/photos', SetUnitPhotos::class)->whereNumber('unit')->middleware('permission:units.update');
     // Website editors and unit staff both work with photos, so the action checks which one the actor is.
     Route::get('/media', ManageMedia::class);

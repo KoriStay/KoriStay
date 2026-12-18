@@ -16,11 +16,12 @@
     "dev:console": "npm run dev -w @koristay/console",
     "build:console": "npm run build -w @koristay/console",
     "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
+    "typecheck": "node scripts/website-types.mjs --check && npm run typecheck --workspaces",
     "test": "playwright test",
     "lint": "npm run lint --workspaces",
     "test:laravel": "playwright test -c tests/laravel.config.ts",
-    "format": "prettier --write apps layers tests playwright.config.ts"
+    "format": "prettier --write apps layers tests playwright.config.ts",
+    "website:types": "node scripts/website-types.mjs"
   },
   "devDependencies": {
     "@nuxt/eslint": "1.17.0",

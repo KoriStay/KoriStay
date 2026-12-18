@@ -82,8 +82,8 @@ final class MediaStorage
     }
 
     /**
-     * Copies a ready photo to the public disk while a unit uses it, and removes the copy once nothing does.
-     * Call after the change that added or removed a use has been committed.
+     * Copies a ready photo to the public disk while a unit or the live website version uses it, and removes the copy
+     * once nothing does. Drafts and older versions use the private copy. Call after the change has been committed.
      */
     public static function sync(int $mediaId): void
     {
@@ -92,7 +92,12 @@ final class MediaStorage
             if ($media === null) {
                 return;
             }
-            $used = DB::table('unit_photos')->where('media_id', $media->id)->exists();
+            $used = DB::table('unit_photos')->where('media_id', $media->id)->exists() || DB::table('website_media as used')
+                ->join('website_versions as version', 'version.id', '=', 'used.website_version_id')
+                ->where('used.media_id', $media->id)
+                ->whereNotExists(fn ($newer) => $newer->from('website_versions as newer')
+                    ->whereColumn('newer.website_id', 'version.website_id')->whereColumn('newer.number', '>', 'version.number'))
+                ->exists();
             if ($used && ! $media->is_public && $media->status === MediaStatus::Ready) {
                 foreach ($media->variants as $size) {
                     Storage::disk(Media::PUBLIC_DISK)->put($media->path($size), Storage::disk(Media::DISK)->get($media->path($size)));

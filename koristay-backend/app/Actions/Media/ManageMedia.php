@@ -48,7 +48,8 @@ class ManageMedia
 
             if ($request->isMethod('delete')) {
                 WorkspaceAccess::only($request, []);
-                abort_if($model->units()->exists(), 409, 'This photo is in use.');
+                // Drafts and every published version keep their photos, so an older version can be restored.
+                abort_if($model->units()->exists() || DB::table('website_media')->where('media_id', $model->id)->exists(), 409, 'This photo is in use.');
                 $model->delete();
                 $access->record('media.deleted', $model, property: $model->property);
                 DB::afterCommit(fn () => MediaStorage::forget($model->ulid));

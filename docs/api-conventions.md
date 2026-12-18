@@ -686,7 +686,62 @@ Menghapus unit membuat fotonya kembali privat. Menghapus properti mengosongkan `
 
 Log mencatat `unit.photos_updated` dan `media.deleted`. Unggahan dan perubahan alt tidak dicatat.
 
+Foto yang dipakai draf website atau versi mana pun juga tidak dapat dihapus (`409`). Foto versi yang sedang tayang ikut menjadi publik.
+
 Di pengembangan, foto publik disimpan di `storage/app/public/media`. Jalankan `php artisan storage:link` sekali supaya `APP_URL/storage/media/...` dapat dibuka. Penyimpanan S3-compatible untuk production disiapkan bersama deploy.
+
+### Website: draf, terbit dan versi
+
+Setiap workspace punya satu website. Isinya mengikuti [kontrak website](../contracts/website/sections.json) dan [rancangan website villa](website-villa.md#isi-website). Semua endpoint juga membutuhkan cakupan properti `all`. Staf dengan cakupan `selected` mendapat `403`.
+
+| Method | Path relatif terhadap prefix API | Izin |
+|---|---|---|
+| GET | `/erp/website` | `website.view` |
+| PATCH | `/erp/website/draft` | `website.update` |
+| DELETE | `/erp/website/draft` | `website.update` |
+| POST | `/erp/website/publish` | `website.publish` |
+| GET | `/erp/website/versions` | `website.view` |
+| POST | `/erp/website/versions/{ulid}/restore` | `website.update` |
+
+Semua endpoint selain daftar versi mengembalikan bentuk yang sama dengan status `200`:
+
+```json
+{
+  "data": {
+    "revision": 4,
+    "draft": {"schema_version": 1, "template": "rimba", "brand": {}, "pages": []},
+    "restored_from": null,
+    "updated_at": "2026-12-18T03:00:00.000000Z",
+    "updated_by": {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABD", "name": "Ayu"},
+    "published": {"id": "01JQ8KA2D5F7H9K1M3P5R7T9VX", "number": 2, "schema_version": 1, "restored_from": null, "published_at": "2026-12-18T02:00:00.000000Z", "published_by": {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABD", "name": "Ayu"}},
+    "unpublished_changes": 3,
+    "media": []
+  }
+}
+```
+
+- Sebelum ada yang menyimpan, `GET` mengembalikan draf bawaan dengan `revision` 0 tanpa membuat data. Draf bawaan memakai `default_home` dari kontrak, nama workspace di `brand.name` dan judul `hero`, serta email dan nomor workspace di `contact` bila formatnya cocok.
+- `unpublished_changes` menghitung grup, halaman dan bagian yang berbeda dari versi tayang, dan bernilai `null` sebelum terbit pertama.
+- `media` memuat foto yang dipakai draf dengan bentuk resource foto, supaya editor bisa menampilkannya.
+- `restored_from` adalah nomor versi yang terakhir disalin ke draf. Nilainya kosong lagi setelah terbit atau draf dibuang.
+
+**Simpan draf.** `PATCH /erp/website/draft` menerima `{"revision": 4, "content": {...}}` berisi seluruh draf, paling besar 1 MB (`413`).
+
+- Laravel mengisi kunci yang hilang dengan nilai bawaan, membuang spasi di tepi teks, mengubah teks kosong menjadi `null`, menggabungkan baris kosong berlebih di paragraf, dan menulis warna dengan huruf kecil. Respons memuat draf hasil olahan itu.
+- Properti di `properties` dan `property` serta unit di `unit_order` yang sudah tidak ada dibuang diam-diam.
+- Kunci di luar kontrak, nilai yang salah jenis, teks melewati `max` karakter, format yang salah, warna dengan kontras di bawah 4,5:1 terhadap putih, `en` tanpa `id`, dan foto yang tidak ada atau `failed` menghasilkan `422`. Kunci error memakai path di dalam isi, misalnya `content.pages.0.sections.1.content.title.id`.
+- Sampai 3B, halaman dan bagian tidak dapat ditambah, dihapus atau dipindah. Perubahan susunan menghasilkan `422` pada `content.pages`. Isi bagian, `visible`, judul halaman dan template boleh diubah.
+- Isi yang sama dengan draf tersimpan tidak menaikkan `revision`.
+
+**Revision.** Simpan, buang draf, terbit dan salin versi lama memakai `revision` yang terakhir diterima console. Simpan pertama memakai 0. Bila draf sudah diubah orang lain, hasilnya `409` dengan `{"message": "...", "revision": 5}`, dan console memuat ulang `GET /erp/website`. Setiap perubahan draf menaikkan `revision`. Terbit hanya menaikkan `revision` bila draf ikut dirapikan, misalnya unit yang dihapus dibuang dari `unit_order`.
+
+**Terbit.** `POST /erp/website/publish` dengan `{"revision": 4}` membuat versi baru yang langsung dipakai situs. Laravel memeriksa `required` dan `min` dari kontrak untuk semua halaman dan bagian yang tampil, serta foto yang dipakai di sana harus berstatus `ready`. Kekurangannya dijawab `422` per isian, misalnya `content.pages.0.sections.0.content.photo` dengan pesan "Fill this in before publishing." Isian dua bahasa yang wajib ditandai pada `.id`. Bagian yang disembunyikan tidak diperiksa.
+
+**Buang draf.** `DELETE /erp/website/draft` dengan `{"revision": 4}` mengganti draf dengan versi tayang. Tanpa versi tayang hasilnya `409`.
+
+**Versi.** `GET /erp/website/versions` memuat versi dari yang terbaru dengan pagination standar, tanpa isinya. `POST /erp/website/versions/{ulid}/restore` dengan `{"revision": 4}` menyalin isi versi itu ke draf. Versi lama tidak pernah berubah, dan database menolak perubahan pada tabel versi. Menyalin selalu boleh walau versi itu dibuat dengan paket yang lebih tinggi.
+
+Log mencatat `website.published`, `website.draft_discarded` dan `website.version_restored` dengan nomor versi, serta `website.template_changed` dengan template lama dan baru. Simpanan draf biasa tidak dicatat.
 
 ## Respons yang diharapkan
 

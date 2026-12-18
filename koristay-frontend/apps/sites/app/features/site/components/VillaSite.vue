@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { MapPin, Users, ArrowUpRight, ArrowLeft, ChevronDown, ArrowDown } from '@lucide/vue'
+import { MapPin, ArrowLeft, ArrowDown } from '@lucide/vue'
+import WebsiteSections from '../../templates/WebsiteSections.vue'
 import { usePublishedSite } from '../composables/usePublishedSite'
 import { useVillaMetadata } from '../composables/useVillaMetadata'
 import { useVillaBooking } from '../../booking/composables/useVillaBooking'
 import TransferDetails from '../../booking/components/TransferDetails.vue'
 const props = defineProps<{ slug?: string }>()
-const { data, error } = await usePublishedSite()
+const { data, error } = await usePublishedSite(!props.slug)
 if (!data.value)
   throw createError({ statusCode: error.value?.statusCode || 502, statusMessage: 'Site unavailable' })
 const site = data.value
@@ -18,8 +19,6 @@ if (site.closed) {
 const { en, t, path, english, home, name, photo } = useVillaMetadata(site, unit)
 const manualPayments = String(useRuntimeConfig().public.manualPayments) === 'true' && !site.demo
 const bookingStatusPath = computed(() => (en.value ? '/en' : '') + '/cek-booking')
-const guests = ref(1)
-const matches = computed(() => site.units.filter((unit) => unit.capacity >= guests.value))
 const price = (value: number, currency = 'IDR') =>
   new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -32,176 +31,137 @@ const { form, pending, message, receipt, quote, book, availability, availability
 
 <template>
   <main :class="site.template">
-    <section class="view" :class="{ small: unit }">
-      <picture>
-        <source media="(max-width:650px)" :srcset="photo + '-sm.webp'" />
-        <img :src="photo + '.webp'" :alt="name" fetchpriority="high" width="1820" height="1180" />
-      </picture>
-      <header>
-        <a :href="home" class="brand"
-          ><img src="/mark.svg" width="29" height="32" alt="" />{{ site.name }}</a
-        >
-        <a :href="en ? path : english" :hreflang="en ? 'id' : 'en'" class="lang">{{
-          en ? 'ID' : 'EN'
-        }}</a>
-        <a v-if="!site.closed" class="pill" :href="home + '#units'"
-          >{{ t('Pilihan villa', 'Our stays') }} <ArrowDown :size="16"
-        /></a>
-      </header>
-      <div class="headline">
-        <span><MapPin :size="16" /> {{ site.location }}</span>
-        <h1>{{ name }}</h1>
-        <p v-if="site.closed">
-          {{ t('Pemesanan online sedang ditutup.', 'Online booking is currently closed.') }}
-        </p>
-        <p v-else-if="!unit">
-          {{
-            t(
-              'Pilih villa dan pesan langsung dengan tim kami.',
-              'Choose your villa and book directly with our team.',
-            )
-          }}
-        </p>
-        <p v-else>{{ t('Mulai', 'From') }} {{ price(unit.price) }} / {{ t('malam', 'night') }}</p>
-      </div>
-    </section>
-    <section v-if="site.closed" class="body closed">
-      <template v-if="manualPayments">
-        <h2>{{ t('Sudah punya booking?', 'Already have a booking?') }}</h2>
-        <p>
-          {{
-            t(
-              'Lihat status booking dan kirim bukti transfer.',
-              'See your booking status and send your transfer receipt.',
-            )
-          }}
-        </p>
-        <a :href="bookingStatusPath">{{ t('Cek booking', 'Check booking') }}</a>
-      </template>
-    </section>
-    <section v-else-if="!unit" id="units" class="body">
-      <a v-if="manualPayments" :href="bookingStatusPath">{{ t('Cek booking', 'Check booking') }}</a>
-      <div class="line">
-        <h2>{{ t('Pilihan menginap', 'Our stays') }}</h2>
-        <label
-          ><Users :size="18" /><select v-model="guests" :aria-label="t('Jumlah tamu', 'Guests')">
-            <option v-for="n in Math.max(1, ...site.units.map((u) => u.capacity))" :key="n" :value="n">
-              {{ n }} {{ t('tamu', n === 1 ? 'guest' : 'guests') }}
-            </option></select
-          ><ChevronDown :size="16"
-        /></label>
-      </div>
-      <p v-if="site.demo" class="note">
-        {{
-          t(
-            'Situs contoh · Foto dan harga ilustrasi. Pemesanan dinonaktifkan.',
-            'Demo site · Sample photos and rates. Booking is disabled.',
-          )
-        }}
-      </p>
-      <div class="rooms">
-        <a
-          v-for="room in matches"
-          :key="room.slug"
-          :href="(en ? '/en' : '') + '/unit/' + encodeURIComponent(room.slug)"
-        >
-          <img
-            :src="'/images/' + room.image + '-sm.webp'"
-            :alt="t(room.name, room.en)"
-            width="820"
-            height="640"
-            loading="lazy"
-          />
-          <h3>{{ t(room.name, room.en) }} <ArrowUpRight :size="21" /></h3>
-          <p>
-            {{ room.capacity }} {{ t('tamu', 'guests') }} · {{ price(room.price) }} /
-            {{ t('malam', 'night') }}
-          </p>
-        </a>
-      </div>
-      <p v-if="!matches.length">{{ t('Belum ada unit yang sesuai.', 'No matching stays.') }}</p>
-    </section>
-    <section v-else class="body detail">
-      <div>
-        <a :href="home + '#units'"><ArrowLeft :size="17" />{{ t('Semua villa', 'All stays') }}</a>
-        <h2>{{ name }}</h2>
-        <p>{{ t('Kapasitas hingga', 'Up to') }} {{ unit.capacity }} {{ t('tamu', 'guests') }}</p>
-        <p v-if="unit.minNights > 1">
-          {{ t('Minimal menginap', 'Minimum stay') }} {{ unit.minNights }} {{ t('malam', 'nights') }}
-        </p>
-        <p v-if="unit.description" lang="id">{{ unit.description }}</p>
-        <p>{{ unit.amenities.map((x: string) => x.replaceAll('_', ' ')).join(' · ') }}</p>
-      </div>
-      <p v-if="site.demo" class="notice">
-        {{
-          t(
-            'Anda sedang melihat contoh website villa. Pemesanan dinonaktifkan.',
-            'This is a preview site. Booking is disabled.',
-          )
-        }}
-      </p>
-      <div v-else-if="receipt" class="notice receipt">
-        <p role="status">
-          {{ t('Pemesanan menunggu konfirmasi. Simpan kode ini', 'Booking pending. Save this code') }}
-          <strong>{{ receipt.code }}</strong><template v-if="!manualPayments">
-            · {{ price(receipt.total, receipt.currency) }}</template
+    <WebsiteSections
+      v-if="site.home && !unit && !site.closed"
+      :site="site"
+      :home="site.home"
+      :en="en"
+      :booking-status-path="manualPayments ? bookingStatusPath : undefined"
+    />
+    <template v-else>
+      <section class="view" :class="{ small: unit }">
+        <picture>
+          <source media="(max-width:650px)" :srcset="photo + '-sm.webp'" />
+          <img :src="photo + '.webp'" :alt="name" fetchpriority="high" width="1820" height="1180" />
+        </picture>
+        <header>
+          <a :href="home" class="brand"
+            ><img src="/mark.svg" width="29" height="32" alt="" />{{ site.name }}</a
           >
-        </p>
-        <template v-if="manualPayments">
-          <TransferDetails :booking="receipt" />
-          <a class="send-proof" :href="bookingStatusPath">{{
-            t('Cek booking dan unggah bukti', 'Check booking and upload receipt')
+          <a :href="en ? path : english" :hreflang="en ? 'id' : 'en'" class="lang">{{
+            en ? 'ID' : 'EN'
           }}</a>
+          <a v-if="!site.closed" class="pill" :href="home + '#units'"
+            >{{ t('Pilihan villa', 'Our stays') }} <ArrowDown :size="16"
+          /></a>
+        </header>
+        <div class="headline">
+          <span><MapPin :size="16" /> {{ site.location }}</span>
+          <h1>{{ name }}</h1>
+          <p v-if="site.closed">
+            {{ t('Pemesanan online sedang ditutup.', 'Online booking is currently closed.') }}
+          </p>
+          <p v-else-if="unit">
+            {{ t('Mulai', 'From') }} {{ price(unit.price) }} / {{ t('malam', 'night') }}
+          </p>
+        </div>
+      </section>
+      <section v-if="site.closed" class="body closed">
+        <template v-if="manualPayments">
+          <h2>{{ t('Sudah punya booking?', 'Already have a booking?') }}</h2>
+          <p>
+            {{
+              t(
+                'Lihat status booking dan kirim bukti transfer.',
+                'See your booking status and send your transfer receipt.',
+              )
+            }}
+          </p>
+          <a :href="bookingStatusPath">{{ t('Cek booking', 'Check booking') }}</a>
         </template>
-      </div>
-      <form v-else @submit.prevent="book">
-        <fieldset :disabled="pending" class="booking-fields">
-          <h3>{{ t('Pesan langsung', 'Book directly') }}</h3>
-          <label>Check-in<input v-model="form.check_in" required type="date" /></label>
-          <label
-            >Check-out<input v-model="form.check_out" required type="date" :min="form.check_in"
-          /></label>
-          <label
-            >{{ t('Jumlah tamu', 'Guests')
-            }}<input v-model="form.guests" type="number" required min="1" :max="unit.capacity"
-          /></label>
-          <label
-            >{{ t('Nama lengkap', 'Full name')
-            }}<input v-model="form.guest_name" autocomplete="name" required
-          /></label>
-          <label
-            >Email<input v-model="form.guest_email" autocomplete="email" type="email" required
-          /></label>
-          <p v-if="message" role="alert">{{ message }}</p>
-          <label>
-            {{ t('Nomor HP', 'Phone number') }}
-            <input
-              v-model.trim="form.guest_phone"
-              type="tel"
-              autocomplete="tel"
-              minlength="6"
-              maxlength="30"
-              required
-            />
-          </label>
-          <p v-if="form.check_out && form.check_out <= form.check_in" role="alert">
-            {{ t('Check-out harus setelah check-in.', 'Check-out must be after check-in.') }}
+      </section>
+      <section v-else-if="unit" class="body detail">
+        <div>
+          <a :href="home + '#units'"><ArrowLeft :size="17" />{{ t('Semua villa', 'All stays') }}</a>
+          <h2>{{ name }}</h2>
+          <p>{{ t('Kapasitas hingga', 'Up to') }} {{ unit.capacity }} {{ t('tamu', 'guests') }}</p>
+          <p v-if="unit.minNights > 1">
+            {{ t('Minimal menginap', 'Minimum stay') }} {{ unit.minNights }} {{ t('malam', 'nights') }}
           </p>
-          <p v-if="availabilityMessage" class="notice" role="status">{{ availabilityMessage }}</p>
-          <p v-if="quote && availability !== 'blocked'" class="notice total">
-            {{ t('Total', 'Total') }} <strong>{{ price(quote.total, quote.currency) }}</strong> ·
-            {{ quote.nights }} {{ t('malam', quote.nights === 1 ? 'night' : 'nights') }}
+          <p v-if="unit.description" lang="id">{{ unit.description }}</p>
+          <p>{{ unit.amenities.map((x: string) => x.replaceAll('_', ' ')).join(' · ') }}</p>
+        </div>
+        <p v-if="site.demo" class="notice">
+          {{
+            t(
+              'Anda sedang melihat contoh website villa. Pemesanan dinonaktifkan.',
+              'This is a preview site. Booking is disabled.',
+            )
+          }}
+        </p>
+        <div v-else-if="receipt" class="notice receipt">
+          <p role="status">
+            {{ t('Pemesanan menunggu konfirmasi. Simpan kode ini', 'Booking pending. Save this code') }}
+            <strong>{{ receipt.code }}</strong><template v-if="!manualPayments">
+              · {{ price(receipt.total, receipt.currency) }}</template
+            >
           </p>
-          <button v-if="availability === 'error'" type="button" @click="retryDates">
-            {{ t('Periksa ulang tanggal', 'Check dates again') }}
-          </button>
-          <button :disabled="pending || availability !== 'free'">
-            {{ t('Kirim pemesanan', 'Submit booking') }}
-          </button>
-        </fieldset>
-      </form>
-    </section>
-    <footer>{{ site.name }} · {{ site.location }}</footer>
+          <template v-if="manualPayments">
+            <TransferDetails :booking="receipt" />
+            <a class="send-proof" :href="bookingStatusPath">{{
+              t('Cek booking dan unggah bukti', 'Check booking and upload receipt')
+            }}</a>
+          </template>
+        </div>
+        <form v-else @submit.prevent="book">
+          <fieldset :disabled="pending" class="booking-fields">
+            <h3>{{ t('Pesan langsung', 'Book directly') }}</h3>
+            <label>Check-in<input v-model="form.check_in" required type="date" /></label>
+            <label
+              >Check-out<input v-model="form.check_out" required type="date" :min="form.check_in"
+            /></label>
+            <label
+              >{{ t('Jumlah tamu', 'Guests')
+              }}<input v-model="form.guests" type="number" required min="1" :max="unit.capacity"
+            /></label>
+            <label
+              >{{ t('Nama lengkap', 'Full name')
+              }}<input v-model="form.guest_name" autocomplete="name" required
+            /></label>
+            <label
+              >Email<input v-model="form.guest_email" autocomplete="email" type="email" required
+            /></label>
+            <p v-if="message" role="alert">{{ message }}</p>
+            <label>
+              {{ t('Nomor HP', 'Phone number') }}
+              <input
+                v-model.trim="form.guest_phone"
+                type="tel"
+                autocomplete="tel"
+                minlength="6"
+                maxlength="30"
+                required
+              />
+            </label>
+            <p v-if="form.check_out && form.check_out <= form.check_in" role="alert">
+              {{ t('Check-out harus setelah check-in.', 'Check-out must be after check-in.') }}
+            </p>
+            <p v-if="availabilityMessage" class="notice" role="status">{{ availabilityMessage }}</p>
+            <p v-if="quote && availability !== 'blocked'" class="notice total">
+              {{ t('Total', 'Total') }} <strong>{{ price(quote.total, quote.currency) }}</strong> ·
+              {{ quote.nights }} {{ t('malam', quote.nights === 1 ? 'night' : 'nights') }}
+            </p>
+            <button v-if="availability === 'error'" type="button" @click="retryDates">
+              {{ t('Periksa ulang tanggal', 'Check dates again') }}
+            </button>
+            <button :disabled="pending || availability !== 'free'">
+              {{ t('Kirim pemesanan', 'Submit booking') }}
+            </button>
+          </fieldset>
+        </form>
+      </section>
+      <footer>{{ site.name }} · {{ site.location }}</footer>
+    </template>
   </main>
 </template>
 
@@ -246,11 +206,9 @@ footer {
   margin: auto;
 }
 header,
-.line,
 a,
 h3,
-span,
-.line label {
+span {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -270,7 +228,6 @@ header {
   padding: 12px;
 }
 .pill,
-.line label,
 button {
   border-radius: 36px;
   background: #fffdf5;
@@ -309,41 +266,8 @@ h1 {
 .closed a {
   text-decoration: underline;
 }
-.line,
-h3 {
-  justify-content: space-between;
-}
-.line label {
-  border: 1px solid #deded5;
-  position: relative;
-}
-select {
-  appearance: none;
-  cursor: pointer;
-  padding-right: 26px;
-}
-label svg:last-child {
-  position: absolute;
-  right: 20px;
-  pointer-events: none;
-}
 h2 {
   font-size: clamp(30px, 3.3vw, 52px);
-}
-.rooms {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 28px;
-  margin-top: 34px;
-}
-.rooms a {
-  display: block;
-}
-.rooms img {
-  border-radius: 15px;
-  width: 100%;
-  aspect-ratio: 1.4;
-  object-fit: cover;
 }
 h3 {
   font-size: 19px;
@@ -355,9 +279,6 @@ footer {
   color: #566657;
   font-size: 14px;
   line-height: 1.8;
-}
-.note {
-  margin-top: 14px;
 }
 footer {
   border-top: 1px solid #ddd;
@@ -446,13 +367,8 @@ button {
   .receipt {
     padding: 16px;
   }
-  .rooms,
   .detail {
     grid-template-columns: 1fr;
-  }
-  .line {
-    align-items: start;
-    flex-direction: column;
   }
   .brand {
     font-size: 17px;
@@ -508,9 +424,6 @@ button {
 .pesisir .pill {
   color: #103e4c;
 }
-.pesisir .rooms img {
-  border-radius: 0;
-}
 .laras {
   background: #fffcf6;
   color: #482c20;
@@ -548,9 +461,6 @@ button {
 }
 .laras h1 {
   font-size: clamp(42px, 5.8vw, 96px);
-}
-.laras .rooms img {
-  border-radius: 4px;
 }
 @media (max-width: 720px) {
   .laras .view {
