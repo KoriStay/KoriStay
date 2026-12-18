@@ -20,7 +20,13 @@ Host demo menampilkan konten ilustrasi. Profil host untuk villa aktif menentukan
 
 Console membaca nama paket dari `erp/workspace` dan batas dari `contracts/website/sections.json`. Professional dan Business dapat menambah halaman, mengganti alamat, mengatur urutan halaman, serta menyeret bagian atau memakai tombol panah. Beranda tetap pertama. Setelah turun paket, konten lama tetap bisa diedit dan diterbitkan. Starter boleh menghapus halaman tambahan dan bagian tambahan, serta menyembunyikan bagian bawaan. Laravel memeriksa perubahan setiap kali menyimpan.
 
-Halaman terbit tersedia di `/{slug}` dan `/en/{slug}`. Menu dan sitemap mengikuti daftar halaman dari `public/site` milik host aktif. Nitro membaca `public/site/pages/{slug}` hanya untuk slug yang terdaftar. Halaman tambahan tanpa bagian unit atau fasilitas tidak meminta inventaris. Tema menunggu kontrak backend.
+Halaman terbit tersedia di `/{slug}` dan `/en/{slug}`. Menu dan sitemap mengikuti daftar halaman dari `public/site` milik host aktif. Nitro membaca `public/site/pages/{slug}` hanya untuk slug yang terdaftar. Halaman tambahan tanpa bagian unit atau fasilitas tidak meminta inventaris.
+
+### Tema website (3B.2)
+
+Buka **Website → Tema** untuk mengatur jenis huruf dan ketebalan judul, sudut kartu dan tombol, serta bentuk foto utama. Professional dan Business dapat memilih gaya per isian. Pilihan Bawaan mengikuti template aktif. Starter dapat mempertahankan tema dari paket sebelumnya atau mengembalikan semua pilihan ke bawaan setelah konfirmasi.
+
+Pratinjau mengikuti draf aktif. Situs tamu hanya membaca tema terbit dari Laravel. Saat seluruh pilihan kembali ke bawaan, console mengirim `theme: null`. Jalankan `npm run website:types` setelah kontrak berubah dan periksa pemetaan CSS di `apps/sites/app/features/templates/theme.ts`.
 
 ## Situs terbit dan pratinjau (3A.3)
 

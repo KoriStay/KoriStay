@@ -6,6 +6,7 @@ import { local, language, sectionAnchor, visibleSections } from './sections'
 import SectionImage from './components/SectionImage.vue'
 import UnitCards from './components/UnitCards.vue'
 import GallerySection from './components/GallerySection.vue'
+import { themeStyle } from './theme'
 import './pesisir/theme.css'
 import './laras/theme.css'
 import './rimba/theme.css'
@@ -28,11 +29,15 @@ function images(ids: string[]): WebsitePhoto[] {
 <template>
   <div
     class="villa-home"
-    :style="
+    :data-custom-shape="(site.theme && site.theme.photo_shape !== 'template') || undefined"
+    :data-custom-corners="(site.theme && site.theme.corners !== 'template') || undefined"
+    :data-custom-weight="(site.theme && site.theme.heading_weight !== 'template') || undefined"
+    :style="[
+      themeStyle(site.theme),
       site.brand?.color
         ? { '--ink': site.brand.color, '--accent': site.brand.color, '--label': 'white' }
-        : undefined
-    "
+        : undefined,
+    ]"
     :class="site.template"
   >
     <p v-if="site.demo" class="demo">

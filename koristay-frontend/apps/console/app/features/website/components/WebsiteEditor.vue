@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { thumbnail } from '../thumbnail'
 import {
+  Palette,
   CloudCheck,
   History,
   Layers,
@@ -21,6 +22,7 @@ import type { Action, Version, Media } from '../types'
 import LayoutTools from './LayoutTools.vue'
 import ContentFields from './ContentFields.vue'
 import LivePreview from './LivePreview.vue'
+import ThemePicker from './ThemePicker.vue'
 import TemplatePicker from './TemplatePicker.vue'
 import VersionList from './VersionList.vue'
 import InventoryFields from './InventoryFields.vue'
@@ -46,6 +48,7 @@ const { properties, units, problem, loading: inventoryLoading, load } = useInven
 const tabs = [
   { id: 'home', label: 'Beranda', icon: Layers },
   { id: 'template', label: 'Template', icon: LayoutTemplate },
+  { id: 'theme', label: 'Tema', icon: Palette },
   { id: 'settings', label: 'Pengaturan', icon: Settings2 },
   { id: 'versions', label: 'Riwayat', icon: History },
 ] as const
@@ -91,6 +94,7 @@ const title = computed(() => {
   if (tab.value === 'home')
     return section.value ? sectionLabels[section.value.type] : 'Judul dan SEO halaman'
   if (tab.value === 'settings') return settings.find((item) => item.id === setting.value)?.label
+  if (tab.value === 'theme') return 'Tema website'
   return tab.value === 'template' ? 'Pilih gaya website' : 'Riwayat terbit'
 })
 const locked = computed(() => !!busy.value || dirty.value)
@@ -163,7 +167,8 @@ watch(errors, async (fields) => {
     tab.value = 'home'
     if (draft.value?.pages[Number(parts[2])]) position.value = Number(parts[2])
     index.value = parts[3] === 'sections' ? Number(parts[4]) : -1
-  } else if (parts[1] === 'template') tab.value = 'template'
+  } else if (parts[1] === 'theme') tab.value = 'theme'
+  else if (parts[1] === 'template') tab.value = 'template'
   else {
     tab.value = 'settings'
     setting.value = settings.find((item) => item.id === parts[1])?.id ?? 'inventory'
@@ -236,7 +241,10 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
               <component :is="item.icon" :size="17" />{{ item.label }}
             </button>
           </div>
-          <div class="layout" :class="{ single: tab === 'template' || tab === 'versions' }">
+          <div
+            class="layout"
+            :class="{ single: tab === 'theme' || tab === 'template' || tab === 'versions' }"
+          >
             <nav v-if="tab === 'home' || tab === 'settings'" class="card" aria-label="Bagian editor">
               <button class="theme" @click="tab = 'template'">
                 <img :src="thumbnail(draft.template)" alt="" /><span
@@ -351,6 +359,12 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
                 />
               </template>
               <fieldset v-else :disabled="readonly">
+                <ThemePicker
+                  v-if="tab === 'theme'"
+                  v-model="draft.theme"
+                  :allowed="rules.theme"
+                  :readonly="readonly"
+                />
                 <TemplatePicker v-if="tab === 'template'" v-model="draft.template" />
                 <label
                   v-if="tab === 'home' && position && !section"

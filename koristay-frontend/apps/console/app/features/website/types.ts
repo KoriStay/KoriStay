@@ -1,12 +1,16 @@
 import type { Media } from '../media/types'
-import type { WebsiteGroups, PageFields } from '../../../../../layers/shared/website/content'
+import type {
+  WebsiteGroups,
+  PageFields,
+  WebsiteTheme,
+} from '../../../../../layers/shared/website/content'
 import type { WebsiteSection } from '../../../../../layers/shared/website/registry'
 import type { VillaTemplate } from '../../../../../layers/shared/templates'
 export type { Media }
 export interface Draft extends Omit<WebsiteGroups, 'property_texts'> {
   schema_version: 1
   template: VillaTemplate
-  theme: null
+  theme: WebsiteTheme | null
   properties: ({ id: string } & WebsiteGroups['property_texts'])[]
   unit_order: number[]
   pages: (PageFields & { id: string; sections: WebsiteSection[] })[]

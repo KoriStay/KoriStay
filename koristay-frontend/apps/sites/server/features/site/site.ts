@@ -63,6 +63,7 @@ export function resolveWebsite(event: H3Event) {
 }
 
 interface Identity extends Pick<WebsiteGroups, 'brand' | 'legal' | 'contact' | 'seo'> {
+  theme: PublishedSite['theme']
   template: PublishedSite['template']
   pages: PublishedSite['pages']
   unit_order: number[]
@@ -158,6 +159,7 @@ export async function websiteData(event: H3Event, options: Options = {}): Promis
     if (identity) {
       site.name = identity.brand.name || name
       site.brand = identity.brand
+      site.theme = identity.theme
       site.legal = identity.legal
       site.logo = identity.media[identity.brand.logo || '']
       site.template = villaTemplates.includes(identity.template) ? identity.template : template

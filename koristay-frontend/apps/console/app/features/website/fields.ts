@@ -1,6 +1,7 @@
 import contract from '../../../../../../contracts/website/sections.json' with { type: 'json' }
 import type { SectionKind } from '../../../../../layers/shared/website/registry'
 export const { groups, sections, plans, limits, default_home: defaultHome } = contract
+export const themeFields = contract.theme
 export const { slug, ...pageFields } = contract.page.fields
 export const sectionLabels: Record<SectionKind, string> = {
   hero: 'Pembuka',

@@ -131,6 +131,8 @@ test('viewers cannot edit and switching to a partial workspace removes Website',
     ),
   )
   await expect(page.getByRole('button', { name: 'senja', exact: true })).toBeDisabled()
+  await page.locator('.tabs').getByText('Tema').click()
+  await expect(page.getByRole('button', { name: 'Georgia' })).toBeDisabled()
   await page.getByLabel('Workspace', { exact: true }).click()
   await page.getByRole('option', { name: 'Villa Selatan' }).click()
   await expect(page.locator('.editor')).toHaveCount(0)
@@ -140,7 +142,7 @@ test('website panels fit phones and desktop', async ({ page }) => {
   await open(page, true, false, true)
   for (const width of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width, height: 850 })
-    for (const tab of ['Beranda', 'Template']) {
+    for (const tab of ['Beranda', 'Template', 'Tema']) {
       await page.locator('.tabs').getByText(tab).click()
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       expect(await page.locator('.panel').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(

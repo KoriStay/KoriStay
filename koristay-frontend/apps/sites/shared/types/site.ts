@@ -1,4 +1,4 @@
-import type { WebsiteGroups, Localized } from '../../../../layers/shared/website/content'
+import type { WebsiteGroups, Localized, WebsiteTheme } from '../../../../layers/shared/website/content'
 import type { WebsiteHome, WebsitePhoto } from './website'
 import type { VillaTemplate } from '../../../../layers/shared/templates'
 export interface SiteProfile {
@@ -36,6 +36,7 @@ export interface SiteUnit {
   image: string
 }
 export interface PublishedSite {
+  theme?: WebsiteTheme | null
   brand?: WebsiteGroups['brand']
   logo?: WebsitePhoto
   legal?: WebsiteGroups['legal']
