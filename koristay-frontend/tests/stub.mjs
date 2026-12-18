@@ -30,8 +30,80 @@ createServer(async (req, res) => {
   function respond(data) {
     res.end(JSON.stringify(data))
   }
+  if (tenant === 'group') {
+    const empty = { id: null, en: null }
+    const properties = ['utara', 'selatan'].map((slug) => ({
+      id: slug,
+      slug,
+      name: 'Villa ' + slug,
+      address: { city: 'Sleman' },
+      about: { id: 'Tentang ' + slug, en: null },
+      directions: empty,
+      rules: empty,
+    }))
+    const units = properties.map((p, i) => ({
+      id: i + 1,
+      property_id: p.id,
+      name: 'Kamar ' + p.slug,
+      slug: p.slug,
+      base_price: 100000,
+      max_guests: 2,
+      photos: [],
+    }))
+    if (path === '/api/public/site')
+      return respond({
+        data: {
+          brand: { name: 'Villa Grup' },
+          template: 'senja',
+          media: {},
+          seo: { title: empty, description: empty },
+          contact: {},
+          unit_order: [2, 1],
+        },
+      })
+    if (path === '/api/public/site/pages')
+      return respond({
+        data: {
+          properties,
+          media: {},
+          seo_title: empty,
+          seo_description: empty,
+          sections: [
+            {
+              type: 'hero',
+              id: 'hero',
+              visible: true,
+              content: {
+                title: { id: 'Rumah', en: null },
+                subtitle: empty,
+                button_label: empty,
+                alignment: 'left',
+              },
+            },
+            {
+              type: 'units',
+              id: 'units',
+              visible: true,
+              content: { property: null, heading: empty, intro: empty },
+            },
+            {
+              type: 'location',
+              id: 'location',
+              visible: true,
+              content: { property: null, heading: empty },
+            },
+          ],
+        },
+      })
+    if (path === '/api/public/units') return respond({ data: units, meta: { last_page: 1 } })
+    if (path === '/api/public/properties/utara') return respond({ data: properties[0] })
+  }
   if (path === '/visitors') return respond(visitors.splice(0))
   if (path.startsWith('/api/')) visitors.push(req.headers['x-forwarded-for'])
+  if (path === '/api/public/site' || /^\/api\/public\/units\/[a-z0-9-]+$/.test(path)) {
+    res.statusCode = tenant === 'villa-closed' ? 403 : 404
+    return respond({})
+  }
   if (path === '/api/public/units' && tenant === 'empty')
     return respond({ data: [], meta: { last_page: 1 } })
   if (path === '/api/public/units' && tenant === 'villa-closed') {

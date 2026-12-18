@@ -148,3 +148,16 @@ for (const theme of villaTemplates.filter((theme) => villaLayouts[theme] === 'sp
     }
   })
 }
+
+test('multi-property websites link only their own homes and filter inventory', async ({ request }) => {
+  const read = (path: string) => request.get(base + path, { headers: { Host: 'group.example' } })
+  const home = await (await read('/')).text()
+  expect(home).toContain('href="/properti/utara"')
+  expect(home.indexOf('Kamar selatan')).toBeLessThan(home.indexOf('Kamar utara'))
+  const detail = await (await read('/en/properti/utara')).text()
+  expect(detail).toContain('Kamar utara')
+  expect(detail).not.toContain('Kamar selatan')
+  expect(detail).toContain('https://group.example/en/properti/utara')
+  expect((await read('/properti/unknown')).status()).toBe(404)
+  expect(await (await read('/sitemap.xml')).text()).toContain('/en/properti/utara')
+})

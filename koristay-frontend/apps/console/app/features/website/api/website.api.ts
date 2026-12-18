@@ -7,6 +7,12 @@ export function websiteApi(api: ConsoleApi, signal: AbortSignal) {
   const send = (path: string, method: 'POST' | 'PATCH' | 'DELETE', body: Record<string, unknown>) =>
     api.request<ApiResponse<Website>>(base + path, { method, body, signal })
   return {
+    preview: () =>
+      api.request<ApiResponse<{ token: string; expires_at: string }>>(base + '/preview', {
+        method: 'POST',
+        body: {},
+        signal,
+      }),
     read: () => api.request<ApiResponse<Website>>(base, { signal }),
     save: (revision: number, content: Draft) => send('/draft', 'PATCH', { revision, content }),
     apply: (action: Action, revision: number, id?: string) =>

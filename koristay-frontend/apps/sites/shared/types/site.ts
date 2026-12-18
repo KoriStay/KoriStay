@@ -1,4 +1,5 @@
-import type { WebsiteHome } from './website'
+import type { WebsiteGroups, Localized } from '../../../../layers/shared/website/content'
+import type { WebsiteHome, WebsitePhoto } from './website'
 import type { VillaTemplate } from '../../../../layers/shared/templates'
 export interface SiteProfile {
   tenant: string
@@ -13,12 +14,15 @@ export interface PublicUnit {
   slug: string
   name: string
   description: string | null
+  photos?: WebsitePhoto[]
+  property_id?: string | null
   base_price: number
   min_nights?: number
   max_guests: number
   amenities: string[] | null
 }
 export interface SiteUnit {
+  photos?: WebsitePhoto[]
   propertyId?: string
   id: number
   slug: string
@@ -32,6 +36,11 @@ export interface SiteUnit {
   image: string
 }
 export interface PublishedSite {
+  brand?: WebsiteGroups['brand']
+  logo?: WebsitePhoto
+  legal?: WebsiteGroups['legal']
+  seo?: { title: Localized; description: Localized }
+  propertySlug?: string
   home?: WebsiteHome
   name: string
   location: string

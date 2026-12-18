@@ -19,10 +19,12 @@ import { useInventory } from '../composables/useInventory'
 import { groups, sections, sectionLabels, pageFields } from '../fields'
 import type { Action, Version, Media } from '../types'
 import ContentFields from './ContentFields.vue'
+import LivePreview from './LivePreview.vue'
 import TemplatePicker from './TemplatePicker.vue'
 import VersionList from './VersionList.vue'
 import InventoryFields from './InventoryFields.vue'
 
+const preview = ref(false)
 const workspace = useWorkspaceContext()
 const {
   site,
@@ -160,6 +162,9 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
       "
     >
       <div v-if="site" class="actions">
+        <UButton variant="outline" class="save" :aria-pressed="preview" @click="preview = !preview">{{
+          preview ? 'Tutup pratinjau' : 'Pratinjau'
+        }}</UButton>
         <span class="status" role="status"><CloudCheck v-if="!dirty" :size="17" />{{ status }}</span>
         <UButton
           v-if="editable && dirty"
@@ -185,148 +190,166 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
     <p v-if="notice" class="feedback" role="status"><Check :size="16" />{{ notice }}</p>
     <p v-if="!site && busy">Memuat website…</p>
     <template v-if="site && draft && page">
-      <div class="tabs">
-        <button
-          v-for="item in tabs"
-          :key="item.id"
-          :aria-pressed="tab === item.id"
-          @click="tab = item.id"
-        >
-          <component :is="item.icon" :size="17" />{{ item.label }}
-        </button>
-      </div>
-      <div class="layout" :class="{ single: tab === 'template' || tab === 'versions' }">
-        <nav v-if="tab === 'home' || tab === 'settings'" class="card" aria-label="Bagian editor">
-          <button class="theme" @click="tab = 'template'">
-            <img :src="thumbnail(draft.template)" alt="" /><span
-              >Template<strong>{{ draft.template }}</strong></span
-            ><LayoutTemplate :size="18" />
-          </button>
-          <template v-if="tab === 'home'">
-            <p>Isi beranda</p>
+      <div class="studio" :class="{ split: preview }">
+        <LivePreview
+          v-if="preview"
+          :draft="draft"
+          :media="media"
+          :en="locale === 'en'"
+          @close="preview = false"
+        />
+        <div class="forms">
+          <div class="tabs">
             <button
-              v-for="(row, i) in page.sections"
-              :key="row.id"
-              :aria-pressed="i === index"
-              @click="index = i"
-            >
-              <span class="num">{{ String(i + 1).padStart(2, '0') }}</span>{{ sectionLabels[row.type] }}
-              <AlertCircle
-                v-if="invalid(path(i))"
-                class="ml-auto text-error"
-                :size="16"
-                aria-label="Perlu diperiksa"
-              />
-              <EyeOff v-else-if="!row.visible" class="ml-auto" :size="15" aria-label="Disembunyikan" />
-            </button>
-            <button :aria-pressed="index === -1" @click="index = -1">Judul dan SEO halaman</button>
-          </template>
-          <template v-else
-            ><p>Pengaturan</p>
-            <button
-              v-for="item in settings"
+              v-for="item in tabs"
               :key="item.id"
-              :aria-pressed="setting === item.id"
-              @click="setting = item.id"
+              :aria-pressed="tab === item.id"
+              @click="tab = item.id"
             >
-              {{ item.label
-              }}<AlertCircle
-                v-if="invalid('content.' + item.id)"
-                class="ml-auto text-error"
-                :size="16"
-              /></button
-          ></template>
-        </nav>
-        <div class="card panel">
-          <div class="heading">
-            <h2>{{ title }}</h2>
-            <div
-              v-if="tab === 'home' || (tab === 'settings' && ['seo', 'inventory'].includes(setting))"
-              class="locale"
-              aria-label="Bahasa konten"
-            >
-              <button
-                v-for="lang in ['id', 'en'] as const"
-                :key="lang"
-                :aria-pressed="locale === lang"
-                @click="locale = lang"
-              >
-                {{ lang.toUpperCase() }}
+              <component :is="item.icon" :size="17" />{{ item.label }}
+            </button>
+          </div>
+          <div class="layout" :class="{ single: tab === 'template' || tab === 'versions' }">
+            <nav v-if="tab === 'home' || tab === 'settings'" class="card" aria-label="Bagian editor">
+              <button class="theme" @click="tab = 'template'">
+                <img :src="thumbnail(draft.template)" alt="" /><span
+                  >Template<strong>{{ draft.template }}</strong></span
+                ><LayoutTemplate :size="18" />
               </button>
+              <template v-if="tab === 'home'">
+                <p>Isi beranda</p>
+                <button
+                  v-for="(row, i) in page.sections"
+                  :key="row.id"
+                  :aria-pressed="i === index"
+                  @click="index = i"
+                >
+                  <span class="num">{{ String(i + 1).padStart(2, '0') }}</span>{{
+                    sectionLabels[row.type]
+                  }}
+                  <AlertCircle
+                    v-if="invalid(path(i))"
+                    class="ml-auto text-error"
+                    :size="16"
+                    aria-label="Perlu diperiksa"
+                  />
+                  <EyeOff
+                    v-else-if="!row.visible"
+                    class="ml-auto"
+                    :size="15"
+                    aria-label="Disembunyikan"
+                  />
+                </button>
+                <button :aria-pressed="index === -1" @click="index = -1">Judul dan SEO halaman</button>
+              </template>
+              <template v-else
+                ><p>Pengaturan</p>
+                <button
+                  v-for="item in settings"
+                  :key="item.id"
+                  :aria-pressed="setting === item.id"
+                  @click="setting = item.id"
+                >
+                  {{ item.label
+                  }}<AlertCircle
+                    v-if="invalid('content.' + item.id)"
+                    class="ml-auto text-error"
+                    :size="16"
+                  /></button
+              ></template>
+            </nav>
+            <div class="card panel">
+              <div class="heading">
+                <h2>{{ title }}</h2>
+                <div
+                  v-if="tab === 'home' || (tab === 'settings' && ['seo', 'inventory'].includes(setting))"
+                  class="locale"
+                  aria-label="Bahasa konten"
+                >
+                  <button
+                    v-for="lang in ['id', 'en'] as const"
+                    :key="lang"
+                    :aria-pressed="locale === lang"
+                    @click="locale = lang"
+                  >
+                    {{ lang.toUpperCase() }}
+                  </button>
+                </div>
+              </div>
+              <div v-if="tab === 'home' && section" class="visibility">
+                <span>{{ sections[section.type].description }}</span>
+                <USwitch
+                  v-model="section.visible"
+                  :label="section.visible ? 'Tampil' : 'Tersembunyi'"
+                  :disabled="readonly"
+                />
+              </div>
+              <p v-if="tab === 'template'" class="hint">
+                Gambar memakai data contoh. Mengganti template mempertahankan isi draf Anda.
+              </p>
+              <p v-if="problem" role="alert">
+                Gagal memuat properti dan unit. <button @click="load">Coba lagi</button>
+              </p>
+              <VersionList
+                v-if="tab === 'versions'"
+                :key="site.revision"
+                :published="site.published?.number"
+                :editable="editable"
+                :locked="locked"
+                @restore="confirmAction('restore', $event)"
+              />
+              <template v-else-if="tab === 'settings' && setting === 'inventory'">
+                <p v-if="inventoryLoading">Memuat properti dan unit…</p>
+                <InventoryFields
+                  v-else
+                  v-model="draft"
+                  :units="units"
+                  :properties="properties"
+                  :errors="errors"
+                  :locale="locale"
+                  :readonly="readonly"
+                />
+              </template>
+              <fieldset v-else :disabled="readonly">
+                <TemplatePicker v-if="tab === 'template'" v-model="draft.template" />
+                <ContentFields
+                  v-else-if="activeFields"
+                  :key="activeFields.path"
+                  v-bind="activeFields"
+                  :readonly="readonly"
+                  :properties="properties"
+                  :media="media"
+                  :errors="errors"
+                  :locale="locale"
+                  @photos="remember"
+                />
+              </fieldset>
+              <div class="foot">
+                <span v-if="site.restored_from">Draf dari versi {{ site.restored_from }}</span>
+                <span v-else-if="site.updated_at"
+                  >{{ site.updated_by?.name }} ·
+                  {{
+                    new Date(site.updated_at).toLocaleString('id-ID', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })
+                  }}</span
+                >
+                <span v-else>Belum diterbitkan</span>
+                <UButton
+                  v-if="editable && site.published && site.unpublished_changes"
+                  variant="ghost"
+                  color="error"
+                  :disabled="locked"
+                  @click="confirmAction('discard')"
+                  >Buang draf</UButton
+                >
+              </div>
             </div>
           </div>
-          <div v-if="tab === 'home' && section" class="visibility">
-            <span>{{ sections[section.type].description }}</span>
-            <USwitch
-              v-model="section.visible"
-              :label="section.visible ? 'Tampil' : 'Tersembunyi'"
-              :disabled="readonly"
-            />
-          </div>
-          <p v-if="tab === 'template'" class="hint">
-            Gambar memakai data contoh. Mengganti template mempertahankan isi draf Anda.
-          </p>
-          <p v-if="problem" role="alert">
-            Gagal memuat properti dan unit. <button @click="load">Coba lagi</button>
-          </p>
-          <VersionList
-            v-if="tab === 'versions'"
-            :key="site.revision"
-            :published="site.published?.number"
-            :editable="editable"
-            :locked="locked"
-            @restore="confirmAction('restore', $event)"
-          />
-          <template v-else-if="tab === 'settings' && setting === 'inventory'">
-            <p v-if="inventoryLoading">Memuat properti dan unit…</p>
-            <InventoryFields
-              v-else
-              v-model="draft"
-              :units="units"
-              :properties="properties"
-              :errors="errors"
-              :locale="locale"
-              :readonly="readonly"
-            />
-          </template>
-          <fieldset v-else :disabled="readonly">
-            <TemplatePicker v-if="tab === 'template'" v-model="draft.template" />
-            <ContentFields
-              v-else-if="activeFields"
-              :key="activeFields.path"
-              v-bind="activeFields"
-              :readonly="readonly"
-              :properties="properties"
-              :media="media"
-              :errors="errors"
-              :locale="locale"
-              @photos="remember"
-            />
-          </fieldset>
-          <div class="foot">
-            <span v-if="site.restored_from">Draf dari versi {{ site.restored_from }}</span>
-            <span v-else-if="site.updated_at"
-              >{{ site.updated_by?.name }} ·
-              {{
-                new Date(site.updated_at).toLocaleString('id-ID', {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })
-              }}</span
-            >
-            <span v-else>Belum diterbitkan</span>
-            <UButton
-              v-if="editable && site.published && site.unpublished_changes"
-              variant="ghost"
-              color="error"
-              :disabled="locked"
-              @click="confirmAction('discard')"
-              >Buang draf</UButton
-            >
-          </div>
         </div>
-      </div>
-    </template>
+      </div></template
+    >
     <ResourceDialog
       ref="dialog"
       :title="actions[operation]"
@@ -346,8 +369,8 @@ defineExpose({ refresh, canLeave, loading: computed(() => !!busy.value) })
         {{ site?.published?.number }}.
       </p>
       <p v-else>
-        Terbitkan draf sebagai versi baru? Versi sebelumnya tetap tersedia di riwayat. Tampilan situs
-        tamu masih mengikuti konfigurasi domain sampai integrasi situs publik tersedia.
+        Terbitkan draf sebagai versi baru? Versi sebelumnya tetap tersedia di riwayat. Tamu akan melihat
+        perubahan ini di situs villa.
       </p>
     </ResourceDialog>
   </div>

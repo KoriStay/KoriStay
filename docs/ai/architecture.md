@@ -64,7 +64,7 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 
 ### Editor website di console
 
-Modul [editor 3A.2](../../koristay-frontend/README.md#editor-website-3a2) terhubung ke draf dan versi Laravel lewat Nitro. Editor menyimpan perubahan per workspace dan menyediakan unggahan foto. Aplikasi situs tamu masih memakai profil host sampai 3A.3.
+Modul [editor 3A.2](../../koristay-frontend/README.md#editor-website-3a2) terhubung ke draf dan versi Laravel lewat Nitro. Editor menyimpan perubahan per workspace dan menyediakan unggahan foto. Situs tamu membaca versi terbit Laravel. Profil host tetap dipakai sebelum terbit pertama. Lihat [konfigurasi iframe](../../koristay-frontend/README.md#situs-terbit-dan-pratinjau-3a3).
 
 ### Halaman marketing
 

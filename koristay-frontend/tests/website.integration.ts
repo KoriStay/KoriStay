@@ -45,7 +45,29 @@ test('owner edits website content, uploads, publishes, restores and discards thr
   }
   await publish()
   await expect(editor.getByText('Lengkapi sebelum diterbitkan.')).toBeVisible()
+  const previewUrl = 'http://127.0.0.1:4121'
+  const frame = await page.request.get(previewUrl + '/preview')
+  expect(frame.headers()['content-security-policy']).toContain('frame-ancestors ' + host)
+  expect(frame.headers()['x-robots-tag']).toContain('noindex')
+  expect(
+    (await page.request.get(previewUrl + '/preview', { headers: { Host: 'villa.example' } })).status(),
+  ).toBe(404)
+  expect(
+    (
+      await page.request.post(previewUrl + '/api/preview', {
+        headers: { Origin: previewUrl, 'X-Tenant': 'kori-canggu', 'X-Preview-Token': 'invalid' },
+      })
+    ).status(),
+  ).toBe(401)
+  expect((await page.request.post(previewUrl + '/api/bookings', { data: {} })).status()).toBe(404)
+  const guest = () => page.request.get('http://127.0.0.1:4121/', { headers: { Host: 'villa.example' } })
+  await editor.getByRole('button', { name: 'Pratinjau', exact: true }).click()
+  const preview = page.frameLocator('iframe[title="Pratinjau website"]')
+  await expect(preview.locator('h1')).toBeVisible({ timeout: 10000 })
   await title.fill('Rumah Pinus')
+  await expect(preview.locator('h1')).toHaveText('Rumah Pinus')
+  expect(await (await guest()).text()).not.toContain('Rumah Pinus')
+  await editor.getByRole('button', { name: 'Tutup pratinjau' }).click()
   await editor.getByRole('button', { name: 'EN', exact: true }).click()
   await title.fill('Pine House')
   await editor.getByRole('button', { name: 'Pilih atau unggah foto' }).click()
@@ -58,6 +80,9 @@ test('owner edits website content, uploads, publishes, restores and discards thr
   await expect(editor.getByText('Draf tersimpan')).toBeVisible()
   await publish()
   await expect(editor.getByText('Versi 1 berhasil diterbitkan.')).toBeVisible()
+  const published = await guest()
+  expect(published.status()).toBe(200)
+  expect(await published.text()).toContain('Rumah Pinus')
   const first = await read()
   expect(first.draft.pages[0].sections[0].content.title).toEqual({ id: 'Rumah Pinus', en: 'Pine House' })
   await editor.getByRole('button', { name: 'ID', exact: true }).click()

@@ -21,6 +21,7 @@ export default defineConfig({
         NUXT_PUBLIC_MANUAL_PAYMENTS: 'true',
         NUXT_API_BASE: 'http://127.0.0.1:4110/api',
         NUXT_SITE_HOSTS: JSON.stringify({
+          'group.example': { tenant: 'group', name: 'Legacy', location: 'Bali', photo: 'pool' },
           'villa.example': { name: 'Villa Live', tenant: 'villa-live', location: 'Bali', photo: 'pool' },
           'empty.example': { name: 'Villa Baru', tenant: 'empty', location: 'Bali', photo: 'pool' },
           'closed.example': {

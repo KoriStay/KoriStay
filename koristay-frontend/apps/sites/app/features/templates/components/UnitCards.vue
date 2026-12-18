@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SectionImage from './SectionImage.vue'
 import { Users, ChevronDown, ArrowUpRight } from '@lucide/vue'
 import type { SiteUnit } from '../../../../shared/types/site'
 const props = defineProps<{ units: SiteUnit[]; en: boolean }>()
@@ -30,7 +31,13 @@ const price = new Intl.NumberFormat('id-ID', {
       :key="room.id"
       :href="(en ? '/en' : '') + '/unit/' + encodeURIComponent(room.slug)"
     >
-      <img
+      <SectionImage
+        v-if="room.photos?.length"
+        :photo="room.photos[0]"
+        :en="en"
+        sizes="(max-width:760px) 88vw, 40vw"
+      /><img
+        v-else
         :src="'/images/' + room.image + '-sm.webp'"
         width="820"
         height="640"

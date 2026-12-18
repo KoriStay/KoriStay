@@ -2,13 +2,15 @@
 import '../../../../../../layers/shared/villa-themes.css'
 import { villaLayouts } from '../../../../../../layers/shared/templates'
 import { MapPin, ArrowLeft, ArrowDown } from '@lucide/vue'
+import GallerySection from '../../templates/components/GallerySection.vue'
+import SectionImage from '../../templates/components/SectionImage.vue'
 import WebsiteSections from '../../templates/WebsiteSections.vue'
 import { usePublishedSite } from '../composables/usePublishedSite'
 import { useVillaMetadata } from '../composables/useVillaMetadata'
 import { useVillaBooking } from '../../booking/composables/useVillaBooking'
 import TransferDetails from '../../booking/components/TransferDetails.vue'
-const props = defineProps<{ slug?: string }>()
-const { data, error } = await usePublishedSite(!props.slug)
+const props = defineProps<{ slug?: string; property?: string }>()
+const { data, error } = await usePublishedSite(!props.slug, props.slug, props.property)
 if (!data.value)
   throw createError({ statusCode: error.value?.statusCode || 502, statusMessage: 'Site unavailable' })
 const site = data.value
@@ -42,7 +44,9 @@ const { form, pending, message, receipt, quote, book, availability, availability
     />
     <template v-else>
       <section class="view" :class="{ small: unit }">
-        <picture>
+        <picture v-if="unit?.photos?.length"
+          ><SectionImage :photo="unit.photos[0]" :en="en" sizes="100vw" priority /></picture
+        ><picture v-else>
           <source media="(max-width:650px)" :srcset="photo + '-sm.webp'" />
           <img :src="photo + '.webp'" :alt="name" fetchpriority="high" width="1820" height="1180" />
         </picture>
@@ -83,6 +87,9 @@ const { form, pending, message, receipt, quote, book, availability, availability
         </template>
       </section>
       <section v-else-if="unit" class="body detail">
+        <div v-if="unit.photos && unit.photos.length > 1" style="grid-column: 1/-1">
+          <GallerySection :photos="unit.photos" :en="en" carousel />
+        </div>
         <div>
           <a :href="home + '#units'"><ArrowLeft :size="17" />{{ t('Semua villa', 'All stays') }}</a>
           <h2>{{ name }}</h2>

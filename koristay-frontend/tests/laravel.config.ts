@@ -12,6 +12,8 @@ export default defineConfig({
       cwd: process.cwd(),
       port: 4121,
       env: {
+        NUXT_PUBLIC_PREVIEW_ORIGIN: 'http://127.0.0.1:4121',
+        NUXT_PUBLIC_EDITOR_ORIGIN: 'http://127.0.0.1:4122',
         HOST: '127.0.0.1',
         PORT: '4121',
         NUXT_API_BASE: 'http://127.0.0.1:4120/api',
@@ -30,6 +32,8 @@ export default defineConfig({
       cwd: process.cwd(),
       port: 4122,
       env: {
+        NUXT_PUBLIC_PREVIEW_ORIGIN: 'http://127.0.0.1:4121',
+        NUXT_PUBLIC_EDITOR_ORIGIN: 'http://127.0.0.1:4122',
         HOST: '127.0.0.1',
         PORT: '4122',
         NUXT_CONSOLE_ORIGIN: 'http://127.0.0.1:4122',

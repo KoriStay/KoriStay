@@ -1,6 +1,8 @@
 export default defineEventHandler(async (event) => {
-  const { units, origin } = await websiteData(event)
+  const { units, origin, home } = await websiteData(event, { home: true })
   const pages = ['/', ...units.map((u) => '/unit/' + encodeURIComponent(u.slug))]
+  if (home && home.properties.length > 1)
+    for (const p of home.properties) if (p.slug) pages.push('/properti/' + encodeURIComponent(p.slug))
   const urls = pages.flatMap((p) => [p, p === '/' ? '/en' : '/en' + p])
   setResponseHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
   return (
