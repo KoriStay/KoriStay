@@ -11,6 +11,7 @@ use App\Models\TenantInvitation;
 use App\Models\TenantMember;
 use App\Models\Unit;
 use App\Models\User;
+use App\Models\Website;
 use App\Support\AuditData;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +31,7 @@ class ActivityLogResource extends JsonResource
             Unit::class => 'unit',
             Booking::class => 'booking',
             Media::class => 'media',
+            Website::class => 'website',
             default => null,
         };
         $subjectId = $metadata['subject_ulid'] ?? null;

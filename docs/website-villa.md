@@ -295,8 +295,9 @@ Semua tabel memakai `tenant_id`, ULID untuk API, dan foreign key komposit sesuai
 
 | Tabel | Isi |
 |---|---|
-| `websites` | Satu per tenant: subdomain unik, `draft` (jsonb), `draft_revision`, siapa dan kapan draf terakhir diubah, versi terbit, waktu terbit pertama |
+| `websites` | Satu per tenant: `draft` (jsonb), `draft_revision`, nomor versi yang terakhir disalin ke draf, siapa dan kapan draf terakhir diubah. Versi tayang adalah versi bernomor terbesar. Kolom subdomain unik ditambahkan di 3C |
 | `website_versions` | Versi terbit yang tidak dapat diubah: nomor unik per website, `content` (jsonb), versi skema isi, penerbit, waktu terbit, asal versi bila disalin dari versi lama |
+| `website_media` | Foto yang dipakai draf atau setiap versi. Foto di sini tidak dapat dihapus, dan foto versi tayang menjadi publik |
 | `media` | Foto per tenant: properti opsional, status pemrosesan, jenis file, lebar, tinggi, lebar salinan WebP, ukuran salinan, publik atau privat, alt dua bahasa, pengunggah. Lokasi file diturunkan dari ULID |
 | `unit_photos` | Foto unit berurutan: unit, foto dan posisi |
 | `website_domains` | Domain sendiri (3C): host unik, host utama atau bukan, status `pending`, `dns_verified`, `ssl_pending`, `active`, `failing` atau `disabled`, alasan gagal, token verifikasi, waktu verifikasi dan pemeriksaan terakhir |
@@ -335,7 +336,7 @@ Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, 
 | 3B.2 | Halaman tambahan dan tema | Editor halaman, tipografi dan gaya |
 | 3C | Subdomain, domain, DNS, HTTPS dan resolve host | Pengaturan domain dan status aktivasi |
 
-`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Selama menunggu API 3A.3, Nitro menyusun isi dari profil host dan unit publik. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
+`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend 3A.2 selesai pada tanggal yang sama. Sampai 3B.1, Laravel menolak perubahan susunan halaman dan bagian untuk semua paket. Selama menunggu API 3A.3, Nitro menyusun isi dari profil host dan unit publik. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
 
 Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates/{pesisir,laras,rimba}` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
 

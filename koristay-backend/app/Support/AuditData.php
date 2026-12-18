@@ -28,13 +28,14 @@ final class AuditData
             'rate' => ['kind', 'start_date', 'end_date', 'price', 'weekend_price', 'min_nights'],
             'proof' => ['status', 'reason', 'amount'],
             'bank_account' => ['bank_name', 'account_ending'],
+            'website' => ['template', 'version'],
             default => [],
         };
         $result = [];
         foreach (Arr::only($input ?? [], $fields) as $key => $value) {
             if ($value === null) {
                 $result[$key] = null;
-            } elseif (in_array($key, ['unit', 'guests', 'total_price', 'amount', 'price', 'weekend_price', 'min_nights'], true)) {
+            } elseif (in_array($key, ['unit', 'guests', 'total_price', 'amount', 'price', 'weekend_price', 'min_nights', 'version'], true)) {
                 if (is_int($value)) {
                     $result[$key] = $value;
                 }
