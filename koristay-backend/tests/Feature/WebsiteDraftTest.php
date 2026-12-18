@@ -125,7 +125,9 @@ it('refuses content outside the contract', function (string $path, mixed $value,
     'unknown section field' => ['pages.0.sections.0.content.html', '<b>hi</b>', 'content.pages.0.sections.0.content.html'],
     'other schema version' => ['schema_version', 2, 'content.schema_version'],
     'unknown template' => ['template', 'tropical-minimal', 'content.template'],
-    'theme before 3B' => ['theme', ['font' => 'serif'], 'content.theme'],
+    'theme that is text' => ['theme', 'serif', 'content.theme'],
+    'unknown theme field' => ['theme', ['font' => 'serif'], 'content.theme.font'],
+    'unknown theme option' => ['theme.corners', 'pill', 'content.theme.corners'],
     'too long, counted in characters' => ['brand.name', str_repeat('é', 61), 'content.brand.name'],
     'new line in a title' => ['pages.0.sections.0.content.title.id', "Satu\nDua", 'content.pages.0.sections.0.content.title.id'],
     'English without Indonesian' => ['pages.0.sections.0.content.subtitle', ['id' => null, 'en' => 'Rice fields'], 'content.pages.0.sections.0.content.subtitle.en'],
@@ -201,6 +203,35 @@ it('keeps the contract limits on any plan', function () {
     saveSections([...$sections, ['id' => 's_0a1b2c3d', 'type' => 'map', 'visible' => false]])->assertJsonValidationErrors(['content.pages.0.sections.9.type']);
     saveSections([...$sections, ...array_map($text, range(1, 12))])->assertJsonValidationErrors(['content.pages.0.sections']);
     expect(Website::withoutGlobalScope(TenantScope::class)->count())->toBe(0);
+});
+
+it('lets larger plans choose a theme and stores one that follows the template as null', function (string $plan) {
+    $this->tenant->forceFill(['plan' => $plan])->save();
+
+    $theme = saveDraft(['theme' => ['heading_font' => 'serif', 'corners' => 'round']])->assertOk()->json('data.draft.theme');
+    expect($theme)->toEqual(['heading_font' => 'serif', 'heading_weight' => 'template', 'corners' => 'round', 'photo_shape' => 'template']);
+    saveDraft(['theme.heading_weight' => 'bold', 'theme.photo_shape' => 'arch'])->assertOk()->assertJsonPath('data.draft.theme.photo_shape', 'arch');
+    saveDraft(['theme' => ['heading_font' => 'template', 'corners' => 'template']])->assertOk()->assertJsonPath('data.draft.theme', null);
+})->with(['professional', 'business']);
+
+it('lets the Starter plan keep a theme from a larger plan or return to the template, but not change it', function () {
+    $this->tenant->forceFill(['plan' => 'starter'])->save();
+    saveDraft(['theme.heading_font' => 'serif'])->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot change the theme.');
+    // Naming the template's own style is no change.
+    saveDraft(['theme' => ['corners' => 'template']])->assertOk()->assertJsonPath('data.draft.theme', null);
+
+    $this->tenant->forceFill(['plan' => 'professional'])->save();
+    saveDraft(['theme' => ['heading_font' => 'serif', 'corners' => 'round']])->assertOk();
+    $this->tenant->forceFill(['plan' => 'starter'])->save();
+
+    saveDraft(['brand.name' => 'Rumah Sawah Ubud', 'pages.0.sections.0.content.photo' => websitePhoto()])->assertOk()->assertJsonPath('data.draft.theme.heading_font', 'serif');
+    saveDraft(['theme.corners' => 'soft'])->assertStatus(402);
+    saveDraft(['theme.corners' => 'template'])->assertStatus(402)->assertJsonPath('message', 'The starter plan cannot change the theme.');
+    publishWebsite()->assertOk();
+    $this->getJson('/api/public/site')->assertOk()->assertJsonPath('data.theme.corners', 'round');
+
+    saveDraft(['theme' => null])->assertOk()->assertJsonPath('data.draft.theme', null);
+    expect(currentDraft()['unpublished_changes'])->toBe(1);
 });
 
 /**

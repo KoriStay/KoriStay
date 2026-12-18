@@ -3,14 +3,18 @@ export function useVillaMetadata(site: PublishedSite, unit: SiteUnit | undefined
   const { locale } = useI18n()
   const en = computed(() => locale.value === 'en')
   const t = (id: string, english: string) => (en.value ? english : id)
-  const path = site.propertySlug
-    ? '/properti/' + encodeURIComponent(site.propertySlug)
-    : unit
-      ? '/unit/' + encodeURIComponent(unit.slug)
-      : '/'
+  const path = site.pageSlug
+    ? '/' + encodeURIComponent(site.pageSlug)
+    : site.propertySlug
+      ? '/properti/' + encodeURIComponent(site.propertySlug)
+      : unit
+        ? '/unit/' + encodeURIComponent(unit.slug)
+        : '/'
   const english = path === '/' ? '/en' : '/en' + path
   const home = computed(() => (en.value ? '/en' : '/'))
-  const name = unit ? t(unit.name, unit.en) : site.name
+  const name = unit
+    ? t(unit.name, unit.en)
+    : (en.value && site.pageTitle?.en) || site.pageTitle?.id || site.name
   const title = unit
     ? name + ' | ' + site.name
     : (en.value && site.seo?.title.en) || site.seo?.title.id || site.name + ' — ' + site.location
@@ -49,19 +53,21 @@ export function useVillaMetadata(site: PublishedSite, unit: SiteUnit | undefined
         type: 'application/ld+json',
         textContent: JSON.stringify({
           '@context': 'https://schema.org',
-          '@type': unit ? 'Accommodation' : 'LodgingBusiness',
+          '@type': site.pageSlug ? 'WebPage' : unit ? 'Accommodation' : 'LodgingBusiness',
           name,
           url: canonical,
           image: socialImage,
-          ...(unit
-            ? { containedInPlace: { '@type': 'LodgingBusiness', name: site.name } }
-            : {
-                address: {
-                  '@type': 'PostalAddress',
-                  addressLocality: site.location,
-                  addressCountry: 'ID',
-                },
-              }),
+          ...(site.pageSlug
+            ? { isPartOf: { '@type': 'WebSite', name: site.name, url: site.origin } }
+            : unit
+              ? { containedInPlace: { '@type': 'LodgingBusiness', name: site.name } }
+              : {
+                  address: {
+                    '@type': 'PostalAddress',
+                    addressLocality: site.location,
+                    addressCountry: 'ID',
+                  },
+                }),
         }).replaceAll('<', '\\u003c'),
       },
     ],

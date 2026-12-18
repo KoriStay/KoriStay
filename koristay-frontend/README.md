@@ -16,21 +16,27 @@ Jalankan perintah dari `koristay-frontend` dengan folder [contracts](../contract
 
 Host demo menampilkan konten ilustrasi. Profil host untuk villa aktif menentukan tenant, domain utama dan tampilan awal sebelum terbit.
 
+## Susunan dan halaman website (3B)
+
+Console membaca nama paket dari `erp/workspace` dan batas dari `contracts/website/sections.json`. Professional dan Business dapat menambah halaman, mengganti alamat, mengatur urutan halaman, serta menyeret bagian atau memakai tombol panah. Beranda tetap pertama. Setelah turun paket, konten lama tetap bisa diedit dan diterbitkan. Starter boleh menghapus halaman tambahan dan bagian tambahan, serta menyembunyikan bagian bawaan. Laravel memeriksa perubahan setiap kali menyimpan.
+
+Halaman terbit tersedia di `/{slug}` dan `/en/{slug}`. Menu dan sitemap mengikuti daftar halaman dari `public/site` milik host aktif. Nitro membaca `public/site/pages/{slug}` hanya untuk slug yang terdaftar. Halaman tambahan tanpa bagian unit atau fasilitas tidak meminta inventaris. Tema menunggu kontrak backend.
+
 ## Situs terbit dan pratinjau (3A.3)
 
 Nitro mengambil identitas dari `public/site`, beranda dari `public/site/pages`, dan inventaris dari `public/units`. Sebelum terbit pertama (404 pada identitas), beranda tetap memakai profil host. Detail unit membaca foto berurutan melalui slug. Untuk beberapa properti, bagian lokasi atau aturan menyediakan tautan ke `/properti/{slug}` dan versi Inggrisnya. Hanya properti dengan unit tayang yang tersedia.
 
 - Atur `NUXT_PUBLIC_PREVIEW_ORIGIN` pada console dan sites ke origin yang sama. Nilai lokal `http://preview.localhost:3101` dan produksi `https://preview.koristay.com`. Arahkan DNS dan HTTPS host ini ke aplikasi sites, terpisah dari domain tamu.
 - Pada sites, `NUXT_PUBLIC_EDITOR_ORIGIN` harus sama dengan origin console, termasuk port. Nilai lokal `http://localhost:3102` dan produksi `https://app.koristay.com`. Pertahankan header Host pada proxy.
-- Di Website pilih Pratinjau. Iframe menerima draf dan token 15 menit lewat postMessage dengan origin dan jendela pengirim yang diperiksa. Nitro mengirim token ke Laravel lewat header, tanpa URL atau penyimpanan browser. Hanya beranda yang dirender di iframe dan pemesanan dinonaktifkan.
+- Di Website pilih Pratinjau. Iframe menerima draf dan token 15 menit lewat postMessage dengan origin dan jendela pengirim yang diperiksa. Nitro mengirim token ke Laravel lewat header, tanpa URL atau penyimpanan browser. Halaman yang dipilih dirender di iframe dan pemesanan dinonaktifkan.
 
 ## Editor website (3A.2)
 
-Buka **Pengelolaan → Website** di workspace dengan izin `website.view` dan akses semua properti. Pemilik dan super admin memiliki akses penuh. Modul `apps/console/app/features/website` dimuat saat dibuka. Editor membaca draf Laravel, daftar bagian tetap dan definisi isian dari kontrak. Pemilihan properti dan pengurutan unit menggunakan izin baca resource masing-masing.
+Buka **Pengelolaan → Website** di workspace dengan izin `website.view` dan akses semua properti. Pemilik dan super admin memiliki akses penuh. Modul `apps/console/app/features/website` dimuat saat dibuka. Editor membaca draf Laravel, susunan bagian dan definisi isian dari kontrak. Pemilihan properti dan pengurutan unit menggunakan izin baca resource masing-masing.
 
 - `website.update` mengaktifkan perubahan konten, pilihan template, foto, buang draf dan penyalinan versi. Draf disimpan sekitar satu detik setelah berhenti mengetik. Saat terjadi konflik revisi, console memuat ulang draf dan memperingatkan pengguna. Perubahan lokal yang belum tersimpan perlu dimasukkan lagi.
 - `website.publish` mengaktifkan penerbitan versi ketika tidak ada simpanan tertunda. Situs tamu membaca versi terbit pada permintaan berikutnya. Gambar di `apps/console/app/features/website/thumbnails` adalah cuplikan demo, bukan konten workspace.
-- Nitro meneruskan GET dan POST `erp/media` untuk pustaka dan unggahan website. Jalankan antrean Laravel agar foto selesai diproses. Tautan privat diperbarui tanpa mengganti draf. Panel pengelolaan foto unit merupakan tugas terpisah.
+- Nitro meneruskan GET dan POST `erp/media` untuk pustaka dan unggahan website. Jalankan antrean Laravel agar foto selesai diproses. Tautan privat diperbarui tanpa mengganti draf. Pustaka foto memakai PATCH dan DELETE untuk deskripsi dan penghapusan. Dialog Foto di Unit menyimpan urutan dan sampul melalui PUT `erp/units/{id}/photos`.
 - Uji editor dengan `npm test -- tests/website-editor.spec.ts` dan `npm run test:laravel -- website.integration.ts` setelah build. Integrasi memakai SQLite sementara.
 
 ## Pengembangan di WSL

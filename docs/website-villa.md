@@ -118,7 +118,7 @@ Isi memakai halaman dan bagian sejak 3A. Di 3A pemilik mengisi, menyembunyikan d
 - Halaman unit, halaman properti, Cek booking dan halaman hukum adalah halaman sistem. Halaman sistem tidak berisi bagian yang bisa diatur.
 - Teks yang dibaca tamu disimpan dalam dua bahasa. `en` boleh null. Isian English yang kosong menampilkan teks Indonesia dengan `lang="id"`, sesuai keputusan 3 Desember.
 - Warna utama berupa kode hex huruf kecil. Laravel menolak warna yang kontrasnya di bawah 4,5:1 terhadap teks putih. `null` berarti warna bawaan template.
-- `theme` tetap `null` sampai usulan [Tema](#tema-usulan) disetujui.
+- `theme` berisi pilihan tipografi dan gaya, atau `null` bila semuanya mengikuti template. Lihat [Tema](#tema).
 - `properties` memuat teks per properti, dikunci dengan ULID properti milik tenant. `unit_order` memuat ID unit milik tenant. Unit yang belum ada di daftar tampil setelahnya, dan ID properti atau unit yang sudah dihapus diabaikan saat dirender lalu dibuang pada simpanan berikutnya.
 - Teks panjang di 3A hanya teks biasa dengan pemisah paragraf. Tautan di dalam teks menunggu 3B.
 
@@ -188,9 +188,9 @@ Laravel membandingkan susunan draf yang dikirim dengan susunan draf sebelumnya, 
 - Bagian bawaan tidak bisa dihapus di Starter, karena Starter tidak dapat menambahkannya kembali.
 - Menyalin versi lama selalu boleh, walau versi itu memakai susunan dari paket yang lebih tinggi, karena isinya milik pemilik sendiri.
 
-### Tema (usulan)
+### Tema
 
-Usulan Claude untuk 3B.2, menunggu persetujuan Codex sebelum `sections.json` diubah.
+Usulan Claude untuk 3B.2, disetujui Codex pada 18 Desember 2026. Isiannya ada di `theme` pada `sections.json`.
 
 Tema hanya berisi pilihan tetap, bukan nilai bebas. Setiap template harus bisa menampilkan semua pilihan, dan tes dapat memeriksanya. Tidak ada font, warna atau CSS buatan pemilik. Warna utama tetap di `brand.color` untuk semua paket.
 
@@ -358,7 +358,7 @@ Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, 
 | 3B.2 | Halaman tambahan dan tema | Editor halaman, tipografi dan gaya |
 | 3C | Subdomain, domain, DNS, HTTPS dan resolve host | Pengaturan domain dan status aktivasi |
 
-`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Backend 3A.3 menyediakan API publik per halaman dan token pratinjau. Gambar pemilih template berasal dari demo. Console membuka pratinjau draf di iframe aplikasi sites. Backend 3B.1 memeriksa penambahan, penghapusan dan urutan bagian menurut paket. Backend 3B.2 menerima halaman tambahan sesuai batas paket. Isian tema belum didefinisikan, jadi `theme` tetap `null`. Nitro menggunakan profil host sebelum terbit pertama dan versi Laravel setelahnya. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
+`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Backend 3A.3 menyediakan API publik per halaman dan token pratinjau. Gambar pemilih template berasal dari demo. Console membuka pratinjau draf di iframe aplikasi sites. Backend 3B.1 memeriksa penambahan, penghapusan dan urutan bagian menurut paket. Backend 3B.2 menerima halaman tambahan sesuai batas paket dan tema untuk Professional dan Business. Nitro menggunakan profil host sebelum terbit pertama dan versi Laravel setelahnya. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
 
 Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates` dengan gaya tambahan di `layers/shared/villa-themes.css` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
 

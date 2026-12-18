@@ -84,6 +84,13 @@ it('describes every field with a known type, limits and a valid default', functi
             array_push($errors, ...contractFieldErrors("groups.{$group}.{$key}", $field, $formats));
         }
     }
+    foreach ($contract['theme'] as $key => $field) {
+        array_push($errors, ...contractFieldErrors("theme.{$key}", $field, $formats));
+        // Laravel stores a theme that only follows the template as null.
+        if ($field['type'] !== 'select' || $field['default'] !== 'template') {
+            $errors[] = "theme.{$key}: follows the template by default";
+        }
+    }
     foreach ($contract['page']['fields'] as $key => $field) {
         array_push($errors, ...contractFieldErrors("page.{$key}", $field, $formats));
     }

@@ -31,6 +31,12 @@ export function useWebsite() {
   function fail(error: unknown) {
     const code = statusCode(error)
     if (code === 401) return context.expired()
+    if (code === 402) {
+      void context.reloadPlan()
+      issue.value =
+        'Paket saat ini tidak mendukung perubahan ini. Batalkan perubahan susunan atau muat ulang draf tersimpan.'
+      return
+    }
     if (code === 422) {
       const body = (error as { data?: { data?: { errors: Errors }; errors: Errors } }).data
       errors.value = body?.data?.errors ?? body?.errors ?? {}

@@ -2,6 +2,7 @@
 import {
   Building2,
   Globe,
+  Images,
   CalendarDays,
   CalendarRange,
   ChevronRight,
@@ -52,6 +53,7 @@ const icons: Record<string, typeof House> = {
   roles: ShieldCheck,
   'activity-logs': History,
   website: Globe,
+  media: Images,
   settings: Settings,
   tenants: Building2,
 }
@@ -65,7 +67,9 @@ const groups = computed(() => [
   {
     label: 'Pengelolaan',
     items: props.choices.filter((i) =>
-      ['website', 'staff', 'staff/invitations', 'roles', 'activity-logs', 'settings'].includes(i.key),
+      ['website', 'media', 'staff', 'staff/invitations', 'roles', 'activity-logs', 'settings'].includes(
+        i.key,
+      ),
     ),
   },
 ])

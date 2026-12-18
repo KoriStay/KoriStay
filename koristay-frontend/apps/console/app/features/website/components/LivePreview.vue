@@ -4,7 +4,12 @@ import { useWorkspaceContext } from '~/features/workspace/context'
 import { statusCode } from '~/shared/utils/errors'
 import { websiteApi } from '../api/website.api'
 import type { Draft, Media } from '../types'
-const props = defineProps<{ draft: Draft; media: Record<string, Media>; en: boolean }>()
+const props = defineProps<{
+  position: number
+  draft: Draft
+  media: Record<string, Media>
+  en: boolean
+}>()
 defineEmits<{ close: [] }>()
 const context = useWorkspaceContext()
 const origin = new URL(useRuntimeConfig().public.previewOrigin).origin
@@ -29,14 +34,21 @@ function send() {
   if (!frame.value) return
   const used = new Set<string>()
   if (props.draft.brand.logo) used.add(props.draft.brand.logo)
-  for (const row of props.draft.pages[0]!.sections) {
+  for (const row of props.draft.pages[props.position]!.sections) {
     const value = row.content
     if ('photo' in value && value.photo) used.add(value.photo)
     if ('photos' in value) for (const id of value.photos) used.add(id)
   }
   const media = Object.fromEntries([...used].map((id) => [id, props.media[id]]))
   frame.value.contentWindow?.postMessage(
-    JSON.parse(JSON.stringify({ type: 'ks:draft', draft: props.draft, en: props.en, media })),
+    JSON.parse(
+      JSON.stringify({
+        type: 'ks:draft',
+        draft: { ...props.draft, pages: [props.draft.pages[props.position]] },
+        en: props.en,
+        media,
+      }),
+    ),
     origin,
   )
 }

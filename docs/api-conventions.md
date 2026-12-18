@@ -678,11 +678,11 @@ Respons `201` berstatus `processing`. Antrean memutar foto sesuai EXIF, membuat 
 - Paling banyak 20 foto tanpa duplikat, sesuai `limits.unit_photos` di [kontrak website](../contracts/website/sections.json).
 - Setiap foto harus tanpa properti atau dari properti unit itu, terlihat oleh pengguna, dan tidak berstatus `failed`. Foto `processing` boleh dipasang dan menjadi publik setelah siap.
 - Pelanggaran menghasilkan `422` pada `media` dengan pesan "The selected photos are invalid.", tanpa menyebut foto mana.
-- Respons berupa `UnitResource` dengan `photos`. Foto yang tidak lagi dipakai unit mana pun kembali privat.
+- Respons berupa `UnitResource` dengan `photos`. Foto kembali privat jika tidak dipakai unit atau website terbit.
 
-`UnitResource` ERP memuat `photos` berupa daftar foto berurutan, juga di daftar unit. Resource publik belum memuat foto sampai 3A.3.
+`UnitResource` ERP memuat `photos` berupa daftar foto berurutan, juga di daftar unit. Sejak 3A.3 daftar publik hanya memuat sampul, sedangkan detail unit memuat seluruh foto publik yang siap, dimulai dari sampul.
 
-Menghapus unit membuat fotonya kembali privat. Menghapus properti mengosongkan `property_id` fotonya, sehingga foto tetap ada di pustaka dan hanya terlihat oleh pengelola website.
+Menghapus unit melepas fotonya dan memicu pemeriksaan ulang visibilitas. Menghapus properti mengosongkan `property_id` fotonya, sehingga foto tetap ada di pustaka dan hanya terlihat oleh pengelola website.
 
 Log mencatat `unit.photos_updated` dan `media.deleted`. Unggahan dan perubahan alt tidak dicatat.
 
@@ -738,7 +738,8 @@ Semua endpoint selain daftar versi mengembalikan bentuk yang sama dengan status 
 - Paket membatasi jumlah halaman tambahan menurut `extra_pages` di kontrak: Starter 0, Professional 10, Business 30. Menambah halaman di luar batas menghasilkan `402` dengan "The starter plan cannot add pages." atau "The professional plan has room for 10 extra pages." Professional dan Business boleh mengurutkan halaman dan mengubah `slug`.
 - Paket tanpa halaman tambahan tetap boleh mengubah isi dan menghapus halaman yang sudah ada, tetapi tidak boleh mengurutkan atau mengubah `slug` (`402` "... cannot change the order of pages." atau "... cannot change page addresses."). Setelah turun paket, halaman di atas batas tetap ada dan bisa diubah, tetapi halaman baru ditolak.
 - Bagian yang dipindah ke halaman lain dihitung sebagai bagian baru di halaman itu.
-- `theme` tetap harus `null` sampai isiannya didefinisikan di kontrak.
+- `theme` berisi `heading_font`, `heading_weight`, `corners` dan `photo_shape`, masing-masing salah satu `options` di `theme` pada kontrak, dengan bawaan `template`. Kunci yang hilang diisi `template`, kunci lain ditolak `422`. Tema yang semua isiannya `template` disimpan dan dikirim sebagai `null`.
+- Paket dengan `theme: true` di kontrak (Professional, Business) bebas mengubah tema. Paket lain hanya boleh mengirim tema yang sama dengan draf tersimpan atau `null`. Selain itu `402` "The starter plan cannot change the theme." Tema dari paket sebelumnya tetap terbit apa adanya.
 - Isi yang sama dengan draf tersimpan tidak menaikkan `revision`.
 
 **Revision.** Simpan, buang draf, terbit dan salin versi lama memakai `revision` yang terakhir diterima console. Simpan pertama memakai 0. Bila draf sudah diubah orang lain, hasilnya `409` dengan `{"message": "...", "revision": 5}`, dan console memuat ulang `GET /erp/website`. Setiap perubahan draf menaikkan `revision`. Terbit hanya menaikkan `revision` bila draf ikut dirapikan, misalnya unit yang dihapus dibuang dari `unit_order`.

@@ -1,6 +1,6 @@
 import type { ConsoleApi } from '~/shared/api/client'
 import type { ApiResponse, PaginatedResponse } from '~/shared/types/api'
-import type { Action, Draft, Media, Version, Website } from '../types'
+import type { Action, Draft, Version, Website } from '../types'
 
 export function websiteApi(api: ConsoleApi, signal: AbortSignal) {
   const base = 'erp/website'
@@ -21,9 +21,5 @@ export function websiteApi(api: ConsoleApi, signal: AbortSignal) {
         : send(action === 'publish' ? '/publish' : '/versions/' + id + '/restore', 'POST', { revision }),
     versions: (page: number) =>
       api.request<PaginatedResponse<Version>>(base + '/versions', { query: { page }, signal }),
-    media: (page: number) =>
-      api.request<PaginatedResponse<Media>>('erp/media', { query: { page }, signal }),
-    upload: (body: FormData) =>
-      api.request<ApiResponse<Media>>('erp/media', { method: 'POST', body, signal }),
   }
 }

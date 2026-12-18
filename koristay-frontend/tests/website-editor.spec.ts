@@ -17,7 +17,7 @@ function website(name: string, revision = 0) {
     unpublished_changes: null,
   }
 }
-async function open(page: Page, update: boolean, conflict = false) {
+async function open(page: Page, update: boolean, conflict = false, professional = false) {
   const sent: { revision: number; title: string }[] = []
   let release!: () => void
   const hold = new Promise<void>((resolve) => {
@@ -39,6 +39,18 @@ async function open(page: Page, update: boolean, conflict = false) {
       return route.fulfill({
         json: {
           data: {
+            ...(professional
+              ? {
+                  plan: {
+                    name: 'professional',
+                    ended: false,
+                    is_trial: false,
+                    ends_on: null,
+                    limits: {},
+                    usage: {},
+                  },
+                }
+              : {}),
             permissions: update
               ? ['website.view', 'website.update', 'website.publish']
               : ['website.view'],
@@ -125,7 +137,7 @@ test('viewers cannot edit and switching to a partial workspace removes Website',
   await expect(page.getByRole('button', { name: 'Website', exact: true })).toHaveCount(0)
 })
 test('website panels fit phones and desktop', async ({ page }) => {
-  await open(page, true)
+  await open(page, true, false, true)
   for (const width of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width, height: 850 })
     for (const tab of ['Beranda', 'Template']) {
@@ -136,4 +148,16 @@ test('website panels fit phones and desktop', async ({ page }) => {
       )
     }
   }
+})
+
+test('professional editor reorders by drag and caps extra pages at ten', async ({ page }) => {
+  const { release } = await open(page, true, false, true)
+  const rows = page.locator('.section-list button')
+  await rows.first().dragTo(rows.nth(1))
+  await expect(rows.nth(1)).toContainText('Pembuka')
+  const add = page.getByRole('button', { name: 'Tambah halaman' })
+  for (let i = 0; i < 10; i++) await add.click()
+  await expect(add).toBeDisabled()
+  await expect(page.getByLabel('Pilih halaman').locator('option')).toHaveCount(11)
+  release()
 })

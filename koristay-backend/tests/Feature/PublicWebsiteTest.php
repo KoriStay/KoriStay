@@ -156,6 +156,16 @@ it('lets the preview read the draft, including hidden sections and private photo
     guest('/site/pages')->assertOk()->assertJsonPath('data.sections.0.content.title.id', 'Versi satu');
 });
 
+it('sends the published theme to guests and the draft theme to the preview', function () {
+    guest('/site', previewToken())->assertOk()->assertJsonPath('data.theme', null);
+    editSite(['pages.0.sections.0.content.photo' => sitePhoto(), 'theme' => ['heading_font' => 'serif']]);
+    publishSite();
+    editSite(['theme' => ['heading_font' => 'sans', 'photo_shape' => 'arch']]);
+
+    expect(guest('/site')->assertOk()->json('data.theme'))->toEqual(['heading_font' => 'serif', 'heading_weight' => 'template', 'corners' => 'template', 'photo_shape' => 'template'])
+        ->and(guest('/site', previewToken())->assertOk()->json('data.theme'))->toEqual(['heading_font' => 'sans', 'heading_weight' => 'template', 'corners' => 'template', 'photo_shape' => 'arch']);
+});
+
 it('refuses preview tokens that are broken, expired or from another workspace', function () {
     $token = previewToken();
     $this->postJson('/api/erp/website/preview', ['tenant' => $this->other->slug])->assertJsonValidationErrors(['tenant']);

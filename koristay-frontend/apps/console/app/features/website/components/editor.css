@@ -225,6 +225,10 @@ h2 {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
+  nav:has(.section-list) {
+    display: block;
+  }
+  .section-list,
   nav {
     display: flex;
     overflow: auto;
@@ -308,4 +312,11 @@ h2 {
     top: 84px;
     min-width: 0;
   }
+}
+
+.section-list button[draggable='true'] {
+  cursor: grab;
+}
+.section-list button[draggable='true']:active {
+  cursor: grabbing;
 }

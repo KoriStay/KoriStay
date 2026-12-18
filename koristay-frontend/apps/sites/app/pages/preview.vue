@@ -8,7 +8,7 @@ import '../../../../layers/shared/villa-themes.css'
 import type { WebsiteGroups } from '../../../../layers/shared/website/content'
 interface MessageDraft extends Pick<WebsiteGroups, 'brand' | 'contact' | 'legal'> {
   template: PublishedSite['template']
-  pages: { sections: WebsiteHome['sections'] }[]
+  pages: { title: WebsiteGroups['seo']['title']; sections: WebsiteHome['sections'] }[]
   properties: ({ id: string } & WebsiteGroups['property_texts'])[]
   unit_order: number[]
 }
@@ -32,6 +32,7 @@ const view = computed(() => {
   return {
     ...saved,
     name: d.brand.name || saved.name,
+    pageTitle: d.pages[0]?.title,
     brand: d.brand,
     logo: media[d.brand.logo || ''],
     legal: d.legal,
