@@ -8,6 +8,14 @@ Kode bisnis berada di `apps/<aplikasi>/app/features/<fitur>`. Setiap fitur memil
 
 Pinia pada console menyimpan akun dan konteks workspace. Data daftar, filter dan draft tetap lokal. Pergantian workspace membuang view lama dan membatalkan request-nya; token Laravel tetap di Nitro. Situs villa berbagi kontrak publik di `apps/sites/shared/types` dan tetap menentukan tenant melalui host di server.
 
+## Bagian website villa (3A.1)
+
+Jalankan perintah dari `koristay-frontend` dengan folder [contracts](../contracts/website/sections.json) tersedia di root monorepo. Bila kontrak berubah, jalankan `npm run website:types` dan sertakan hasil `layers/shared/website/content.ts` dalam commit. `npm run typecheck` memeriksa hasil generator sebelum memeriksa ketiga aplikasi.
+
+`layers/shared/website/registry.ts` membangun susunan awal dan menyalin nilai bawaan per permintaan. Renderer di `apps/sites/app/features/templates/WebsiteSections.vue` merender bagian berdasarkan urutan dan visibilitasnya. Ketiga template berbagi komponen dengan gaya masing-masing. Tautan pemesanan menuju daftar unit pertama yang tampil dan punya unit. Bila daftar itu tidak ada, tombol disembunyikan. Peta memakai tautan dari koordinat properti bila tersedia.
+
+Untuk sementara, Nitro membentuk beranda di `apps/sites/server/features/site/home.ts` dari profil host dan inventaris publik yang sudah tersedia. Hanya host demo yang diberi konten ilustrasi untuk sepuluh jenis bagian. Detail unit dan cek booking tidak meminta susunan beranda. Endpoint publik per halaman, foto publik dari Laravel dan pratinjau draf menunggu 3A.3.
+
 ## Pengembangan di WSL
 
 Gunakan Node 26. Jalankan `nvm use` lalu `npm ci` dari direktori ini. Jalankan masing-masing perintah di terminal terpisah.

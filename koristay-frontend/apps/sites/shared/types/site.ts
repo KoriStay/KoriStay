@@ -1,3 +1,4 @@
+import type { WebsiteHome } from './website'
 import type { VillaTemplate } from '../../../../layers/shared/templates'
 export interface SiteProfile {
   tenant: string
@@ -18,6 +19,7 @@ export interface PublicUnit {
   amenities: string[] | null
 }
 export interface SiteUnit {
+  propertyId?: string
   id: number
   slug: string
   name: string
@@ -30,6 +32,7 @@ export interface SiteUnit {
   image: string
 }
 export interface PublishedSite {
+  home?: WebsiteHome
   name: string
   location: string
   photo: string

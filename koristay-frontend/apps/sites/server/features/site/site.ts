@@ -78,7 +78,8 @@ export async function websiteData(event: H3Event): Promise<PublishedSite> {
         minNights: 1,
         image,
         description: null as string | null,
-        amenities: [] as string[],
+        propertyId: 'demo',
+        amenities: ['Wi-Fi', 'AC'],
       })),
     }
   }

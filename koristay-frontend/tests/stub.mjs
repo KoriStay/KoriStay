@@ -32,6 +32,8 @@ createServer(async (req, res) => {
   }
   if (path === '/visitors') return respond(visitors.splice(0))
   if (path.startsWith('/api/')) visitors.push(req.headers['x-forwarded-for'])
+  if (path === '/api/public/units' && tenant === 'empty')
+    return respond({ data: [], meta: { last_page: 1 } })
   if (path === '/api/public/units' && tenant === 'villa-closed') {
     res.statusCode = 403
     return respond({ message: 'Your organization is not active or unavailable.' })

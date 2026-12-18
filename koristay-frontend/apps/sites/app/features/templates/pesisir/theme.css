@@ -1,0 +1,10 @@
+.villa-home.pesisir {
+  --paper: #f5fafb;
+  --ink: #0e3949;
+  --corners: 0px;
+  --display: Georgia, serif;
+  --shade: linear-gradient(#08273baf, #07415a77, #031d2bbd);
+}
+.villa-home.pesisir h1 {
+  font-style: italic;
+}

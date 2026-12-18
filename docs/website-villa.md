@@ -335,7 +335,7 @@ Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, 
 | 3B.2 | Halaman tambahan dan tema | Editor halaman, tipografi dan gaya |
 | 3C | Subdomain, domain, DNS, HTTPS dan resolve host | Pengaturan domain dan status aktivasi |
 
-`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend 3A.1 selesai pada 18 Desember 2026.
+`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Selama menunggu API 3A.3, Nitro menyusun isi dari profil host dan unit publik. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
 
 Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates/{pesisir,laras,rimba}` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
 
