@@ -16,7 +16,8 @@ return new class extends Migration
             $table->ulid('ulid')->unique();
             $table->string('name');
             $table->string('slug', 100)->unique();
-            $table->string('custom_domain')->unique()->nullable();
+            // The villa website's address under the platform domain. Custom domains live in website_domains.
+            $table->string('subdomain', 63)->unique();
             $table->jsonb('theme_config')->nullable();
 
             $table->string('logo', 2048)->nullable();

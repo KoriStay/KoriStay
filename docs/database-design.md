@@ -55,7 +55,7 @@ Akun boleh ada tanpa membership. Penghapusan tenant tidak boleh menghapus identi
 | plan_ends_on | date?, hari terakhir yang masih berlaku menurut timezone tenant |
 | settings, deleted_at | jsonb?, timestamptz? |
 
-Pertahankan kolom lama `custom_domain` dan `theme_config` sampai pembahasan website. Jangan memakai JSON untuk menyimpan hak akses atau ownership.
+`tenants.subdomain` menyimpan alamat situs villa. Domain sendiri disimpan di `website_domains` (3C). Kolom lama `theme_config` dan `logo` dihapus setelah datanya pindah ke website. Jangan memakai JSON untuk menyimpan hak akses atau ownership.
 
 ### tenant_members · hubungan akun dan bisnis
 

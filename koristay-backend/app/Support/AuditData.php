@@ -12,7 +12,7 @@ final class AuditData
 
     private const PROPERTY = ['code', 'type', 'city', 'province', 'check_in_time', 'check_out_time'];
 
-    private const TENANT = ['currency_code', 'locale', 'plan', 'is_trial', 'plan_ends_on'];
+    private const TENANT = ['currency_code', 'locale', 'plan', 'is_trial', 'plan_ends_on', 'subdomain'];
 
     public static function values(string $event, ?array $input): ?array
     {

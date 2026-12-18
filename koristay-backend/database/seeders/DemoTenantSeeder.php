@@ -32,13 +32,12 @@ class DemoTenantSeeder extends Seeder
         }
 
         // Villa 1: Canggu
-        $canggu = Tenant::firstOrCreate(
-            ['slug' => 'kori-canggu'],
-            [
-                'name' => 'Villa Kori Canggu',
-                'theme_config' => ['primary_color' => '#1E3A2F', 'template' => 'tropical-minimal'],
-            ]
-        );
+        $canggu = Tenant::where('slug', 'kori-canggu')->first() ?? Tenant::forceCreate([
+            'slug' => 'kori-canggu',
+            'subdomain' => 'koricanggu',
+            'name' => 'Villa Kori Canggu',
+            'theme_config' => ['primary_color' => '#1E3A2F', 'template' => 'tropical-minimal'],
+        ]);
 
         $ownerCanggu = User::where('email', 'owner@koricanggu.test')->first() ?? User::forceCreate([
             'email' => 'owner@koricanggu.test',
@@ -62,13 +61,12 @@ class DemoTenantSeeder extends Seeder
         );
 
         // Villa 2: Ubud
-        $ubud = Tenant::firstOrCreate(
-            ['slug' => 'ubud-jungle'],
-            [
-                'name' => 'Ubud Jungle Retreat',
-                'theme_config' => ['primary_color' => '#3B2F2F', 'template' => 'wooden-sanctuary'],
-            ]
-        );
+        $ubud = Tenant::where('slug', 'ubud-jungle')->first() ?? Tenant::forceCreate([
+            'slug' => 'ubud-jungle',
+            'subdomain' => 'ubudjungle',
+            'name' => 'Ubud Jungle Retreat',
+            'theme_config' => ['primary_color' => '#3B2F2F', 'template' => 'wooden-sanctuary'],
+        ]);
 
         $ownerUbud = User::where('email', 'owner@ubudjungle.test')->first() ?? User::forceCreate([
             'email' => 'owner@ubudjungle.test',

@@ -9,6 +9,7 @@ use App\Actions\Access\RemoveStaff;
 use App\Actions\Admin\ArchiveTenant;
 use App\Actions\Admin\ChangeTenantPlan;
 use App\Actions\Admin\ChangeTenantStatus;
+use App\Actions\Admin\ChangeTenantSubdomain;
 use App\Actions\Admin\CreateTenant;
 use App\Actions\Admin\ListTenants;
 use App\Actions\Admin\ManageOwnerInvitation;
@@ -63,6 +64,7 @@ use App\Actions\Website\CreateWebsitePreview;
 use App\Actions\Website\ManageWebsiteDraft;
 use App\Actions\Website\ManageWebsiteVersions;
 use App\Actions\Website\PublishWebsite;
+use App\Actions\Website\ResolveSiteHost;
 use App\Actions\Website\ShowPublicPage;
 use App\Actions\Website\ShowPublicSite;
 use App\Http\Middleware\EnsureSuperAdmin;
@@ -176,6 +178,9 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     });
 });
 
+// The villa website's server calls this before it knows the workspace.
+Route::get('public/sites/resolve', ResolveSiteHost::class)->name('public.sites.resolve');
+
 Route::prefix('public')->middleware(['tenant.required'])->group(function () {
     Route::middleware('tenant.guests')->group(function () {
         Route::get('/units', ListPublishedUnits::class);
@@ -207,6 +212,7 @@ Route::prefix('admin/tenants')->middleware(['auth:sanctum', EnsureSuperAdmin::cl
         Route::get('/', ShowTenant::class)->name('show');
         Route::patch('/', UpdateTenant::class)->name('update');
         Route::put('/plan', ChangeTenantPlan::class)->name('plan');
+        Route::put('/website/subdomain', ChangeTenantSubdomain::class)->name('subdomain');
         Route::delete('/', ArchiveTenant::class)->name('archive');
         Route::post('/restore', ArchiveTenant::class)->name('restore');
         Route::post('/suspend', ChangeTenantStatus::class)->name('suspend');

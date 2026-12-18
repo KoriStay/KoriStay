@@ -11,7 +11,7 @@ use Laravel\Sanctum\Sanctum;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->tenant = Tenant::factory()->create(['slug' => 'villa-a', 'custom_domain' => 'villa-a.co.id']);
+    $this->tenant = Tenant::factory()->create(['slug' => 'villa-a']);
     $this->unit = Unit::factory()->for($this->tenant)->create(['name' => 'Unit A']);
 });
 
@@ -20,21 +20,21 @@ function publicUnits(array $headers): TestResponse
     return test()->getJson('/api/public/units', $headers);
 }
 
-it('resolves the tenant from the slug or the custom domain in X-Tenant', function (string $identifier) {
-    publicUnits(['X-Tenant' => $identifier])
+it('resolves the tenant from the slug in X-Tenant', function () {
+    publicUnits(['X-Tenant' => 'villa-a'])
         ->assertOk()
         ->assertJsonPath('data.0.name', 'Unit A');
-})->with(['villa-a', 'villa-a.co.id']);
+});
 
 it('rejects an unknown tenant', function () {
     publicUnits(['X-Tenant' => 'nobody'])->assertForbidden();
 });
 
-it('rejects an inactive tenant by slug and by custom domain', function (string $identifier) {
+it('rejects an inactive tenant', function () {
     $this->tenant->forceFill(['status' => 'suspended'])->save();
 
-    publicUnits(['X-Tenant' => $identifier])->assertForbidden();
-})->with(['villa-a', 'villa-a.co.id']);
+    publicUnits(['X-Tenant' => 'villa-a'])->assertForbidden();
+});
 
 it('rejects staff whose tenant was deactivated after they logged in', function () {
     $this->seed(RoleAndPermissionSeeder::class);
@@ -48,8 +48,8 @@ it('rejects staff whose tenant was deactivated after they logged in', function (
         ->assertJsonPath('message', 'Your organization is not active or unavailable.');
 });
 
-it('resolves each custom domain to its own tenant', function () {
-    Tenant::factory()->create(['slug' => 'villa-b', 'custom_domain' => 'villa-b.co.id']);
+it('resolves each slug to its own tenant', function () {
+    Tenant::factory()->create(['slug' => 'villa-b']);
 
-    publicUnits(['X-Tenant' => 'villa-b.co.id'])->assertOk()->assertJsonCount(0, 'data');
+    publicUnits(['X-Tenant' => 'villa-b'])->assertOk()->assertJsonCount(0, 'data');
 });

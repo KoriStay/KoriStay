@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\TenantPlan;
 use App\Enums\TenantStatus;
 use App\Models\Concern\HasPublicUlid;
+use App\Support\SiteHost;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,7 +25,6 @@ class Tenant extends Model
     protected $fillable = [
         'name',
         'slug',
-        'custom_domain',
         'theme_config',
         'logo',
         'email',
@@ -46,6 +46,12 @@ class Tenant extends Model
             'settings' => 'array',
             'theme_config' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Only a super admin changes it later, so it is not fillable. Seeders run without model events and set it.
+        static::creating(fn (Tenant $tenant) => $tenant->subdomain ??= SiteHost::suggest($tenant->slug));
     }
 
     /** The plan works through its last day at the workspace. Staff keep serving existing bookings after it. */

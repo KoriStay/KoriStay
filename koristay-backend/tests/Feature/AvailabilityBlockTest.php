@@ -292,7 +292,7 @@ describe('on Postgres', function () {
         $first = DB::connection('first');
         $second = DB::connection('second');
         $slug = 'race-'.Str::lower(Str::random(8));
-        $tenant = $first->table('tenants')->insertGetId(['ulid' => (string) Str::ulid(), 'name' => 'Race', 'slug' => $slug, 'status' => 'active']);
+        $tenant = $first->table('tenants')->insertGetId(['ulid' => (string) Str::ulid(), 'name' => 'Race', 'slug' => $slug, 'subdomain' => str_replace('-', '', $slug), 'status' => 'active']);
         $unit = $first->table('units')->insertGetId(['tenant_id' => $tenant, 'name' => 'Race', 'slug' => 'race', 'base_price' => 1]);
         $range = fn (string $kind, ?int $booking = null) => [
             'ulid' => (string) Str::ulid(), 'tenant_id' => $tenant, 'unit_id' => $unit, 'booking_id' => $booking,
