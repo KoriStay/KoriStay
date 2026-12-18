@@ -1,3 +1,4 @@
+import { featuredTemplates, villaTemplates } from '../layers/shared/templates'
 import { test, expect } from '@playwright/test'
 
 const host = 'http://127.0.0.1:4100'
@@ -77,9 +78,11 @@ test('marketing pages have unique metadata, reciprocal language links and visibl
           await expect(item.locator('p')).toHaveText(question.acceptedAnswer.text)
         }
       } else if (id === '/template') {
-        await expect(page.locator('article h2')).toHaveText(['Pesisir', 'Laras', 'Rimba'])
-        await expect(page.locator('article a.demo')).toHaveCount(3)
-        for (const theme of ['pesisir', 'laras', 'rimba']) {
+        await expect(page.locator('article h2')).toHaveText(
+          villaTemplates.map((id) => id[0]!.toUpperCase() + id.slice(1)),
+        )
+        await expect(page.locator('article a.demo')).toHaveCount(villaTemplates.length)
+        for (const theme of villaTemplates) {
           await expect(page.locator('#' + theme + ' .preview.' + theme + ' img.photo')).toHaveCount(2)
         }
       } else if (id === '/harga') {
@@ -298,7 +301,7 @@ for (const width of [390, 1440]) {
     const gallery = page.locator('#template')
     const desktop = gallery.locator('.desktop .viewport')
     const phone = gallery.locator('.phone .viewport')
-    for (const theme of ['pesisir', 'laras', 'rimba']) {
+    for (const theme of featuredTemplates) {
       await gallery.getByRole('button', { name: new RegExp(theme, 'i') }).click()
       await expect(gallery.locator('.stage')).toHaveClass(new RegExp(theme))
       for (const screen of [desktop, phone]) {
@@ -315,3 +318,24 @@ for (const width of [390, 1440]) {
     }
   })
 }
+
+test('each catalog demo has two scrollable previews and a distinct destination', async ({ page }) => {
+  await page.goto(host + '/template')
+  const links = await page
+    .locator('article a.demo')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+  expect(new Set(links).size).toBe(villaTemplates.length)
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    await page.evaluate(() => document.fonts.ready)
+    const frames = page.locator('article .viewport')
+    await expect(frames).toHaveCount(villaTemplates.length * 2)
+    expect(
+      await frames.evaluateAll((items) =>
+        items
+          .filter((el) => el.scrollHeight <= el.clientHeight || el.scrollWidth > el.clientWidth + 1)
+          .map((el) => el.closest('article')?.id),
+      ),
+    ).toEqual([])
+  }
+})

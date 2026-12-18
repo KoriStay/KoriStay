@@ -4,7 +4,7 @@ import TemplatePreview from '~/features/templates/components/TemplatePreview.vue
 import { templatePaths, templateDemo } from '~/features/templates/data/templateCatalog'
 import { ArrowRight, ArrowUpRight, MapPin } from '@lucide/vue'
 import {
-  villaTemplates,
+  featuredTemplates,
   demoProfiles,
   type VillaTemplate,
 } from '../../../../../../layers/shared/templates'
@@ -27,7 +27,7 @@ const demoUrl = computed(() => templateDemo(villaUrl, selected.value, lang.value
       </div>
       <div class="picker" role="group" :aria-label="t('Pilih template', 'Choose a template')">
         <button
-          v-for="theme in villaTemplates"
+          v-for="theme in featuredTemplates"
           :key="theme"
           type="button"
           :aria-pressed="selected === theme"

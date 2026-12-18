@@ -18,7 +18,7 @@ Pemilik villa mengubah isi website dari console sambil melihat pratinjaunya, lal
 
 - Nitro memetakan host ke tenant lewat `NUXT_SITE_HOSTS`. Nama villa, lokasi, foto dan template juga diisi di sana, bukan di database.
 - `websiteData()` mengambil semua unit terbit untuk setiap halaman, termasuk halaman satu unit. Unit belum punya foto, jadi semua unit memakai foto profil situs.
-- Ada tiga template, yaitu `pesisir`, `laras` dan `rimba` di `layers/shared/templates.ts`. Nama di desain lama (Standar, Tropical Minimal, Wooden Sanctuary) dan di seeder tidak dipakai lagi.
+- Ada 15 template di [katalog](../koristay-frontend/README.md#galeri-template). Kategori hanya untuk navigasi. Draf dan versi menyimpan satu ID template dari `contracts/website/sections.json`. Nama di desain lama (Standar, Tropical Minimal, Wooden Sanctuary) dan di seeder tidak dipakai lagi.
 - `tenants.custom_domain` sudah dibaca `ResolveTenant` untuk route publik. `tenants.theme_config` dan `tenants.logo` tidak dibaca API.
 - Properti sudah menyimpan alamat, titik peta, jam check-in dan check-out, serta zona waktu.
 - Belum ada izin website, penyimpanan gambar, atau role Manajer bawaan.
@@ -338,7 +338,7 @@ Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, 
 
 `sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend 3A.2 selesai pada tanggal yang sama. Sampai 3B.1, Laravel menolak perubahan susunan halaman dan bagian untuk semua paket. Selama menunggu API 3A.3, Nitro menyusun isi dari profil host dan unit publik. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
 
-Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates/{pesisir,laras,rimba}` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
+Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates` dengan gaya tambahan di `layers/shared/villa-themes.css` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
 
 ## Tes penerimaan
 

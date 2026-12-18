@@ -4,16 +4,6 @@ import { villaTemplates, demoProfiles } from '../../../../../layers/shared/templ
 
 import type { SiteProfile, PublicUnit, PublishedSite } from '../../../shared/types/site'
 const previews: Record<string, SiteProfile> = {
-  localhost: { ...demoProfiles.rimba, tenant: 'rumah-sawah' },
-  'demo.koristay.com': { ...demoProfiles.rimba, tenant: 'rumah-sawah' },
-  'jogja.localhost': { ...demoProfiles.laras, tenant: 'taman-jogja', template: 'laras' },
-  'jogja.demo.koristay.com': { ...demoProfiles.laras, tenant: 'taman-jogja', template: 'laras' },
-  'rajaampat.localhost': { ...demoProfiles.pesisir, tenant: 'teluk-raja-ampat', template: 'pesisir' },
-  'rajaampat.demo.koristay.com': {
-    ...demoProfiles.pesisir,
-    tenant: 'teluk-raja-ampat',
-    template: 'pesisir',
-  },
   'canggu.localhost': {
     tenant: 'kori-canggu',
     name: 'Villa Kori Canggu',
@@ -26,10 +16,18 @@ const localSites: Record<string, SiteProfile> = import.meta.dev
   ? { 'villa.localhost': previews['canggu.localhost']! }
   : {}
 const inventory: Record<string, DemoUnit[]> = {
-  'rumah-sawah': demoUnits.rimba,
-  'taman-jogja': demoUnits.laras,
-  'teluk-raja-ampat': demoUnits.pesisir,
   'kori-canggu': [['ocean-pool-villa', 'Ocean Pool Villa', 'Ocean Pool Villa', 4, 2500000, 'pool']],
+}
+
+const originalTenants = { rimba: 'rumah-sawah', laras: 'taman-jogja', pesisir: 'teluk-raja-ampat' }
+for (const template of villaTemplates) {
+  const { domain, inventory: sample, ...site } = demoProfiles[template]
+  const tenant = domain === template ? 'demo-' + template : originalTenants[sample]
+  const prefix = domain ? domain + '.' : ''
+  const profile = { ...site, tenant, template }
+  previews[prefix + 'localhost'] = profile
+  previews[prefix + 'demo.koristay.com'] = profile
+  inventory[tenant] = demoUnits[sample]
 }
 
 export function resolveWebsite(event: H3Event) {

@@ -1,7 +1,13 @@
 {
   "schema_version": 1,
   "locales": ["id", "en"],
-  "templates": ["pesisir", "laras", "rimba"],
+  "templates": [
+    "pesisir", "laras", "rimba",
+    "hening", "sela", "garis",
+    "aksis", "prisma", "orbit",
+    "senja", "pita", "tempo",
+    "lumut", "pasir", "telaga"
+  ],
   "default_template": "rimba",
   "ids": {
     "page": "^(?:home|p_[a-z0-9]{8})$",

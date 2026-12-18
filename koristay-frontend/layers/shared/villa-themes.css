@@ -1,0 +1,330 @@
+/* Shared by the marketing device frames and the public site. */
+[data-villa-layout] {
+  --display: Georgia, serif;
+  --corners: 0px;
+  --shade: linear-gradient(#061912bf, #06191285, #061912aa);
+  --surface: var(--paper);
+  --type: var(--ink);
+  --shape: var(--corners);
+  --weight: 500;
+  --accent: var(--ink);
+  --label: white;
+  background: var(--paper);
+  color: var(--ink);
+}
+[data-villa-layout].hening {
+  --paper: #fdfcf8;
+  --ink: #35332e;
+  --frame: 1px solid currentColor;
+}
+[data-villa-layout].sela {
+  --paper: white;
+  --ink: #1a292c;
+  --display: var(--ks-font);
+}
+[data-villa-layout].garis {
+  --paper: #f5f6f5;
+  --ink: #192329;
+  --display: var(--ks-font);
+}
+[data-villa-layout].aksis {
+  --paper: #f7f9f4;
+  --ink: #151c1b;
+  --surface: #151c1b;
+  --type: #eeffbb;
+  --display: var(--ks-font);
+  --weight: 700;
+  --accent: #ceff60;
+  --label: #151c1b;
+  --corners: 14px;
+}
+[data-villa-layout].prisma {
+  --paper: #f4f6ff;
+  --ink: #1936be;
+  --surface: #1936be;
+  --type: white;
+  --display: var(--ks-font);
+  --weight: 700;
+  --accent: white;
+  --label: #1936be;
+  --shape: 0 3em 0 0;
+}
+[data-villa-layout].orbit {
+  --paper: #e2f2fc;
+  --ink: #132c58;
+  --display: var(--ks-font);
+  --shape: 50%;
+  --corners: 26px;
+  --weight: 600;
+}
+[data-villa-layout].senja {
+  --paper: #ffedc8;
+  --ink: #983626;
+  --shape: 50% 50% 0 0;
+  --weight: 700;
+  --frame: 2px solid currentColor;
+}
+[data-villa-layout].pita {
+  --paper: #fff4dc;
+  --ink: #99203e;
+  --weight: 700;
+  --frame: 0.18em solid currentColor;
+  --shadow: 0.55em 0.55em var(--ink);
+  --corners: 12px;
+}
+[data-villa-layout].tempo {
+  --paper: #fff1cd;
+  --ink: #164b46;
+  --shade: #102c28a6;
+  --weight: 700;
+}
+[data-villa-layout].lumut {
+  --paper: #eff1da;
+  --ink: #244631;
+  --shape: 48% 0 48% 0;
+  --corners: 20px;
+}
+[data-villa-layout].pasir {
+  --paper: #f6e6c9;
+  --ink: #634327;
+  --shape: 0 6em 0 0;
+  --corners: 18px;
+}
+[data-villa-layout].telaga {
+  --paper: #eef6f3;
+  --ink: #124741;
+  --corners: 24px;
+  --shade: linear-gradient(#042823ac, #0b433897, #062f27db);
+}
+
+[data-villa-layout] :is(.villa-home, .view, .screen) :is(h1, h2, .title, .brand),
+[data-villa-layout].stage :is(.mast, .units) {
+  font-family: var(--display);
+  font-weight: var(--weight);
+}
+[data-villa-layout] .view::after,
+[data-villa-layout] .screen::before {
+  background: var(--shade);
+}
+[data-villa-layout].stage {
+  background: linear-gradient(135deg, var(--paper), color-mix(in srgb, var(--ink) 32%, var(--paper)));
+  font-family: var(--display);
+}
+[data-villa-layout].stage .viewport {
+  background: var(--paper);
+}
+[data-villa-layout].stage .rooms img {
+  border-radius: var(--corners);
+}
+[data-villa-layout] .hero .action {
+  background: var(--accent);
+  color: var(--label);
+  border-radius: var(--corners);
+}
+[data-villa-layout] .hero .action:hover {
+  filter: brightness(0.9);
+  background: var(--accent);
+}
+[data-villa-layout='wide'].stage .headline {
+  text-align: center;
+  margin: auto 0;
+}
+[data-villa-layout='wide'].garis :is(header.overlay, .mast) {
+  color: var(--ink);
+  background: var(--paper);
+  width: 100%;
+  padding-inline: 6%;
+}
+.stage[data-villa-layout='wide'].garis .mast {
+  width: auto;
+  margin-inline: -7%;
+}
+[data-villa-layout='wide'].garis :is(header.overlay, .mast) img {
+  filter: brightness(0.15);
+}
+[data-villa-layout='wide'].tempo :is(.hero, .screen) .headline {
+  outline: 0.24em double currentColor;
+  outline-offset: 0.7em;
+  padding: 1em;
+}
+[data-villa-layout='wide'].tempo :is(h1, .title),
+[data-villa-layout].lumut :is(h1, .title),
+[data-villa-layout].senja :is(h1, .title) {
+  font-style: italic;
+}
+[data-villa-layout].telaga :is(.eyebrow, small)::before {
+  content: '';
+  display: block;
+  width: 3em;
+  border-top: 1px solid;
+}
+[data-villa-layout].telaga small::before {
+  margin: 0 auto 1em;
+}
+[data-villa-layout].telaga .eyebrow::after {
+  content: '';
+  width: 3em;
+  border-top: 1px solid;
+}
+
+[data-villa-layout='panel'] :is(.hero, .screen) .headline {
+  background: var(--surface);
+  color: var(--type);
+  border-radius: var(--shape);
+  border: var(--frame);
+  box-shadow: var(--shadow);
+  width: min(54%, 720px);
+  padding: clamp(32px, 4vw, 70px);
+  margin-left: 6%;
+}
+[data-villa-layout='panel'].stage .headline {
+  margin: auto 0 0;
+  width: 58%;
+  padding: 2.1em;
+}
+[data-villa-layout='panel'].stage .desktop .title {
+  font-size: 3.65em;
+}
+[data-villa-layout='panel'].stage .phone .headline {
+  width: 100%;
+  padding: 1.1em;
+  font-size: 0.84em;
+}
+[data-villa-layout='panel'].pasir .headline {
+  margin-left: auto;
+  margin-right: 6%;
+}
+[data-villa-layout='panel'].pasir .screen .headline {
+  margin-right: 0;
+}
+[data-villa-layout='panel'].prisma .hero .headline {
+  margin-left: 0;
+  padding-left: 6%;
+}
+[data-villa-layout='panel'].prisma .screen .headline {
+  margin-left: -7%;
+}
+[data-villa-layout='panel'].pita :is(.hero, .screen) .headline {
+  margin-inline: auto;
+  transform: rotate(-2deg);
+}
+
+:is(main, .stage)[data-villa-layout='split'] :is(section.hero, .screen) {
+  background: var(--surface);
+  color: var(--type);
+}
+:is(main, .stage)[data-villa-layout='split'] section.hero::after,
+:is(main, .stage)[data-villa-layout='split'] .screen::before {
+  display: none;
+}
+:is(main, .stage)[data-villa-layout='split'] :is(header.overlay, .mast) {
+  color: var(--type);
+}
+:is(main, .stage)[data-villa-layout='split']:not(.aksis) :is(header.overlay, .mast) img {
+  filter: brightness(0.2);
+}
+:is(main, .stage)[data-villa-layout='split'] :is(.hero, .screen) > img {
+  inset: 19% 6% auto auto;
+  width: 44%;
+  height: 73%;
+  border-radius: var(--shape);
+  outline: var(--frame);
+  outline-offset: 0.35em;
+}
+:is(main, .stage)[data-villa-layout='split'].orbit :is(.hero, .screen) > img {
+  height: auto;
+  aspect-ratio: 1;
+  width: min(44%, clamp(380px, 50svh, 610px));
+  top: 57%;
+  transform: translateY(-50%);
+}
+:is(main, .stage)[data-villa-layout='split'] .hero .headline {
+  width: 39%;
+  margin-left: 6%;
+}
+.stage[data-villa-layout='split'] .headline {
+  width: 44%;
+  margin: auto 0;
+}
+.stage[data-villa-layout='split'] .desktop .title {
+  font-size: 3.8em;
+}
+.stage[data-villa-layout='split'] .phone .screen {
+  justify-content: start;
+  height: auto;
+  min-height: 84%;
+}
+.stage[data-villa-layout='split'] .phone .photo {
+  position: static;
+  order: 1;
+  width: 100%;
+  height: 12em;
+  transform: none;
+  max-width: none;
+}
+.stage[data-villa-layout='split'] .phone .headline {
+  order: 2;
+  width: 100%;
+  margin-top: 1.4em;
+}
+.stage[data-villa-layout='split'] .phone .title {
+  font-size: 1.7em;
+}
+[data-villa-layout]:not(.garis, .tempo, .telaga) .hero h1 {
+  font-size: clamp(38px, 5vw, 92px);
+}
+@media (max-width: 760px) {
+  :is(main, .stage)[data-villa-layout='split'] header.overlay {
+    position: static;
+    background: var(--surface);
+    width: 100%;
+    padding-inline: 6%;
+  }
+  :is(main, .stage)[data-villa-layout='split'] section.hero {
+    min-height: 0;
+    padding: 1em 0 2.5em;
+  }
+  :is(main, .stage)[data-villa-layout='split'] section.hero > img {
+    position: static;
+    transform: none;
+    width: 88%;
+    max-width: none;
+    max-height: none;
+    height: 34svh;
+    margin: auto;
+  }
+  :is(main, .stage)[data-villa-layout='split'].orbit section.hero > img {
+    transform: none;
+    width: min(80vw, 34svh);
+    height: auto;
+  }
+  :is(main, .stage)[data-villa-layout='split'] .hero .headline,
+  main[data-villa-layout='panel'] section.hero .headline {
+    width: 88%;
+    margin-inline: auto;
+  }
+  main[data-villa-layout='panel'] section.hero .headline {
+    padding: 26px 22px;
+  }
+  [data-villa-layout='wide'].tempo .hero .headline {
+    width: 80%;
+    padding: 0.4em;
+  }
+}
+
+.stage[data-villa-layout='split'].orbit .desktop .photo {
+  width: 32%;
+}
+.stage[data-villa-layout='split'].orbit .phone .photo {
+  transform: none;
+  width: 11em;
+  height: 11em;
+  align-self: center;
+}
+.stage[data-villa-layout='split'] .mast b {
+  background: var(--accent);
+  color: var(--label);
+}
+.stage[data-villa-layout='split'] .mast {
+  border: 0;
+}

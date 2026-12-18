@@ -730,6 +730,7 @@ Semua endpoint selain daftar versi mengembalikan bentuk yang sama dengan status 
 - Laravel mengisi kunci yang hilang dengan nilai bawaan, membuang spasi di tepi teks, mengubah teks kosong menjadi `null`, menggabungkan baris kosong berlebih di paragraf, dan menulis warna dengan huruf kecil. Respons memuat draf hasil olahan itu.
 - Properti di `properties` dan `property` serta unit di `unit_order` yang sudah tidak ada dibuang diam-diam.
 - Kunci di luar kontrak, nilai yang salah jenis, teks melewati `max` karakter, format yang salah, warna dengan kontras di bawah 4,5:1 terhadap putih, `en` tanpa `id`, dan foto yang tidak ada atau `failed` menghasilkan `422`. Kunci error memakai path di dalam isi, misalnya `content.pages.0.sections.1.content.title.id`.
+- Nilai `content.template` harus termasuk dalam `templates` di [kontrak website](../contracts/website/sections.json). Kategori tidak dikirim. Penambahan gaya tidak mengubah `schema_version`.
 - Sampai 3B, halaman dan bagian tidak dapat ditambah, dihapus atau dipindah. Perubahan susunan menghasilkan `422` pada `content.pages`. Isi bagian, `visible`, judul halaman dan template boleh diubah.
 - Isi yang sama dengan draf tersimpan tidak menaikkan `revision`.
 

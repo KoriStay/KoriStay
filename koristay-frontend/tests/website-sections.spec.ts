@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import contract from '../../contracts/website/sections.json' with { type: 'json' }
-import { villaTemplates } from '../layers/shared/templates'
+import { villaTemplates, templateGroups, demoProfiles, villaLayouts } from '../layers/shared/templates'
 import { defaultHome, defaultContent } from '../layers/shared/website/registry'
 import { language, local, visibleSections } from '../apps/sites/app/features/templates/sections'
 import type { PublishedSite } from '../apps/sites/shared/types/site'
@@ -10,6 +10,8 @@ const base = 'http://127.0.0.1:4101'
 const hosts = { rimba: 'localhost', laras: 'jogja.localhost', pesisir: 'rajaampat.localhost' }
 
 test('the v1 registry isolates defaults and filters hidden, empty and property-scoped sections', () => {
+  for (const group of templateGroups) expect(group.themes.length).toBeGreaterThanOrEqual(3)
+  expect(new Set(villaTemplates).size).toBe(villaTemplates.length)
   expect(contract.templates).toEqual(villaTemplates)
   expect(contract.schema_version).toBe(1)
   const draft = defaultHome()
@@ -63,9 +65,12 @@ test('the v1 registry isolates defaults and filters hidden, empty and property-s
 for (const theme of villaTemplates) {
   test(theme + ' renders all contract sections in both languages on the server', async ({ request }) => {
     for (const path of ['/', '/en']) {
-      const response = await request.get(base + path, { headers: { Host: hosts[theme] } })
+      const response = await request.get(base + path, {
+        headers: { Host: [demoProfiles[theme].domain, 'localhost'].filter(Boolean).join('.') },
+      })
       expect(response.status()).toBe(200)
       const html = await response.text()
+      expect(html).toContain('class="villa-home ' + theme + '"')
       expect(html.match(/<h1\b/g)).toHaveLength(1)
       expect(html.match(/fetchpriority="high"/g)).toHaveLength(1)
       expect(html.match(/rel="canonical"/g)).toHaveLength(1)
@@ -125,3 +130,21 @@ test('no booking target is rendered when the host has no published units', async
   expect(html).not.toContain('data-section="units"')
   expect(html).toContain('href="/cek-booking"')
 })
+
+for (const theme of villaTemplates.filter((theme) => villaLayouts[theme] === 'split')) {
+  test(theme + ' keeps the photo clear of the heading on desktop and mobile', async ({ page }) => {
+    await page.goto('http://' + demoProfiles[theme].domain + '.localhost:4101/')
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [1200, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      const photo = (await page.locator('.hero > img').boundingBox())!
+      const heading = (await page.locator('.hero .headline').boundingBox())!
+      if (width === 1200) expect(photo.x).toBeGreaterThanOrEqual(heading.x + heading.width)
+      else expect(photo.y + photo.height).toBeLessThanOrEqual(heading.y + 1)
+      expect(await page.locator('header.overlay').evaluate((el) => getComputedStyle(el).color)).not.toBe(
+        'rgb(255, 255, 255)',
+      )
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+  })
+}

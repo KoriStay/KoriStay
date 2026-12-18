@@ -12,7 +12,7 @@ Pinia pada console menyimpan akun dan konteks workspace. Data daftar, filter dan
 
 Jalankan perintah dari `koristay-frontend` dengan folder [contracts](../contracts/website/sections.json) tersedia di root monorepo. Bila kontrak berubah, jalankan `npm run website:types` dan sertakan hasil `layers/shared/website/content.ts` dalam commit. `npm run typecheck` memeriksa hasil generator sebelum memeriksa ketiga aplikasi.
 
-`layers/shared/website/registry.ts` membangun susunan awal dan menyalin nilai bawaan per permintaan. Renderer di `apps/sites/app/features/templates/WebsiteSections.vue` merender bagian berdasarkan urutan dan visibilitasnya. Ketiga template berbagi komponen dengan gaya masing-masing. Tautan pemesanan menuju daftar unit pertama yang tampil dan punya unit. Bila daftar itu tidak ada, tombol disembunyikan. Peta memakai tautan dari koordinat properti bila tersedia.
+`layers/shared/website/registry.ts` membangun susunan awal dan menyalin nilai bawaan per permintaan. Renderer di `apps/sites/app/features/templates/WebsiteSections.vue` merender bagian berdasarkan urutan dan visibilitasnya. Semua template berbagi komponen dengan gaya masing-masing. Tautan pemesanan menuju daftar unit pertama yang tampil dan punya unit. Bila daftar itu tidak ada, tombol disembunyikan. Peta memakai tautan dari koordinat properti bila tersedia.
 
 Untuk sementara, Nitro membentuk beranda di `apps/sites/server/features/site/home.ts` dari profil host dan inventaris publik yang sudah tersedia. Hanya host demo yang diberi konten ilustrasi untuk sepuluh jenis bagian. Detail unit dan cek booking tidak meminta susunan beranda. Endpoint publik per halaman, foto publik dari Laravel dan pratinjau draf menunggu 3A.3.
 
@@ -63,7 +63,7 @@ Profil dan foto masih dikonfigurasi manual. Gunakan foto berizin sebelum rilis. 
 
 ## Galeri template
 
-Bagian `/#template` di marketing menampilkan contoh desktop dan ponsel. Pengunjung dapat mencoba tiga gaya. Pemilihan di galeri tidak mengubah konfigurasi tenant.
+Bagian `/#template` di marketing menampilkan contoh desktop dan ponsel. Pengunjung dapat mencoba tiga gaya unggulan. Halaman `/template` dan `/en/templates` menampilkan seluruh katalog. Pemilihan di galeri tidak mengubah konfigurasi tenant.
 
 | Nilai `template` di profil domain | Contoh lokal | Tampilan |
 |---|---|---|
@@ -71,9 +71,20 @@ Bagian `/#template` di marketing menampilkan contoh desktop dan ponsel. Pengunju
 | `laras` | http://jogja.localhost:3101 | Kolom foto dan teks bernuansa pasir |
 | `rimba` | http://localhost:3101 | Foto lebar dan judul rata kiri |
 
+Dua belas demo tambahan memakai `http://<id>.localhost:3101`, misalnya `http://senja.localhost:3101`.
+
+| Kategori | ID template |
+|---|---|
+| Minimalis | `hening`, `sela`, `garis` |
+| Modern | `aksis`, `prisma`, `orbit` |
+| Retro | `senja`, `pita`, `tempo` |
+| Alam | `lumut`, `pasir`, `telaga` |
+
+Laravel memvalidasi ID template terhadap `templates` dalam kontrak website. Draf dan versi memakai struktur v1 yang sama. Selama API publik 3A.3 belum terhubung, pemilihan di draf belum mengubah situs publik secara otomatis.
+
 Untuk situs aktif, isi `template` pada profil di `NUXT_SITE_HOSTS`. Server memakai `rimba` jika nilai kosong atau tidak dikenali. Daftar template dan profil contoh ada di `layers/shared/templates.ts`.
 
-Galeri memakai `NUXT_PUBLIC_VILLA_URL` sebagai alamat dasar demo Rimba. Gunakan nama host, misalnya `http://localhost:3101`. Galeri menambahkan awalan `jogja.` dan `rajaampat.` untuk dua contoh lainnya. Sebelum rilis, arahkan ketiga host demo ke aplikasi sites dengan DNS dan TLS yang sesuai. Untuk host kustom, sesuaikan daftar domain demo di `apps/sites/server/features/site/site.ts`. Aktifkan `NUXT_DEMO=true` pada server demo saja.
+Galeri memakai `NUXT_PUBLIC_VILLA_URL` sebagai alamat dasar demo Rimba. Gunakan nama host, misalnya `http://localhost:3101`. Galeri menambahkan awalan `jogja.` dan `rajaampat.` untuk Laras dan Pesisir, serta ID template untuk 12 gaya tambahan. Sebelum rilis, arahkan `demo.koristay.com` dan `*.demo.koristay.com` ke aplikasi sites dengan DNS dan TLS yang sesuai. Untuk host kustom, sesuaikan daftar domain demo di `apps/sites/server/features/site/site.ts`. Aktifkan `NUXT_DEMO=true` pada server demo saja.
 
 ## Design system
 

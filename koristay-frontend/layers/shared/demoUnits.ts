@@ -1,4 +1,4 @@
-import type { VillaTemplate } from './templates'
+import type { featuredTemplates } from './templates'
 
 export type DemoUnit = [
   slug: string,
@@ -9,7 +9,7 @@ export type DemoUnit = [
   image: string,
 ]
 
-export const demoUnits: Record<VillaTemplate, DemoUnit[]> = {
+export const demoUnits: Record<(typeof featuredTemplates)[number], DemoUnit[]> = {
   rimba: [
     ['villa-kolam', 'Villa Kolam Dua Kamar', 'Two-bedroom pool villa', 4, 2400000, 'terrace'],
     ['suite-taman', 'Suite Taman', 'Garden suite', 2, 1350000, 'suite'],

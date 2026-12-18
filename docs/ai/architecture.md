@@ -59,7 +59,7 @@ Di-commit di `main` dan lulus CI pada SQLite dan PostgreSQL.
 
 - Fondasi tiga aplikasi Nuxt, layer bersama, uji Playwright dan uji integrasi dengan Laravel.
 - Landing page: hero, navbar, fitur, cara kerja, galeri template, harga, FAQ, CTA dan footer.
-- Situs villa SSR per host dengan tiga template (`pesisir`, `laras`, `rimba`) dan dua bahasa. Beranda memakai renderer 10 jenis bagian dari [kontrak website](../../contracts/website/sections.json). Lihat [cara memperbarui tipe](../../koristay-frontend/README.md#bagian-website-villa-3a1).
+- Situs villa SSR per host dengan 15 template dan dua bahasa. Beranda memakai renderer 10 jenis bagian dari [kontrak website](../../contracts/website/sections.json). Lihat [cara memperbarui tipe](../../koristay-frontend/README.md#bagian-website-villa-3a1).
 - Console: login, undangan, pemulihan password, pemilih workspace, Ringkasan sesuai izin, tenant, tim, properti, unit, kalender, detail dan perubahan reservasi, daftar tamu, pengaturan workspace dan log aktivitas.
 
 ### Halaman marketing

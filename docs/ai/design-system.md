@@ -38,7 +38,7 @@ Kelas marketing di `apps/marketing/app/assets/main.css`: `.ks-eyebrow` untuk lab
 
 ## Template situs villa
 
-- Daftar template ada di `layers/shared/templates.ts`: `pesisir`, `laras` dan `rimba`. Nilai kosong atau tak dikenal jatuh ke `rimba`.
+- Daftar 15 template di `layers/shared/templates.ts` harus sesuai dengan `templates` di `contracts/website/sections.json`. Galeri dan situs villa berbagi gaya tambahan di `layers/shared/villa-themes.css`. Nilai kosong atau tak dikenal jatuh ke `rimba`.
 - Template dipilih dari daftar itu saja. Jangan memuat komponen dari nilai bebas.
 - Fasilitas, harga, kapasitas dan lokasi berasal dari data nyata. Jangan mengarang rating atau ketersediaan.
 - Data demo hanya tampil pada host demo, ditandai jelas, dengan pemesanan dimatikan dan `noindex`.
