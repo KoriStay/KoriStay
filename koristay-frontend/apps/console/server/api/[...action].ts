@@ -80,7 +80,10 @@ export default defineEventHandler(async (event) => {
     (method === 'POST' &&
       (route === 'erp/website/publish' ||
         /^erp\/website\/versions\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/restore$/i.test(route)))
+  const mediaItem = /^erp\/media\/[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(route)
   const allowed =
+    (mediaItem && (method === 'PATCH' || method === 'DELETE')) ||
+    (unitWrites && method === 'PUT' && /^erp\/units\/[1-9]\d*\/photos$/.test(route)) ||
     upload ||
     websiteWrite ||
     unitPrice ||
@@ -149,6 +152,7 @@ export default defineEventHandler(async (event) => {
   const page = Number(getQuery(event).page || 1)
   if (!Number.isSafeInteger(page) || page < 1) throw createError({ statusCode: 400 })
   const filters: Record<string, string[]> = {
+    'erp/media': ['property_id', 'status'],
     'erp/units': ['search', 'is_published'],
     'erp/staff': ['search'],
     'erp/staff/invitations': ['search'],
@@ -177,7 +181,11 @@ export default defineEventHandler(async (event) => {
     if (key === 'transfer_proof' && (!paymentRoute || value !== 'waiting'))
       throw createError({ statusCode: 400 })
     if (key === 'is_published' && !['0', '1'].includes(value)) throw createError({ statusCode: 400 })
-    query[route === 'erp/bookings' || key === 'is_published' ? 'filter[' + key + ']' : key] = value
+    query[
+      route === 'erp/media' || route === 'erp/bookings' || key === 'is_published'
+        ? 'filter[' + key + ']'
+        : key
+    ] = value
   }
   const bookings = !write && route === 'erp/bookings'
   const blocks = !write && route === 'erp/availability-blocks'
@@ -272,7 +280,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 422 })
     form = new FormData()
     form.set('file', new Blob([new Uint8Array(file.data)], { type: file.type }), file.filename)
-    for (const key of ['alt_id', 'alt_en']) {
+    for (const key of ['alt_id', 'alt_en', 'property_id']) {
       const alt = parts?.find((part) => part.name === key)?.data.toString()
       if (alt) form.set(key, alt)
     }
@@ -316,7 +324,7 @@ export default defineEventHandler(async (event) => {
     }
     throw createError({ statusCode, statusMessage: 'Request rejected' })
   })
-  if (removeStaff || ((block || unitRate || bankAccount) && method === 'DELETE'))
+  if (removeStaff || ((mediaItem || block || unitRate || bankAccount) && method === 'DELETE'))
     return sendNoContent(event)
   if (route === 'auth/login') {
     const auth = z

@@ -63,10 +63,14 @@ const role = computed(() =>
 )
 const choices = computed(() =>
   workspace
-    ? workspaceSections.filter(
-        (section) =>
-          can(section.permission) &&
-          (section.key !== 'website' || full() || access.value?.property_access === 'all'),
+    ? workspaceSections.filter((section) =>
+        section.key === 'media'
+          ? can('units.view') ||
+            can('units.update') ||
+            (access.value?.property_access === 'all' &&
+              ['website.view', 'website.update', 'website.publish'].some(can))
+          : can(section.permission) &&
+            (section.key !== 'website' || full() || access.value?.property_access === 'all'),
       )
     : props.admin
       ? platformSections
@@ -89,6 +93,7 @@ const visibleSpaces = computed(() => {
   return [...props.spaces, { slug: workspace, name: current.name || workspace }]
 })
 const modules: Record<string, Component> = {
+  media: lazyModule(() => import('~/features/media/components/MediaLibrary.vue')),
   website: lazyModule(() => import('~/features/website/components/WebsiteEditor.vue')),
   properties: PropertiesModule,
   units: UnitsModule,

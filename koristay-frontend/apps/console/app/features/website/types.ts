@@ -1,6 +1,8 @@
-import type { WebsiteGroups, PageFields, Localized } from '../../../../../layers/shared/website/content'
+import type { Media } from '../media/types'
+import type { WebsiteGroups, PageFields } from '../../../../../layers/shared/website/content'
 import type { WebsiteSection } from '../../../../../layers/shared/website/registry'
 import type { VillaTemplate } from '../../../../../layers/shared/templates'
+export type { Media }
 export interface Draft extends Omit<WebsiteGroups, 'property_texts'> {
   schema_version: 1
   template: VillaTemplate
@@ -8,12 +10,6 @@ export interface Draft extends Omit<WebsiteGroups, 'property_texts'> {
   properties: ({ id: string } & WebsiteGroups['property_texts'])[]
   unit_order: number[]
   pages: (PageFields & { id: string; sections: WebsiteSection[] })[]
-}
-export interface Media {
-  id: string
-  alt: Localized
-  status: 'ready' | 'processing' | 'failed'
-  variants: { width: number; url: string }[] | null
 }
 export interface Version {
   id: string

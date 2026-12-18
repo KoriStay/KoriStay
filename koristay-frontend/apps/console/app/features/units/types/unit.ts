@@ -1,4 +1,6 @@
+import type { Media } from '~/features/media/types'
 export interface Unit {
+  photos?: Media[]
   id: number
   name: string
   slug: string

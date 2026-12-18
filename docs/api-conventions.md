@@ -678,11 +678,11 @@ Respons `201` berstatus `processing`. Antrean memutar foto sesuai EXIF, membuat 
 - Paling banyak 20 foto tanpa duplikat, sesuai `limits.unit_photos` di [kontrak website](../contracts/website/sections.json).
 - Setiap foto harus tanpa properti atau dari properti unit itu, terlihat oleh pengguna, dan tidak berstatus `failed`. Foto `processing` boleh dipasang dan menjadi publik setelah siap.
 - Pelanggaran menghasilkan `422` pada `media` dengan pesan "The selected photos are invalid.", tanpa menyebut foto mana.
-- Respons berupa `UnitResource` dengan `photos`. Foto yang tidak lagi dipakai unit mana pun kembali privat.
+- Respons berupa `UnitResource` dengan `photos`. Foto kembali privat jika tidak dipakai unit atau website terbit.
 
-`UnitResource` ERP memuat `photos` berupa daftar foto berurutan, juga di daftar unit. Resource publik belum memuat foto sampai 3A.3.
+`UnitResource` ERP memuat `photos` berupa daftar foto berurutan, juga di daftar unit. Sejak 3A.3 daftar publik hanya memuat sampul, sedangkan detail unit memuat seluruh foto publik yang siap, dimulai dari sampul.
 
-Menghapus unit membuat fotonya kembali privat. Menghapus properti mengosongkan `property_id` fotonya, sehingga foto tetap ada di pustaka dan hanya terlihat oleh pengelola website.
+Menghapus unit melepas fotonya dan memicu pemeriksaan ulang visibilitas. Menghapus properti mengosongkan `property_id` fotonya, sehingga foto tetap ada di pustaka dan hanya terlihat oleh pengelola website.
 
 Log mencatat `unit.photos_updated` dan `media.deleted`. Unggahan dan perubahan alt tidak dicatat.
 

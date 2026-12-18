@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus, Trash2, ArrowUp, ArrowDown } from '@lucide/vue'
-import PhotoField from './PhotoField.vue'
+import PhotoField from '~/features/media/components/PhotoField.vue'
 import { labels, tips, feedback, type Field } from '../fields'
 import type { Localized, SectionContent } from '../../../../../../layers/shared/website/content'
 import type { Errors, Media } from '../types'

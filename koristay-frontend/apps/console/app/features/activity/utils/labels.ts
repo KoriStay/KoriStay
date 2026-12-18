@@ -1,4 +1,6 @@
 const eventLabels: Record<string, string> = {
+  'media.deleted': 'Foto dihapus',
+  'unit.photos_updated': 'Foto unit diperbarui',
   'website.template_changed': 'Template website diganti',
   'website.published': 'Website diterbitkan',
   'website.draft_discarded': 'Draf website dibuang',

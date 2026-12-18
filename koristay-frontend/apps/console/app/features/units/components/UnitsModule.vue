@@ -11,6 +11,7 @@ import type { CollectionFilter } from '~/shared/types/api'
 
 import { DoorOpen } from '@lucide/vue'
 import { unitsApi } from '../api/units.api'
+import UnitPhotosDialog from './UnitPhotosDialog.vue'
 import UnitRatesDialog from './UnitRatesDialog.vue'
 import { propertiesApi } from '~/features/properties/api/properties.api'
 import type { Property } from '~/features/properties/types/property'
@@ -53,6 +54,7 @@ const filters: CollectionFilter[] = [
 defineExpose({ refresh: reload, loading, create: () => edit() })
 
 const options = ref<Property[]>([])
+const photos = ref<InstanceType<typeof UnitPhotosDialog>>()
 const rates = ref<InstanceType<typeof UnitRatesDialog>>()
 const unitWrites = String(useRuntimeConfig().public.unitWrites) === 'true'
 const draft = computed(() => mode.value === 'form' && !unitWrites)
@@ -146,7 +148,15 @@ function save() {
     >
     <template #default="{ row }"
       ><header>
-        <span class="avatar"><DoorOpen /></span>
+        <span class="avatar"
+          ><img
+            v-if="row.photos?.[0]?.variants?.[0]"
+            :src="row.photos[0].variants[0].url"
+            class="size-full object-cover rounded-xl"
+            alt=""
+            loading="lazy"
+            referrerpolicy="no-referrer" /><DoorOpen v-else
+        /></span>
         <div>
           <strong>{{ row.name }}</strong><small>{{ row.slug }}</small>
         </div>
@@ -167,6 +177,9 @@ function save() {
       </div>
       <StatusBadge :status="row.is_published ? 'published' : 'hidden'" />
       <footer>
+        <UButton v-if="row.photos" variant="outline" @click="photos?.open(row)"
+          >Foto ({{ row.photos.length }})</UButton
+        >
         <UButton
           v-if="unitWrites && context.can('units.delete')"
           color="error"
@@ -181,6 +194,7 @@ function save() {
       </footer></template
     >
   </ModuleFrame>
+  <UnitPhotosDialog ref="photos" :writable="unitWrites && context.can('units.update')" @saved="reload" />
   <UnitRatesDialog ref="rates" :writable="unitWrites && context.can('units.update')" />
   <ResourceDialog
     ref="dialog"

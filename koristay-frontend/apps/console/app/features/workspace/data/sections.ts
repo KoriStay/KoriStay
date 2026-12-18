@@ -5,6 +5,7 @@ export const workspaceSections: WorkspaceSection[] = [
   { name: 'Reservasi', key: 'bookings', permission: 'bookings.view' },
   { name: 'Kalender', key: 'calendar', permission: 'bookings.view' },
   { name: 'Tamu', key: 'guests', permission: 'bookings.view' },
+  { name: 'Pustaka foto', key: 'media', permission: 'units.view' },
   { name: 'Website', key: 'website', permission: 'website.view' },
   { name: 'Staf', key: 'staff', permission: 'staff.view' },
   { name: 'Undangan', key: 'staff/invitations', permission: 'staff.view' },
