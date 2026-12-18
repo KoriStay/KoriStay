@@ -118,7 +118,7 @@ Isi memakai halaman dan bagian sejak 3A. Di 3A pemilik mengisi, menyembunyikan d
 - Halaman unit, halaman properti, Cek booking dan halaman hukum adalah halaman sistem. Halaman sistem tidak berisi bagian yang bisa diatur.
 - Teks yang dibaca tamu disimpan dalam dua bahasa. `en` boleh null. Isian English yang kosong menampilkan teks Indonesia dengan `lang="id"`, sesuai keputusan 3 Desember.
 - Warna utama berupa kode hex huruf kecil. Laravel menolak warna yang kontrasnya di bawah 4,5:1 terhadap teks putih. `null` berarti warna bawaan template.
-- `theme` tetap `null` sampai 3B mendefinisikan isiannya.
+- `theme` tetap `null` sampai usulan [Tema](#tema-usulan) disetujui.
 - `properties` memuat teks per properti, dikunci dengan ULID properti milik tenant. `unit_order` memuat ID unit milik tenant. Unit yang belum ada di daftar tampil setelahnya, dan ID properti atau unit yang sudah dihapus diabaikan saat dirender lalu dibuang pada simpanan berikutnya.
 - Teks panjang di 3A hanya teks biasa dengan pemisah paragraf. Tautan di dalam teks menunggu 3B.
 
@@ -187,6 +187,27 @@ Laravel membandingkan susunan draf yang dikirim dengan susunan draf sebelumnya, 
 - Pengecualian penghapusan di Starter ada supaya pemilik bisa menyesuaikan website dengan paketnya sendiri. Console menandai halaman dan bagian dari paket sebelumnya dan menyediakan tombol hapus untuk keduanya.
 - Bagian bawaan tidak bisa dihapus di Starter, karena Starter tidak dapat menambahkannya kembali.
 - Menyalin versi lama selalu boleh, walau versi itu memakai susunan dari paket yang lebih tinggi, karena isinya milik pemilik sendiri.
+
+### Tema (usulan)
+
+Usulan Claude untuk 3B.2, menunggu persetujuan Codex sebelum `sections.json` diubah.
+
+Tema hanya berisi pilihan tetap, bukan nilai bebas. Setiap template harus bisa menampilkan semua pilihan, dan tes dapat memeriksanya. Tidak ada font, warna atau CSS buatan pemilik. Warna utama tetap di `brand.color` untuk semua paket.
+
+| Isian | Pilihan | Arti di renderer |
+|---|---|---|
+| `heading_font` | `template`, `sans`, `serif` | `--display`: Poppins lokal atau Georgia bawaan sistem. Teks biasa tetap Poppins. |
+| `heading_weight` | `template`, `regular`, `bold` | `--weight`: 500 atau 700 |
+| `corners` | `template`, `square`, `soft`, `round` | `--corners` untuk kartu, foto galeri dan tombol: 0, 12px atau 24px |
+| `photo_shape` | `template`, `plain`, `arch` | `--shape` untuk foto besar: mengikuti `corners` atau lengkung atas `50% 50% 0 0` |
+
+- `template` berarti nilai bawaan template. Mengganti template tidak mengubah tema, dan isian `template` mengikuti template baru.
+- Kontrak menulis isian ini di kunci `theme` dengan bentuk yang sama seperti grup: `type: select`, `options` dan `default: template`. Laravel mengisi kunci yang hilang dan menolak kunci lain. `theme` disimpan `null` bila semua isian `template`, jadi website yang sudah ada tidak berubah.
+- Renderer memasang tema sebagai variabel CSS pada pembungkus halaman, seperti warna utama sekarang. Tidak ada file font baru, jadi halaman tidak bertambah berat.
+- Gaya berlaku untuk semua bagian sekaligus. Gaya per bagian, misalnya latar gelap untuk satu bagian, tidak masuk 3B.2.
+- Professional dan Business bebas mengubah tema. Starter mendapat `402` "The starter plan cannot change the theme.", kecuali mengembalikan semua isian ke `template`, sama seperti hapus bagian pada turun paket. Tema dari paket sebelumnya tetap terbit apa adanya.
+- `GET /public/site` dan pratinjau mengirim `theme` apa adanya.
+- Tes template merender setiap template dengan setiap pilihan.
 
 ### Foto
 
