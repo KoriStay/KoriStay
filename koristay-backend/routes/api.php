@@ -11,6 +11,8 @@ use App\Actions\Admin\ChangeTenantPlan;
 use App\Actions\Admin\ChangeTenantStatus;
 use App\Actions\Admin\ChangeTenantSubdomain;
 use App\Actions\Admin\CreateTenant;
+use App\Actions\Admin\DisableDomain;
+use App\Actions\Admin\ListDomains;
 use App\Actions\Admin\ListTenants;
 use App\Actions\Admin\ManageOwnerInvitation;
 use App\Actions\Admin\ShowTenant;
@@ -60,7 +62,9 @@ use App\Actions\Unit\ManageUnitRates;
 use App\Actions\Unit\SetUnitPhotos;
 use App\Actions\Unit\ShowPublishedUnit;
 use App\Actions\Unit\ShowUnitPrices;
+use App\Actions\Website\AllowSiteCertificate;
 use App\Actions\Website\CheckWebsiteDomains;
+use App\Actions\Website\ChoosePrimaryHost;
 use App\Actions\Website\CreateWebsitePreview;
 use App\Actions\Website\ManageWebsiteDomains;
 use App\Actions\Website\ManageWebsiteDraft;
@@ -139,6 +143,7 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
         Route::delete('/{domain}', ManageWebsiteDomains::class)->whereUlid('domain');
         // Every check waits for DNS.
         Route::post('/{domain}/check', CheckWebsiteDomains::class)->whereUlid('domain')->middleware('throttle:10,1,domain-check');
+        Route::post('/{domain}/primary', ChoosePrimaryHost::class)->whereUlid('domain');
     });
     Route::put('/units/{unit}/photos', SetUnitPhotos::class)->whereNumber('unit')->middleware('permission:units.update');
     // Website editors and unit staff both work with photos, so the action checks which one the actor is.
@@ -189,6 +194,8 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
 
 // The villa website's server calls this before it knows the workspace.
 Route::get('public/sites/resolve', ResolveSiteHost::class)->name('public.sites.resolve');
+// Only for the proxy, which asks for every guest. The secret replaces the limit per visitor.
+Route::get('internal/site-certificates/{token}', AllowSiteCertificate::class)->withoutMiddleware('throttle:api')->name('internal.site-certificates');
 
 Route::prefix('public')->middleware(['tenant.required'])->group(function () {
     Route::middleware('tenant.guests')->group(function () {
@@ -211,6 +218,12 @@ Route::prefix('public')->middleware(['tenant.required'])->group(function () {
 Route::prefix('admin/activity-logs')->middleware(['auth:sanctum', EnsureSuperAdmin::class])->name('admin.activity-logs.')->group(function () {
     Route::get('/', ReadActivityLogs::class)->name('index');
     Route::get('/{activity}', ReadActivityLogs::class)->whereUlid('activity')->name('show');
+});
+
+Route::prefix('admin/domains')->middleware(['auth:sanctum', EnsureSuperAdmin::class])->name('admin.domains.')->group(function () {
+    Route::get('/', ListDomains::class)->name('index');
+    Route::post('/{domain}/disable', DisableDomain::class)->whereUlid('domain')->name('disable');
+    Route::post('/{domain}/enable', DisableDomain::class)->whereUlid('domain')->name('enable');
 });
 
 Route::prefix('admin/tenants')->middleware(['auth:sanctum', EnsureSuperAdmin::class])->name('admin.tenants.')->group(function () {

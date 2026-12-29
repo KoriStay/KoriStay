@@ -771,7 +771,7 @@ Server situs bertanya ke Laravel sebelum tahu workspace-nya.
 }
 ```
 
-- `tenant` adalah slug untuk `X-Tenant` pada request publik berikutnya. Bila host request berbeda dari `primary_host`, server situs mengalihkan dengan `301` ke path yang sama di `primary_host`. Sampai HTTPS untuk domain sendiri tersedia (3C.3), host utama selalu subdomain.
+- `tenant` adalah slug untuk `X-Tenant` pada request publik berikutnya. Bila host request berbeda dari `primary_host`, server situs mengalihkan dengan `301` ke path yang sama di `primary_host`. Host utama adalah domain sendiri yang ditandai `is_primary`, atau subdomain bila belum ada yang aktif. Domain sendiri dikenali sejak `ssl_pending`, tetapi baru menjadi host utama setelah `active`.
 - Huruf besar, port dan titik di akhir host diabaikan. Host lain, subdomain bertingkat, dan workspace yang belum aktif, ditangguhkan atau diarsipkan menjawab `404` "This site does not exist." tanpa workspace cadangan. Tanpa `host` atau lebih dari 255 karakter `422`. Server situs boleh menyimpan jawaban paling lama 60 detik per host.
 - `X-Tenant` hanya menerima slug. Domain tidak lagi diterima di header itu.
 - `GET /erp/website` mengirim `primary_host` supaya console dapat menautkan situs tayang.
@@ -785,7 +785,8 @@ Setiap workspace di semua paket dapat memasang satu domain, misalnya `villaconto
 | GET | `/erp/website/domains` | Kedua host, domain utama lebih dulu, atau `[]` |
 | POST | `/erp/website/domains` | `{"domain": "villacontoh.com"}`, menjawab `201` dengan kedua host |
 | POST | `/erp/website/domains/{ulid}/check` | Tanpa body. Memeriksa DNS kedua host sekarang dan menjawab dengan kedua host |
-| DELETE | `/erp/website/domains/{ulid}` | Menghapus kedua host sekaligus, `204` |
+| POST | `/erp/website/domains/{ulid}/primary` | Tanpa body. Menjadikan host itu host utama dan menjawab dengan kedua host. `409` bila belum `active` |
+| DELETE | `/erp/website/domains/{ulid}` | Menghapus kedua host sekaligus, `204`. Subdomain kembali menjadi host utama. `409` bila domain dimatikan KoriStay |
 
 ```json
 {
@@ -794,6 +795,7 @@ Setiap workspace di semua paket dapat memasang satu domain, misalnya `villaconto
       "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
       "host": "villacontoh.com",
       "status": "pending",
+      "is_primary": false,
       "failure": "ownership",
       "records": [
         {"type": "TXT", "name": "_koristay.villacontoh.com", "value": "koristay-verification=TOKEN"},
@@ -809,10 +811,23 @@ Setiap workspace di semua paket dapat memasang satu domain, misalnya `villaconto
 
 - Host `www` meminta TXT yang sama dan CNAME ke `sites.{SITES_DOMAIN}`. `AAAA` muncul bila server punya alamat IPv6. Tampilkan `records` apa adanya. `name` berisi nama lengkap, sedangkan sebagian penyedia domain hanya meminta bagian depannya (`_koristay`, `@`, `www`).
 - `domain` hanya nama domain. Huruf besar, `www.` di depan dan titik di akhir diabaikan, dan nama internasional disimpan sebagai punycode. Alamat lengkap dengan `https://`, alamat KoriStay, dan domain yang sudah terverifikasi di workspace lain menghasilkan `422` pada `domain`.
-- `409` bila workspace sudah punya domain. Hapus dulu untuk menggantinya. `503` bila `SITES_IPS` belum diisi di server.
-- `status` di tahap ini `pending` atau `dns_verified`. `ssl_pending`, `active`, `failing` dan `disabled` dipakai mulai 3C.3. **`dns_verified` belum membuka situs**: resolve tetap menjawab `404` untuk domain itu dan host utama tetap subdomain.
+- `409` bila workspace sudah punya domain. Hapus dulu untuk menggantinya. Menambah dan memeriksa domain menjawab `503` bila `SITES_IPS` belum diisi di server.
 - Host `pending` diperiksa otomatis tiap 10 menit sampai `checks_until`, yaitu 72 jam. Setelah itu hanya tombol Periksa yang memeriksa lagi, dan menekannya memulai 72 jam baru untuk host yang belum benar.
-- Tombol Periksa juga memeriksa ulang host `dns_verified`. Bila record-nya sudah hilang, status kembali `pending`. Dibatasi 10 kali per menit, dan jawabannya bisa beberapa detik karena menunggu DNS.
+- Tombol Periksa juga memeriksa ulang host dengan status lain, kecuali `disabled`. Host `dns_verified`, `ssl_pending` atau `failing` yang record-nya salah kembali `pending`. Host `failing` yang record-nya benar mulai lagi dari `dns_verified`. Host `ssl_pending` langsung dicoba lagi. Dibatasi 10 kali per menit, dan jawabannya bisa beberapa detik karena menunggu DNS.
+- Sertifikat dikerjakan antrean, jadi jawaban Periksa biasanya masih `dns_verified` atau `ssl_pending`. Muat ulang daftar beberapa kali sesudahnya.
+
+| `status` | Arti | `checks_until` |
+|---|---|---|
+| `pending` | Menunggu DNS yang benar | Akhir pemeriksaan otomatis, 72 jam |
+| `dns_verified` | DNS benar, sertifikat segera diminta | `null` |
+| `ssl_pending` | Menunggu sertifikat. Pengunjung domain ini dialihkan ke host utama | Batas 24 jam sebelum menjadi `failing` |
+| `active` | Bisa dibuka tamu. Host yang bukan `is_primary` dialihkan ke host utama | `null`, atau batas tiga hari untuk memperbaiki DNS bila `failure` terisi |
+| `failing` | Berhenti dipakai. Hanya tombol Periksa yang memulai lagi | `null` |
+| `disabled` | Dimatikan KoriStay. Tidak bisa diperiksa atau dihapus workspace | `null` |
+
+- Host pertama yang `active` menjadi host utama, dan domain tanpa `www` didahulukan bila keduanya aktif bersamaan. Setelah itu host utama hanya pindah karena pilihan pemilik atau karena host itu tidak aktif lagi. Penggantinya host lain yang masih `active`, lalu subdomain.
+- Host `active` diperiksa sekali sehari, hanya alamatnya, jadi TXT boleh dihapus setelah domain aktif. Bila salah atau DNS tidak menjawab selama tiga hari, status menjadi `failing`.
+- Owner mendapat satu email saat host menjadi `failing`. Kedua host digabung bila gagal bersamaan.
 
 | `failure` | Arti |
 |---|---|
@@ -821,12 +836,37 @@ Setiap workspace di semua paket dapat memasang satu domain, misalnya `villaconto
 | `address` | Host belum mengarah ke KoriStay, masih punya alamat lain (termasuk `AAAA` lama), atau memakai proxy seperti Cloudflare |
 | `taken` | Workspace lain sudah memverifikasi domain ini lebih dulu |
 | `lookup` | DNS tidak menjawab. Coba lagi, record belum tentu salah |
+| `ssl` | Hanya pada `failing`: sertifikat tidak terbit dalam 24 jam, misalnya karena record CAA |
+| `dns` | Hanya pada `failing`: domain tidak mengarah ke KoriStay selama tiga hari |
 
-Beberapa workspace boleh memasukkan domain yang sama selama belum ada yang terverifikasi. Domain menjadi milik workspace yang tokennya lebih dulu ditemukan di DNS.
+Beberapa workspace boleh memasukkan domain yang sama selama belum ada yang terverifikasi. Domain menjadi milik workspace yang tokennya lebih dulu ditemukan di DNS, sampai statusnya `failing`. Setelah itu workspace lain boleh memverifikasinya.
 
-Log mencatat `website.domain_added`, `website.domain_verified` per host, dan `website.domain_removed` dengan `host`. Verifikasi oleh pemeriksaan otomatis tidak punya pelaku. Token tidak masuk log.
+Log mencatat `website.domain_added`, `website.domain_verified` per host, dan `website.domain_removed` dengan `host`. `website.domain_activated`, `website.domain_failed` (dengan `reason`), `website.domain_disabled` dan `website.domain_enabled` memakai `host`, sedangkan `website.primary_host_changed` memuat `host` lama dan baru. Perubahan oleh pemeriksaan otomatis tidak punya pelaku. Token tidak masuk log.
 
-Di server, isi `SITES_IPS` dengan alamat IPv4 dan IPv6 publik server situs, dipisah koma, dan arahkan `sites.{SITES_DOMAIN}` ke alamat yang sama. Pemeriksaan otomatis memerlukan scheduler (`websites:check-domains`).
+Di server, isi `SITES_IPS` dengan alamat IPv4 dan IPv6 publik server situs, dipisah koma, dan arahkan `sites.{SITES_DOMAIN}` ke alamat yang sama. Pemeriksaan otomatis memerlukan scheduler (`websites:check-domains`) dan queue worker.
+
+#### Sertifikat domain sendiri
+
+Reverse proxy di depan situs villa menerbitkan sertifikat saat domain pertama kali dibuka. Sebelum menerbitkan, proxy harus bertanya ke `GET /api/internal/site-certificates/{SITES_TLS_TOKEN}?domain={host}`. Jawaban `204` berarti boleh, dan `404` berarti tidak. Hanya host `dns_verified`, `ssl_pending` dan `active` yang boleh. Isi `SITES_TLS_TOKEN` dengan nilai acak yang panjang. Tanpa nilai itu semua permintaan ditolak. Jangan membuka path `/api/internal` ke internet.
+
+Contoh untuk Caddy, belum dicoba di server sungguhan. Subdomain KoriStay memakai sertifikat wildcard di blok lain, dan `ask` hanya untuk domain sendiri.
+
+```text
+{
+  on_demand_tls {
+    ask http://127.0.0.1:8000/api/internal/site-certificates/{$SITES_TLS_TOKEN}
+  }
+}
+
+https:// {
+  tls {
+    on_demand
+  }
+  reverse_proxy 127.0.0.1:3101
+}
+```
+
+Laravel membuka `https://{host}/` langsung ke alamat di `SITES_IPS`, jadi server Laravel harus bisa mengakses port 443 di alamat itu. Domain dianggap aktif bila sertifikatnya sah dan situs menjawab `301` ke salah satu host workspace yang sama.
 
 ### Website untuk tamu dan pratinjau
 
@@ -921,6 +961,18 @@ Contoh body minimal untuk membuat tenant
 ```
 
 Profil opsional mencakup `email`, `phone`, `country_code`, `currency_code`, `timezone` dan `locale`. Respons `201` berisi `data.id`, `data.subdomain`, status `pending_activation` dan `data.owner_invitation.id`. Token hanya dikirim lewat email. Tenant aktif setelah owner menerima undangan melalui `POST /api/auth/invitations/accept`. Jika status atau owner berubah sebelum permintaan diproses, muat ulang detail tenant setelah respons `409`.
+
+## Domain sendiri di semua workspace
+
+Untuk super admin aktif, tanpa `X-Tenant`. Path relatif terhadap `/api/admin/domains`, dan parameternya ULID host.
+
+| Metode dan path | Perilaku |
+|---|---|
+| `GET /` | Semua host, termasuk milik workspace yang diarsipkan. Filter `status` dan `search` (host, nama atau slug workspace), dengan `page` dan `per_page`. |
+| `POST /{domain}/disable` | Mematikan domain beserta `www`-nya dan menjawab dengan kedua host. Subdomain kembali menjadi host utama. `409` bila workspace itu hanya mengetik domain yang sudah diverifikasi workspace lain. |
+| `POST /{domain}/enable` | Mengembalikan kedua host ke `pending`, jadi DNS dan sertifikat diperiksa dari awal. |
+
+Setiap host berisi `id`, `host`, `status`, `is_primary`, `failure`, `checked_at`, `verified_at`, `checks_until`, `created_at` dan `tenant` (`id`, `name`, `slug`, `status`, `archived_at`). Token dan record DNS tidak dikirim.
 
 ## Paket tenant
 

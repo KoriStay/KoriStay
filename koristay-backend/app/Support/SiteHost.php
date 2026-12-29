@@ -3,10 +3,13 @@
 namespace App\Support;
 
 use App\Enums\TenantStatus;
+use App\Enums\WebsiteDomainStatus;
+use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
+use App\Models\WebsiteDomain;
 
 /**
- * Where each villa website lives: {subdomain}.{sites_domain}. The villa website's server asks which workspace a
+ * Where each villa website lives: {subdomain}.{sites_domain}, or its own domain once that is active. The villa website's server asks which workspace a
  * host belongs to, and redirects hosts that are not the workspace's primary host.
  */
 final class SiteHost
@@ -45,9 +48,16 @@ final class SiteHost
         return array_map(fn (string $address) => inet_ntop(inet_pton($address)), $addresses);
     }
 
-    public static function primary(Tenant $tenant): string
+    /** Always works, but guests are redirected to the workspace's own domain when that is the primary host. */
+    public static function subdomain(Tenant $tenant): string
     {
         return $tenant->subdomain.'.'.self::domain();
+    }
+
+    public static function primary(Tenant $tenant): string
+    {
+        return WebsiteDomain::withoutGlobalScope(TenantScope::class)->where('tenant_id', $tenant->id)->where('is_primary', true)->value('host')
+            ?? self::subdomain($tenant);
     }
 
     /** A free subdomain for a new workspace: its slug without hyphens, numbered when taken, reserved or too short. */
@@ -69,7 +79,14 @@ final class SiteHost
     {
         $host = rtrim((string) preg_replace('/:\d+$/', '', strtolower(trim($host))), '.');
         $suffix = '.'.self::domain();
-        $name = str_ends_with($host, $suffix) ? substr($host, 0, -strlen($suffix)) : '';
+        if (! str_ends_with($host, $suffix)) {
+            // Before HTTPS is ready the website already redirects this host, which is how the certificate gets checked.
+            $own = WebsiteDomain::withoutGlobalScope(TenantScope::class)->where('host', $host)
+                ->whereIn('status', [WebsiteDomainStatus::SslPending, WebsiteDomainStatus::Active]);
+
+            return Tenant::query()->whereIn('id', $own->select('tenant_id'))->where('status', TenantStatus::Active)->first();
+        }
+        $name = substr($host, 0, -strlen($suffix));
         // New workspaces and super admins never get a reserved name, so the lookup finds none for those.
         if (! preg_match(self::PATTERN, $name)) {
             return null;

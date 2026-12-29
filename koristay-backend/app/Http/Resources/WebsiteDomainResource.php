@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\WebsiteDomainStatus;
 use App\Models\WebsiteDomain;
 use App\Support\CustomDomain;
 use Illuminate\Http\Request;
@@ -20,13 +19,14 @@ class WebsiteDomainResource extends JsonResource
             'id' => $this->ulid,
             'host' => $this->host,
             'status' => $this->status->value,
-            // Null before the first check, too.
+            'is_primary' => $this->is_primary,
+            // Null before the first check, too. An active host with a failure still works until checks_until.
             'failure' => $this->failure?->value,
             'records' => CustomDomain::records($this->resource),
             'checked_at' => $this->checked_at,
             'verified_at' => $this->verified_at,
-            // Past this time only the check button looks again.
-            'checks_until' => $this->status === WebsiteDomainStatus::Pending ? $this->checks_until : null,
+            // Pending: scheduled checks end. SSL pending: the certificate must be there. Active: DNS must be right again.
+            'checks_until' => $this->checks_until,
         ];
     }
 }
