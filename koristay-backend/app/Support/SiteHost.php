@@ -12,7 +12,7 @@ use App\Models\Tenant;
 final class SiteHost
 {
     /** Platform addresses that no workspace may take. */
-    public const RESERVED = ['www', 'app', 'api', 'admin', 'preview', 'demo', 'mail', 'status', 'blog', 'help'];
+    public const RESERVED = ['www', 'app', 'api', 'admin', 'preview', 'demo', 'mail', 'status', 'blog', 'help', 'sites'];
 
     /** Lowercase letters and digits, so every subdomain is also a valid DNS label. */
     public const PATTERN = '/^[a-z0-9]{3,63}$/';
@@ -20,6 +20,29 @@ final class SiteHost
     public static function domain(): string
     {
         return config('app.sites_domain');
+    }
+
+    /** Where the www version of a workspace's own domain points. Unlike a subdomain, it never changes hands. */
+    public static function target(): string
+    {
+        return 'sites.'.self::domain();
+    }
+
+    /** @return list<string> The public addresses of the server behind every villa website. */
+    public static function addresses(): array
+    {
+        return self::canonical(config('app.sites_ips'));
+    }
+
+    /**
+     * IPv6 has several spellings for one address.
+     *
+     * @param  list<string>  $addresses
+     * @return list<string>
+     */
+    public static function canonical(array $addresses): array
+    {
+        return array_map(fn (string $address) => inet_ntop(inet_pton($address)), $addresses);
     }
 
     public static function primary(Tenant $tenant): string

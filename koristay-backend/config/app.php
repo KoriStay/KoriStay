@@ -59,6 +59,9 @@ return [
     // Every villa website gets {subdomain}.{sites_domain}.
     'sites_domain' => env('SITES_DOMAIN', 'koristay.com'),
 
+    // The server's public IPv4 and IPv6 addresses, separated by commas. Custom domains need at least one.
+    'sites_ips' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('SITES_IPS', ''))))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

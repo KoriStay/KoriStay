@@ -286,7 +286,7 @@ Nitro mengambil data per halaman, bukan seluruh isi website sekaligus. Untuk sat
 
 ### Subdomain dan pemetaan host
 
-- Setiap website mendapat `{subdomain}.koristay.com`. Subdomain unik, huruf kecil dan angka, minimal 3 karakter. Subdomain sistem dicadangkan, misalnya `www`, `app`, `api`, `admin`, `preview`, `demo`, `mail`, `status`, `blog` dan `help`.
+- Setiap website mendapat `{subdomain}.koristay.com`. Subdomain unik, huruf kecil dan angka, minimal 3 karakter. Subdomain sistem dicadangkan, misalnya `www`, `app`, `api`, `admin`, `preview`, `demo`, `mail`, `status`, `blog`, `help` dan `sites`.
 - DNS memakai wildcard `*.koristay.com` dengan sertifikat wildcard.
 - Nitro bertanya ke Laravel lewat `GET /api/public/sites/resolve?host=...`. Host yang tidak dikenal mendapat 404 tanpa tenant cadangan. Nitro boleh menyimpan jawaban di memori paling lama 60 detik per host.
 - `NUXT_SITE_HOSTS` hanya tersisa untuk profil demo.
@@ -298,9 +298,9 @@ Nitro mengambil data per halaman, bukan seluruh isi website sekaligus. Untuk sat
 pending → dns_verified → ssl_pending → active → host utama
 ```
 
-1. Pemilik memasukkan domainnya, misalnya `villacontoh.com`. Laravel menormalkannya (huruf kecil, nama domain internasional diubah ke punycode), lalu menolak subdomain KoriStay dan domain yang sudah dipakai tenant lain.
-2. Console menampilkan data DNS: TXT `_koristay.villacontoh.com` berisi token, CNAME `www` ke host situs KoriStay, dan A record domain utama ke alamat IP server.
-3. Laravel memeriksa DNS ketika pemilik menekan Periksa, dan secara berkala selama 72 jam. Bila token cocok dan record mengarah ke KoriStay, status menjadi `dns_verified`.
+1. Pemilik memasukkan domainnya, misalnya `villacontoh.com`. Laravel menormalkannya (huruf kecil, nama domain internasional diubah ke punycode), lalu menolak subdomain KoriStay dan domain yang sudah terverifikasi di tenant lain. Domain yang baru diketik belum menjadi milik siapa pun, supaya orang tidak bisa menahan domain yang bukan miliknya.
+2. Console menampilkan data DNS: TXT `_koristay.villacontoh.com` berisi token, CNAME `www` ke `sites.koristay.com`, dan A record domain utama ke alamat IP server.
+3. Laravel memeriksa DNS ketika pemilik menekan Periksa, dan secara berkala selama 72 jam. Bila token cocok dan semua alamatnya mengarah ke KoriStay, status menjadi `dns_verified`.
 4. Job antrean mengubah status menjadi `ssl_pending`, lalu membuka `https://villacontoh.com/` tanpa mengikuti pengalihan. Permintaan itu membuat reverse proxy, misalnya Caddy, menerbitkan sertifikat. Sebelum menerbitkan, proxy bertanya ke Laravel, dan Laravel hanya mengizinkan host berstatus `dns_verified`, `ssl_pending` atau `active`. Endpoint itu hanya bisa diakses dari proxy. Tanpa pemeriksaan itu, siapa pun dapat mengarahkan domain acak ke server dan menghabiskan batas penerbitan sertifikat.
 5. Selama `ssl_pending`, Nitro sudah mengenali host itu, tetapi host utama tetap subdomain. Pengunjung domain baru dialihkan ke subdomain, jadi tidak pernah diarahkan ke alamat yang HTTPS-nya belum siap.
 6. Job mencoba lagi dengan jeda yang makin panjang. Berhasil bila sertifikatnya sah untuk host itu dan jawabannya datang dari situs KoriStay, berupa halaman situs atau pengalihan ke host utama website itu. Status lalu menjadi `active`.
@@ -322,7 +322,7 @@ Semua tabel memakai `tenant_id`, ULID untuk API, dan foreign key komposit sesuai
 | `website_media` | Foto yang dipakai draf atau setiap versi. Foto di sini tidak dapat dihapus, dan foto versi tayang menjadi publik |
 | `media` | Foto per tenant: properti opsional, status pemrosesan, jenis file, lebar, tinggi, lebar salinan WebP, ukuran salinan, publik atau privat, alt dua bahasa, pengunggah. Lokasi file diturunkan dari ULID |
 | `unit_photos` | Foto unit berurutan: unit, foto dan posisi |
-| `website_domains` | Domain sendiri (3C): host unik, host utama atau bukan, status `pending`, `dns_verified`, `ssl_pending`, `active`, `failing` atau `disabled`, alasan gagal, token verifikasi, waktu verifikasi dan pemeriksaan terakhir |
+| `website_domains` | Domain sendiri, satu baris untuk domain dan satu untuk `www`-nya: host yang unik sejak terverifikasi, status `pending`, `dns_verified`, `ssl_pending`, `active`, `failing` atau `disabled`, alasan gagal, token verifikasi, batas pemeriksaan otomatis, waktu verifikasi dan pemeriksaan terakhir. Pilihan host utama ditambahkan di 3C.3 |
 
 `tenants.custom_domain` dihapus di 3C.1. Domain sendiri disimpan di `website_domains`. `tenants.theme_config` dan `tenants.logo` dihapus setelah datanya pindah.
 
@@ -341,7 +341,7 @@ Path relatif terhadap `/api/erp` dan memakai `X-Tenant`. Izin website juga membu
 | `POST /website/preview` | `website.view` | Token pratinjau dan waktu berakhirnya |
 | `GET`, `POST /media`, `PATCH`, `DELETE /media/{id}` | `website.update` atau `units.update` | Daftar, unggah, ubah alt dan hapus foto. Lihat [kontrak API](api-conventions.md#foto-dan-foto-unit) |
 | `PUT /units/{id}/photos` | `units.update` | Ganti daftar foto unit beserta urutannya |
-| `GET`, `POST /website/domains`, `POST /website/domains/{id}/check`, `DELETE /website/domains/{id}` | `website.publish` | Domain sendiri (3C) |
+| `GET`, `POST /website/domains`, `POST /website/domains/{id}/check`, `DELETE /website/domains/{id}` | `website.publish` | Domain sendiri dan pemeriksaan DNS. Lihat [kontrak API](api-conventions.md#domain-sendiri) |
 
 Untuk super admin: `PUT /api/admin/tenants/{tenant}/website/subdomain`, serta `GET /api/admin/domains` dan `POST /api/admin/domains/{id}/disable` di 3C.
 
@@ -360,7 +360,7 @@ Pembagian mengikuti [AGENTS.md](../AGENTS.md): backend dan kontrak oleh Claude, 
 | 3C.2 | Domain sendiri dan pemeriksaan DNS | Pengaturan domain dan petunjuk DNS |
 | 3C.3 | HTTPS, host utama, pemeriksaan harian dan daftar domain admin | Status aktivasi dan pilihan host utama |
 
-`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Backend 3A.3 menyediakan API publik per halaman dan token pratinjau. Gambar pemilih template berasal dari demo. Console membuka pratinjau draf di iframe aplikasi sites. Backend 3B.1 memeriksa penambahan, penghapusan dan urutan bagian menurut paket. Backend 3B.2 menerima halaman tambahan sesuai batas paket dan tema untuk Professional dan Business. Backend 3C.1 menyimpan subdomain per workspace dan menjawab resolve host. Domain sendiri (3C.2) dan HTTPS (3C.3) menyusul. Nitro menggunakan nama dari slug dan template Rimba sebelum terbit pertama dan versi Laravel setelahnya. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
+`sections.json` disepakati kedua pihak sebelum 3A.1 berjalan paralel. Backend foto dan renderer beranda 3A.1 tersedia sejak 18 Desember 2026. Backend dan editor console 3A.2 tersedia untuk draf, terbit dan riwayat versi. Backend 3A.3 menyediakan API publik per halaman dan token pratinjau. Gambar pemilih template berasal dari demo. Console membuka pratinjau draf di iframe aplikasi sites. Backend 3B.1 memeriksa penambahan, penghapusan dan urutan bagian menurut paket. Backend 3B.2 menerima halaman tambahan sesuai batas paket dan tema untuk Professional dan Business. Backend 3C.1 menyimpan subdomain per workspace dan menjawab resolve host. Backend 3C.2 menyimpan domain sendiri dan memeriksa DNS-nya. Pengaturan domain di console dan HTTPS (3C.3) menyusul. Nitro menggunakan nama dari slug dan template Rimba sebelum terbit pertama dan versi Laravel setelahnya. Host demo menampilkan seluruh jenis bagian dengan data ilustrasi.
 
 Di frontend, console memuat editor di `apps/console/app/features/website`. `apps/sites` memuat template per bagian di `app/features/templates` dengan gaya tambahan di `layers/shared/villa-themes.css` dan pratinjau di `app/features/preview`. Tipe dan registri bersama ada di `layers/shared/website`.
 

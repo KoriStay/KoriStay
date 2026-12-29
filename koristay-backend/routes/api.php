@@ -60,7 +60,9 @@ use App\Actions\Unit\ManageUnitRates;
 use App\Actions\Unit\SetUnitPhotos;
 use App\Actions\Unit\ShowPublishedUnit;
 use App\Actions\Unit\ShowUnitPrices;
+use App\Actions\Website\CheckWebsiteDomains;
 use App\Actions\Website\CreateWebsitePreview;
+use App\Actions\Website\ManageWebsiteDomains;
 use App\Actions\Website\ManageWebsiteDraft;
 use App\Actions\Website\ManageWebsiteVersions;
 use App\Actions\Website\PublishWebsite;
@@ -131,6 +133,13 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::get('/website/versions', ManageWebsiteVersions::class)->middleware('permission:website.view');
     Route::post('/website/versions/{version}/restore', ManageWebsiteVersions::class)->whereUlid('version')->middleware('permission:website.update');
     Route::post('/website/preview', CreateWebsitePreview::class)->middleware('permission:website.view');
+    Route::prefix('website/domains')->middleware('permission:website.publish')->group(function () {
+        Route::get('/', ManageWebsiteDomains::class);
+        Route::post('/', ManageWebsiteDomains::class);
+        Route::delete('/{domain}', ManageWebsiteDomains::class)->whereUlid('domain');
+        // Every check waits for DNS.
+        Route::post('/{domain}/check', CheckWebsiteDomains::class)->whereUlid('domain')->middleware('throttle:10,1,domain-check');
+    });
     Route::put('/units/{unit}/photos', SetUnitPhotos::class)->whereNumber('unit')->middleware('permission:units.update');
     // Website editors and unit staff both work with photos, so the action checks which one the actor is.
     Route::get('/media', ManageMedia::class);

@@ -754,7 +754,7 @@ Log mencatat `website.published`, `website.draft_discarded` dan `website.version
 
 ### Host situs villa
 
-Setiap workspace punya subdomain sendiri, misalnya `rumahsawah.koristay.com`. Domain platform diatur `SITES_DOMAIN` di Laravel, misalnya `localhost` di pengembangan. Subdomain berisi 3 sampai 63 huruf kecil atau angka. Workspace baru mendapat slug tanpa tanda hubung, diberi angka bila sudah dipakai, termasuk oleh workspace yang diarsipkan, atau bila namanya dicadangkan (`www`, `app`, `api`, `admin`, `preview`, `demo`, `mail`, `status`, `blog`, `help`). Hanya super admin yang dapat menggantinya.
+Setiap workspace punya subdomain sendiri, misalnya `rumahsawah.koristay.com`. Domain platform diatur `SITES_DOMAIN` di Laravel, misalnya `localhost` di pengembangan. Subdomain berisi 3 sampai 63 huruf kecil atau angka. Workspace baru mendapat slug tanpa tanda hubung, diberi angka bila sudah dipakai, termasuk oleh workspace yang diarsipkan, atau bila namanya dicadangkan (`www`, `app`, `api`, `admin`, `preview`, `demo`, `mail`, `status`, `blog`, `help`, `sites`). Hanya super admin yang dapat menggantinya.
 
 Server situs bertanya ke Laravel sebelum tahu workspace-nya.
 
@@ -771,10 +771,62 @@ Server situs bertanya ke Laravel sebelum tahu workspace-nya.
 }
 ```
 
-- `tenant` adalah slug untuk `X-Tenant` pada request publik berikutnya. Bila host request berbeda dari `primary_host`, server situs mengalihkan dengan `301` ke path yang sama di `primary_host`. Sampai domain sendiri tersedia, host utama selalu subdomain.
+- `tenant` adalah slug untuk `X-Tenant` pada request publik berikutnya. Bila host request berbeda dari `primary_host`, server situs mengalihkan dengan `301` ke path yang sama di `primary_host`. Sampai HTTPS untuk domain sendiri tersedia (3C.3), host utama selalu subdomain.
 - Huruf besar, port dan titik di akhir host diabaikan. Host lain, subdomain bertingkat, dan workspace yang belum aktif, ditangguhkan atau diarsipkan menjawab `404` "This site does not exist." tanpa workspace cadangan. Tanpa `host` atau lebih dari 255 karakter `422`. Server situs boleh menyimpan jawaban paling lama 60 detik per host.
 - `X-Tenant` hanya menerima slug. Domain tidak lagi diterima di header itu.
 - `GET /erp/website` mengirim `primary_host` supaya console dapat menautkan situs tayang.
+
+### Domain sendiri
+
+Setiap workspace di semua paket dapat memasang satu domain, misalnya `villacontoh.com`, beserta versi `www`-nya. Keduanya tampil sebagai dua host dengan status masing-masing. Semua endpoint membutuhkan `website.publish` dan cakupan properti `all`, selain itu `403`.
+
+| Method | Path | Isi |
+|---|---|---|
+| GET | `/erp/website/domains` | Kedua host, domain utama lebih dulu, atau `[]` |
+| POST | `/erp/website/domains` | `{"domain": "villacontoh.com"}`, menjawab `201` dengan kedua host |
+| POST | `/erp/website/domains/{ulid}/check` | Tanpa body. Memeriksa DNS kedua host sekarang dan menjawab dengan kedua host |
+| DELETE | `/erp/website/domains/{ulid}` | Menghapus kedua host sekaligus, `204` |
+
+```json
+{
+  "data": [
+    {
+      "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+      "host": "villacontoh.com",
+      "status": "pending",
+      "failure": "ownership",
+      "records": [
+        {"type": "TXT", "name": "_koristay.villacontoh.com", "value": "koristay-verification=TOKEN"},
+        {"type": "A", "name": "villacontoh.com", "value": "203.0.113.10"}
+      ],
+      "checked_at": "2026-12-29T03:20:00.000000Z",
+      "verified_at": null,
+      "checks_until": "2027-01-01T03:10:00.000000Z"
+    }
+  ]
+}
+```
+
+- Host `www` meminta TXT yang sama dan CNAME ke `sites.{SITES_DOMAIN}`. `AAAA` muncul bila server punya alamat IPv6. Tampilkan `records` apa adanya. `name` berisi nama lengkap, sedangkan sebagian penyedia domain hanya meminta bagian depannya (`_koristay`, `@`, `www`).
+- `domain` hanya nama domain. Huruf besar, `www.` di depan dan titik di akhir diabaikan, dan nama internasional disimpan sebagai punycode. Alamat lengkap dengan `https://`, alamat KoriStay, dan domain yang sudah terverifikasi di workspace lain menghasilkan `422` pada `domain`.
+- `409` bila workspace sudah punya domain. Hapus dulu untuk menggantinya. `503` bila `SITES_IPS` belum diisi di server.
+- `status` di tahap ini `pending` atau `dns_verified`. `ssl_pending`, `active`, `failing` dan `disabled` dipakai mulai 3C.3. **`dns_verified` belum membuka situs**: resolve tetap menjawab `404` untuk domain itu dan host utama tetap subdomain.
+- Host `pending` diperiksa otomatis tiap 10 menit sampai `checks_until`, yaitu 72 jam. Setelah itu hanya tombol Periksa yang memeriksa lagi, dan menekannya memulai 72 jam baru untuk host yang belum benar.
+- Tombol Periksa juga memeriksa ulang host `dns_verified`. Bila record-nya sudah hilang, status kembali `pending`. Dibatasi 10 kali per menit, dan jawabannya bisa beberapa detik karena menunggu DNS.
+
+| `failure` | Arti |
+|---|---|
+| `null` | Belum diperiksa, atau sudah benar |
+| `ownership` | TXT dengan token workspace ini belum ditemukan |
+| `address` | Host belum mengarah ke KoriStay, masih punya alamat lain (termasuk `AAAA` lama), atau memakai proxy seperti Cloudflare |
+| `taken` | Workspace lain sudah memverifikasi domain ini lebih dulu |
+| `lookup` | DNS tidak menjawab. Coba lagi, record belum tentu salah |
+
+Beberapa workspace boleh memasukkan domain yang sama selama belum ada yang terverifikasi. Domain menjadi milik workspace yang tokennya lebih dulu ditemukan di DNS.
+
+Log mencatat `website.domain_added`, `website.domain_verified` per host, dan `website.domain_removed` dengan `host`. Verifikasi oleh pemeriksaan otomatis tidak punya pelaku. Token tidak masuk log.
+
+Di server, isi `SITES_IPS` dengan alamat IPv4 dan IPv6 publik server situs, dipisah koma, dan arahkan `sites.{SITES_DOMAIN}` ke alamat yang sama. Pemeriksaan otomatis memerlukan scheduler (`websites:check-domains`).
 
 ### Website untuk tamu dan pratinjau
 
