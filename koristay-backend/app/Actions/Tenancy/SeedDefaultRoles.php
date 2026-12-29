@@ -17,7 +17,7 @@ class SeedDefaultRoles
     {
         PermissionCatalog::seed();
         $defaults = [
-            // Runs the place day to day, and can hand out the other two roles because it has all of their permissions.
+            // Runs the place day to day, and can hand out the other roles because it has all of their permissions.
             // Settings, roles, the activity log, deleting units and adding or deleting properties stay with the owner.
             'manager' => [
                 'dashboard.view', 'reports.view', 'units.view', 'units.create', 'units.update', 'properties.view', 'properties.update',
@@ -27,6 +27,8 @@ class SeedDefaultRoles
                 'roles.view', 'settings.view',
             ],
             'front_desk' => ['units.view', 'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel', 'bookings.check-in', 'payments.view', 'payments.record', 'housekeeping.view'],
+            // Accepting a transfer proof also confirms the booking, so that stays with the front desk.
+            'accountant' => ['reports.view', 'units.view', 'bookings.view', 'payments.view', 'payments.record', 'payments.refund'],
             'housekeeping' => ['units.view', 'bookings.view', 'housekeeping.view', 'housekeeping.update'],
         ];
         $names = array_unique(array_merge(...array_values($defaults)));

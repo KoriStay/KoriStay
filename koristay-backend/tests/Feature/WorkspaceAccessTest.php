@@ -35,7 +35,7 @@ it('manages a custom role and returns only public identifiers', function () {
         ->assertJsonPath('data.permissions', ['dashboard.view', 'properties.view'])->json('data.id');
     expect(Str::isUlid($id))->toBeTrue();
     $url = $this->rolesUrl.'/'.$id;
-    $this->getJson($this->rolesUrl.'?per_page=2')->assertJsonPath('meta.total', 4);
+    $this->getJson($this->rolesUrl.'?per_page=2')->assertJsonPath('meta.total', 5);
     $this->getJson($url)->assertOk()->assertJsonPath('data.name', 'Night Manager');
     $this->patchJson($url, ['description' => 'Lobby', 'permissions' => []])->assertOk()->assertJsonPath('data.permissions', []);
     $this->patchJson($url, ['name' => 'Reception'])->assertOk()->assertJsonPath('data.description', 'Lobby');

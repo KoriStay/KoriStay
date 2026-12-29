@@ -46,29 +46,30 @@ Setiap tindakan ERP harus memiliki pemeriksaan izin di backend. Staf yang dapat 
 
 ## Role bawaan
 
-Setiap workspace baru mendapat tiga role. Owner bebas mengubah atau menghapusnya, dan role yang sudah diubah tidak ditimpa.
+Setiap workspace baru mendapat empat role. Owner bebas mengubah atau menghapusnya, dan role yang sudah diubah tidak ditimpa.
 
-| Izin | `manager` | `front_desk` | `housekeeping` |
-|---|:---:|:---:|:---:|
-| Ringkasan dan laporan bulanan | ✓ | | |
-| Melihat unit dan harga | ✓ | ✓ | ✓ |
-| Menambah dan mengubah unit serta harga | ✓ | | |
-| Melihat dan mengubah properti | ✓ | | |
-| Melihat booking | ✓ | ✓ | ✓ |
-| Membuat, mengubah, membatalkan, check-in | ✓ | ✓ | |
-| Blok tanggal dan kalender OTA | ✓ | | |
-| Melihat dan mencatat pembayaran | ✓ | ✓ | |
-| Refund | ✓ | | |
-| Melihat status kamar dan kerusakan | ✓ | ✓ | ✓ |
-| Mengubah status kamar dan melapor kerusakan | ✓ | | ✓ |
-| Menandai kerusakan beres | ✓ | | |
-| Website: draf dan terbit | ✓ | | |
-| Mengelola staf dan undangan | ✓ | | |
-| Melihat role dan pengaturan | ✓ | | |
+| Izin | `manager` | `front_desk` | `accountant` | `housekeeping` |
+| --- | :---: | :---: | :---: | :---: |
+| Ringkasan (`dashboard.view`) | ✓ | | | |
+| Laporan bulanan (`reports.view`) | ✓ | | ✓ | |
+| Melihat unit dan harga | ✓ | ✓ | ✓ | ✓ |
+| Menambah dan mengubah unit serta harga | ✓ | | | |
+| Melihat dan mengubah properti | ✓ | | | |
+| Melihat booking | ✓ | ✓ | ✓ | ✓ |
+| Membuat, mengubah, membatalkan, check-in | ✓ | ✓ | | |
+| Blok tanggal dan kalender OTA | ✓ | | | |
+| Melihat dan mencatat pembayaran | ✓ | ✓ | ✓ | |
+| Refund | ✓ | | ✓ | |
+| Melihat status kamar dan kerusakan | ✓ | ✓ | | ✓ |
+| Mengubah status kamar dan melapor kerusakan | ✓ | | | ✓ |
+| Menandai kerusakan beres | ✓ | | | |
+| Website: draf dan terbit | ✓ | | | |
+| Mengelola staf dan undangan | ✓ | | | |
+| Melihat role dan pengaturan | ✓ | | | |
 
-Yang tetap untuk owner: mengubah pengaturan dan role, log aktivitas, menghapus unit, serta menambah dan menghapus properti. Rekening transfer hanya bisa diubah owner, apa pun rolenya. Manajer memegang semua izin dua role lain, jadi bisa mengundang dan mengatur mereka. Ia juga bisa mengundang dan mengeluarkan manajer lain, karena izinnya sama.
+Yang tetap untuk owner: mengubah pengaturan dan role, log aktivitas, menghapus unit, serta menambah dan menghapus properti. Rekening transfer hanya bisa diubah owner, apa pun rolenya. Akuntan tidak bisa menerima atau menolak bukti transfer, karena itu juga mengonfirmasi atau melepas booking dan memerlukan `bookings.update`. Manajer memegang semua izin role lain, jadi bisa mengundang dan mengatur mereka. Ia juga bisa mengundang dan mengeluarkan manajer lain, karena izinnya sama.
 
-Workspace lama tidak mendapat role `manager` sendiri. `App\Actions\Tenancy\SeedDefaultRoles` menambahkan role bawaan yang belum ada, dan membiarkan role buatan owner yang bernama sama.
+Workspace lama tidak mendapat role baru sendiri. `App\Actions\Tenancy\SeedDefaultRoles` menambahkan role bawaan yang belum ada, dan membiarkan role buatan owner yang bernama sama.
 
 ## Delegasi di API
 

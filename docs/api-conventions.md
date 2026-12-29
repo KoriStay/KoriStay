@@ -967,7 +967,7 @@ Log mencatat `amenity.created`, `amenity.updated` dan `amenity.deleted` dengan `
 
 ### Laporan bulanan
 
-`GET /api/erp/reports/monthly?month=2026-11` mengirim okupansi dan pendapatan satu bulan. Izinnya `reports.view`, yang dimiliki owner dan role bawaan `manager`. Tanpa `month`, laporan memakai bulan ini menurut zona waktu workspace. `filter[unit_id]` dan `filter[property_id]` mempersempitnya. Angka mengikuti cakupan properti pengguna.
+`GET /api/erp/reports/monthly?month=2026-11` mengirim okupansi dan pendapatan satu bulan. Izinnya `reports.view`, yang dimiliki owner serta role bawaan `manager` dan `accountant`. Tanpa `month`, laporan memakai bulan ini menurut zona waktu workspace. `filter[unit_id]` dan `filter[property_id]` mempersempitnya. Angka mengikuti cakupan properti pengguna.
 
 ```json
 {
