@@ -965,6 +965,65 @@ Unit masih memuat `amenities`, daftar nama Indonesia, dan masih menerimanya. Nam
 
 Log mencatat `amenity.created`, `amenity.updated` dan `amenity.deleted` dengan `name`. Perubahan pada unit dan properti tercatat sebagai `unit.updated` dan `property.updated` dengan field `amenities`.
 
+### Laporan bulanan
+
+`GET /api/erp/reports/monthly?month=2026-11` mengirim okupansi dan pendapatan satu bulan. Izinnya `reports.view`, yang dimiliki owner dan role bawaan `manager`. Tanpa `month`, laporan memakai bulan ini menurut zona waktu workspace. `filter[unit_id]` dan `filter[property_id]` mempersempitnya. Angka mengikuti cakupan properti pengguna.
+
+```json
+{
+  "data": {
+    "month": "2026-11",
+    "currency_code": "IDR",
+    "summary": {
+      "available_nights": 28,
+      "occupied_nights": 14,
+      "closed_nights": 2,
+      "external_nights": 3,
+      "revenue": 21000000,
+      "occupancy": 0.5,
+      "average_rate": 1500000,
+      "revenue_per_available": 750000
+    },
+    "history": [{"month": "2026-06", "available_nights": 30, "occupied_nights": 9}],
+    "sources": [{"source": "villa_web", "bookings": 4, "nights": 9, "revenue": 13500000}],
+    "units": [{"unit_id": 12, "unit_name": "Suite Taman", "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC", "is_published": true, "available_nights": 28, "occupied_nights": 14}],
+    "payments": {"received": 18000000, "refunded": 500000, "net": 17500000},
+    "unpaid": {
+      "total": 3500000,
+      "bookings": [{"booking_id": 81, "booking_code": "KS-AB12CD", "guest_name": "Nama Tamu", "unit_id": 12, "check_in": "2026-11-05", "check_out": "2026-11-08", "total_price": 4500000, "balance_due": 3500000}]
+    },
+    "other_currency_bookings": 0
+  }
+}
+```
+
+Setiap baris `history` dan `units` memuat delapan angka yang sama dengan `summary`. Contoh di atas dipersingkat.
+
+Cara hitungnya disetujui pemilik pada 29 Desember 2026:
+
+| Angka | Isi |
+|---|---|
+| `occupied_nights` | Malam dengan booking `confirmed`, `checked_in` atau `completed`. Booking `pending` dan `cancelled` tidak dihitung |
+| `revenue` | Harga malam yang tersimpan di booking, dihitung di malam menginapnya, kapan pun dibayar. Tanpa tagihan tambahan |
+| `closed_nights` | Malam yang ditutup [blok manual](#ketersediaan-dan-blok-tanggal), apa pun alasannya |
+| `external_nights` | Malam yang ditutup [kalender OTA](#kalender-ota-ical). Tidak masuk okupansi dan pendapatan, karena bisa jadi tamu atau hanya penutupan |
+| `available_nights` | Malam unit yang tayang, dikurangi `closed_nights`. Malam dari OTA tetap termasuk di sini |
+| `occupancy` | `occupied_nights` dibagi `available_nights`, dari 0 sampai 1 |
+| `average_rate` | `revenue` dibagi `occupied_nights` |
+| `revenue_per_available` | `revenue` dibagi `available_nights` |
+
+Tiga angka terakhir bernilai `null` bila pembaginya nol.
+
+- Laporan mencakup seluruh bulan, termasuk malam yang belum lewat.
+- Unit baru dihitung sejak hari dibuat. Unit yang tidak tayang hanya dihitung pada malam yang dipesan staf. Status tayang memakai keadaan sekarang, juga untuk bulan lalu, karena riwayatnya tidak disimpan.
+- `history` berisi enam bulan sampai bulan yang dipilih. Pakai bulan sebelum terakhir untuk selisihnya.
+- Bila tamu pulang lebih awal dan malamnya terjual lagi, malam itu dihitung sekali dan kedua harganya dijumlahkan. Jumlah malam di `sources` bisa lebih besar untuk kasus ini.
+- `payments` adalah uang yang tercatat diterima dan dikembalikan di bulan itu menurut zona waktu workspace, untuk menginap kapan pun. Jangan bandingkan langsung dengan `revenue`.
+- `unpaid` berisi sisa tagihan seluruh masa inap dari booking yang menginap di bulan itu. Data tamunya `null` tanpa `bookings.view`.
+- `other_currency_bookings` menghitung booking bulan itu dengan mata uang selain mata uang workspace sekarang. Malamnya dihitung, harganya tidak.
+
+Komisi marketplace dan ekspor belum ada.
+
 ### Foto dan foto unit
 
 Foto disimpan per workspace dan dipakai unit serta website. Rancangannya ada di [website villa](website-villa.md#foto).

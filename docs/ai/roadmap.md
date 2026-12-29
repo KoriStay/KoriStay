@@ -131,7 +131,7 @@ Integrasi melalui penyedia channel manager sebagai tambahan berbayar, dikerjakan
 
 ## Phase 5 dan 6
 
-- **5. Housekeeping, maintenance, dan laporan lanjutan.** Status kebersihan unit, catatan perbaikan, okupansi dan pendapatan. Definisi pendapatan diputuskan lebih dulu. Backend status kebersihan dan laporan kerusakan sudah selesai, halamannya di console belum. Lihat [kontrak API](../api-conventions.md#housekeeping-dan-kerusakan).
+- **5. Housekeeping, maintenance, dan laporan lanjutan.** Status kebersihan unit, catatan perbaikan, okupansi dan pendapatan. Definisi pendapatan diputuskan lebih dulu. Definisinya sudah disetujui. Backend status kebersihan, laporan kerusakan dan [laporan bulanan](../api-conventions.md#laporan-bulanan) sudah selesai, halamannya di console belum. Ekspor belum ada. Lihat [kontrak API](../api-conventions.md#housekeeping-dan-kerusakan).
 - **6. Otomatisasi billing SaaS.** Penagihan langganan, tunggakan, naik dan turun paket. Uang langganan terpisah dari uang tamu.
 
 ## Belum dijadwalkan

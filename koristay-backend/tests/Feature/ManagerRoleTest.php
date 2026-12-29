@@ -42,7 +42,7 @@ it('runs the place day to day', function () {
     $booking = Booking::factory()->confirmed()->create(['unit_id' => $this->unit->id]);
     $unit = $this->unit->id;
     foreach ([
-        ['get', 'dashboard'], ['get', 'settings'], ['get', 'bank-accounts'], ['get', 'roles'], ['get', 'staff'], ['get', 'calendar-feeds'], ['get', 'website'], ['get', 'guests'], ['get', 'properties'],
+        ['get', 'dashboard'], ['get', 'reports/monthly'], ['get', 'settings'], ['get', 'bank-accounts'], ['get', 'roles'], ['get', 'staff'], ['get', 'calendar-feeds'], ['get', 'website'], ['get', 'guests'], ['get', 'properties'],
         ['patch', "units/{$unit}", ['base_price' => 900000]],
         ['patch', "properties/{$this->property->ulid}", ['city' => 'Ubud']],
         ['post', "units/{$unit}/rates", ['kind' => 'special', 'name' => 'Natal', 'start_date' => '2030-12-24', 'end_date' => '2030-12-25', 'price' => 1500000]],

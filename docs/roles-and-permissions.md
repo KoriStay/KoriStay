@@ -32,7 +32,7 @@ Nama `owner` dan `super_admin` dilindungi. Role buatan tenant tidak dapat mengub
 | Blok tanggal | `availability.manage` |
 | Housekeeping dan kerusakan | `housekeeping.view`, `housekeeping.update`, `housekeeping.resolve` |
 | Pembayaran | `payments.view`, `payments.record`, `payments.refund` |
-| Dashboard | `dashboard.view` |
+| Dashboard dan laporan | `dashboard.view`, `reports.view` |
 | Properti | `properties.view`, `properties.create`, `properties.update`, `properties.delete` |
 | Staf | `staff.view`, `staff.invite`, `staff.update`, `staff.remove` |
 | Role | `roles.view`, `roles.create`, `roles.update`, `roles.delete` |
@@ -50,7 +50,7 @@ Setiap workspace baru mendapat tiga role. Owner bebas mengubah atau menghapusnya
 
 | Izin | `manager` | `front_desk` | `housekeeping` |
 |---|:---:|:---:|:---:|
-| Ringkasan (`dashboard.view`) | ✓ | | |
+| Ringkasan dan laporan bulanan | ✓ | | |
 | Melihat unit dan harga | ✓ | ✓ | ✓ |
 | Menambah dan mengubah unit serta harga | ✓ | | |
 | Melihat dan mengubah properti | ✓ | | |
@@ -72,7 +72,7 @@ Workspace lama tidak mendapat role `manager` sendiri. `App\Actions\Tenancy\SeedD
 
 ## Delegasi di API
 
-Katalog global `PermissionCatalog` berisi 35 nama izin. Izin website hanya diberikan ke role bawaan `manager`. Endpoint tiap modul tetap mengikuti tahap implementasinya. Pembuatan tenant melengkapi katalog dan membuat [role bawaan](#role-bawaan). Untuk melengkapi katalog pada instalasi lama, jalankan `php artisan db:seed --class=RoleAndPermissionSeeder`. Perintah ini mempertahankan role yang sudah disesuaikan.
+Katalog global `PermissionCatalog` berisi 36 nama izin. Izin website hanya diberikan ke role bawaan `manager`. Endpoint tiap modul tetap mengikuti tahap implementasinya. Pembuatan tenant melengkapi katalog dan membuat [role bawaan](#role-bawaan). Untuk melengkapi katalog pada instalasi lama, jalankan `php artisan db:seed --class=RoleAndPermissionSeeder`. Perintah ini mempertahankan role yang sudah disesuaikan.
 
 - Owner dan super admin dapat mengubah role yang dipakai bersama. Perubahan berlaku bagi seluruh pemegangnya dan undangan yang mengacu pada role itu. Hak pengundang diperiksa kembali saat penerimaan.
 - Staf dengan `roles.update` hanya boleh mengubah role tanpa penugasan dan tanpa undangan terbuka. Izin lama maupun baru harus berada dalam kewenangannya.

@@ -62,6 +62,7 @@ use App\Actions\Property\ListProperties;
 use App\Actions\Property\ManageProperty;
 use App\Actions\Property\ManagePropertyAssignments;
 use App\Actions\Property\ShowPublicProperty;
+use App\Actions\Report\ShowMonthlyReport;
 use App\Actions\Tenancy\ManageBankAccounts;
 use App\Actions\Tenancy\ManageWorkspaceSettings;
 use App\Actions\Unit\ListPublishedUnits;
@@ -113,6 +114,7 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::patch('/bank-accounts/{account}', ManageBankAccounts::class)->whereUlid('account')->middleware('permission:settings.update');
     Route::delete('/bank-accounts/{account}', ManageBankAccounts::class)->whereUlid('account')->middleware('permission:settings.update');
     Route::get('/dashboard', ShowDashboard::class)->middleware('permission:dashboard.view')->name('erp.dashboard');
+    Route::get('/reports/monthly', ShowMonthlyReport::class)->middleware('permission:reports.view')->name('erp.reports.monthly');
     Route::get('/permissions', ListPermissions::class)->middleware('permission:roles.view');
     Route::get('/roles', ListRoles::class)->middleware('permission:roles.view');
     Route::get('/roles/{role}', ListRoles::class)->whereUlid('role')->middleware('permission:roles.view');

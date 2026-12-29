@@ -20,7 +20,7 @@ class SeedDefaultRoles
             // Runs the place day to day, and can hand out the other two roles because it has all of their permissions.
             // Settings, roles, the activity log, deleting units and adding or deleting properties stay with the owner.
             'manager' => [
-                'dashboard.view', 'units.view', 'units.create', 'units.update', 'properties.view', 'properties.update',
+                'dashboard.view', 'reports.view', 'units.view', 'units.create', 'units.update', 'properties.view', 'properties.update',
                 'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel', 'bookings.check-in', 'availability.manage',
                 'payments.view', 'payments.record', 'payments.refund', 'housekeeping.view', 'housekeeping.update', 'housekeeping.resolve',
                 'website.view', 'website.update', 'website.publish', 'staff.view', 'staff.invite', 'staff.update', 'staff.remove',
