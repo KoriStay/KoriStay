@@ -49,6 +49,8 @@ use App\Actions\Calendar\ManageCalendarEvents;
 use App\Actions\Calendar\ManageCalendarFeeds;
 use App\Actions\Calendar\SyncCalendarFeeds;
 use App\Actions\ChangeRequest\ManageChangeRequests;
+use App\Actions\Charge\ManageBookingCharges;
+use App\Actions\Charge\ManageServices;
 use App\Actions\Dashboard\ShowDashboard;
 use App\Actions\Housekeeping\ManageHousekeeping;
 use App\Actions\Housekeeping\ManageMaintenanceReports;
@@ -217,6 +219,10 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::get('/bookings', ListBookings::class)->middleware('permission:bookings.view');
     Route::post('/bookings', CreateErpBooking::class)->middleware('permission:bookings.create');
 
+    Route::get('/services', ManageServices::class)->middleware('permission:units.view');
+    Route::post('/services', ManageServices::class)->middleware('permission:units.update');
+    Route::patch('/services/{service}', ManageServices::class)->whereUlid('service')->middleware('permission:units.update');
+    Route::delete('/services/{service}', ManageServices::class)->whereUlid('service')->middleware('permission:units.update');
     Route::get('/guests', ListGuests::class)->middleware('permission:bookings.view');
 
     Route::prefix('transfer-proofs/{proof}')->whereUlid('proof')->group(function () {
@@ -236,6 +242,9 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
         Route::post('/payments', ManagePayments::class)->middleware('permission:payments.record');
         Route::post('/refunds', ManagePayments::class)->middleware('permission:payments.refund')->defaults('kind', 'refund');
         Route::get('/transfer-proofs', ListTransferProofs::class)->middleware('permission:payments.view');
+        Route::get('/charges', ManageBookingCharges::class)->middleware('permission:payments.view');
+        Route::post('/charges', ManageBookingCharges::class)->middleware('permission:payments.record');
+        Route::delete('/charges/{charge}', ManageBookingCharges::class)->whereUlid('charge')->middleware('permission:payments.record');
     });
 });
 

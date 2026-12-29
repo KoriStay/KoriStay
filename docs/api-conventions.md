@@ -385,6 +385,7 @@ KoriStay hanya mencatat uang yang diterima villa. Uangnya sendiri tidak lewat Ko
   "summary": {
     "total_price": 1000000,
     "currency_code": "IDR",
+    "charges": 0,
     "paid": 300000,
     "refunded": 0,
     "balance_due": 700000,
@@ -393,7 +394,7 @@ KoriStay hanya mencatat uang yang diterima villa. Uangnya sendiri tidak lewat Ko
 }
 ```
 
-`kind` bernilai `payment` atau `refund`. `summary.status` bernilai `unpaid`, `partial`, `paid`, atau `refunded` bila semua yang dibayar sudah dikembalikan. `GET` mengembalikan seluruh entri dari yang terlama beserta `summary`. Resource booking ERP memuat ringkasan yang sama tanpa `total_price` dan `currency_code` di `data.payment`, juga pada daftar.
+`kind` bernilai `payment` atau `refund`. `summary.status` bernilai `unpaid`, `partial`, `paid`, atau `refunded` bila semua yang dibayar sudah dikembalikan. `GET` mengembalikan seluruh entri dari yang terlama beserta `summary`. `summary.charges` adalah jumlah [tagihan tambahan](#layanan-dan-tagihan-tambahan), dan `balance_due` serta `status` sudah menghitungnya. Resource booking ERP memuat ringkasan yang sama tanpa `total_price` dan `currency_code` di `data.payment`, juga pada daftar.
 
 Entri tidak dapat diubah atau dihapus. Kesalahan dikoreksi dengan entri refund. Mencatat pembayaran tidak mengubah status booking.
 
@@ -987,10 +988,11 @@ Log mencatat `amenity.created`, `amenity.updated` dan `amenity.deleted` dengan `
     "history": [{"month": "2026-06", "available_nights": 30, "occupied_nights": 9}],
     "sources": [{"source": "villa_web", "bookings": 4, "nights": 9, "revenue": 13500000}],
     "units": [{"unit_id": 12, "unit_name": "Suite Taman", "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC", "is_published": true, "available_nights": 28, "occupied_nights": 14}],
+    "charges": {"total": 740000, "services": [{"service_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABR", "name": "Laundry", "quantity": 2, "amount": 240000}, {"service_id": null, "name": null, "quantity": 1, "amount": 500000}]},
     "payments": {"received": 18000000, "refunded": 500000, "net": 17500000},
     "unpaid": {
       "total": 3500000,
-      "bookings": [{"booking_id": 81, "booking_code": "KS-AB12CD", "guest_name": "Nama Tamu", "unit_id": 12, "check_in": "2026-11-05", "check_out": "2026-11-08", "total_price": 4500000, "balance_due": 3500000}]
+      "bookings": [{"booking_id": 81, "booking_code": "KS-AB12CD", "guest_name": "Nama Tamu", "unit_id": 12, "check_in": "2026-11-05", "check_out": "2026-11-08", "total_price": 4500000, "charges": 0, "balance_due": 3500000}]
     },
     "other_currency_bookings": 0
   }
@@ -1018,11 +1020,80 @@ Tiga angka terakhir bernilai `null` bila pembaginya nol.
 - Unit baru dihitung sejak hari dibuat. Unit yang tidak tayang hanya dihitung pada malam yang dipesan staf. Status tayang memakai keadaan sekarang, juga untuk bulan lalu, karena riwayatnya tidak disimpan.
 - `history` berisi enam bulan sampai bulan yang dipilih. Pakai bulan sebelum terakhir untuk selisihnya.
 - Bila tamu pulang lebih awal dan malamnya terjual lagi, malam itu dihitung sekali dan kedua harganya dijumlahkan. Jumlah malam di `sources` bisa lebih besar untuk kasus ini.
+- `charges` berisi [tagihan tambahan](#layanan-dan-tagihan-tambahan) menurut `charged_on`, terpisah dari `revenue`. Baris dengan `service_id` `null` adalah gabungan tagihan di luar daftar layanan.
 - `payments` adalah uang yang tercatat diterima dan dikembalikan di bulan itu menurut zona waktu workspace, untuk menginap kapan pun. Jangan bandingkan langsung dengan `revenue`.
-- `unpaid` berisi sisa tagihan seluruh masa inap dari booking yang menginap di bulan itu. Data tamunya `null` tanpa `bookings.view`.
+- `unpaid` berisi sisa tagihan seluruh masa inap, termasuk tagihan tambahan, dari booking yang menginap di bulan itu. Data tamunya `null` tanpa `bookings.view`.
 - `other_currency_bookings` menghitung booking bulan itu dengan mata uang selain mata uang workspace sekarang. Malamnya dihitung, harganya tidak.
 
 Komisi marketplace dan ekspor belum ada.
+
+### Layanan dan tagihan tambahan
+
+Villa menyimpan daftar layanan berbayar, misalnya antar-jemput bandara, lalu staf menambahkannya ke tagihan booking. `total_price` tetap harga kamar saja, dan tagihan tambahan dijumlahkan di atasnya.
+
+| Method | Path relatif terhadap prefix API | Izin staf |
+|---|---|---|
+| GET | `/erp/services` | units.view |
+| POST | `/erp/services` | units.update, cakupan `all` |
+| PATCH | `/erp/services/{ulid}` | units.update, cakupan `all` |
+| DELETE | `/erp/services/{ulid}` | units.update, cakupan `all` |
+| GET | `/erp/bookings/{id}/charges` | payments.view |
+| POST | `/erp/bookings/{id}/charges` | payments.record |
+| DELETE | `/erp/bookings/{id}/charges/{ulid}` | payments.record |
+
+Layanan berisi `id`, `name`, `price` dan `is_active`. Harganya memakai mata uang workspace. Nama unik per workspace, dan paling banyak 100 layanan. `GET` mengirim semuanya tanpa pagination, termasuk yang nonaktif. Layanan yang pernah ditagihkan tidak bisa dihapus (`409`), jadi nonaktifkan dengan `is_active: false`.
+
+Tagihan dari daftar layanan hanya mengirim layanannya. Nama dan harga diambil Laravel, dan tidak ikut berubah bila harga layanan diganti kemudian:
+
+```json
+{"service_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABR", "quantity": 2, "charged_on": "2026-11-27"}
+```
+
+Hal di luar daftar, misalnya kerusakan, memakai keterangan dan harga satuannya sendiri:
+
+```json
+{"description": "Gelas pecah", "price": 50000}
+```
+
+`quantity` 1 sampai 1000, bawaannya 1. `charged_on` harus dalam masa inap, dari check-in sampai check-out. Tanpa nilai dipakai hari ini di properti, atau hari terdekat dalam masa inap.
+
+```json
+{
+  "data": {
+    "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABS",
+    "service_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABR",
+    "description": "Laundry",
+    "quantity": 2,
+    "unit_price": 120000,
+    "amount": 240000,
+    "charged_on": "2026-11-27",
+    "created_by": {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABM", "name": "Nama Staf"},
+    "created_at": "2026-11-27T02:00:00.000000Z"
+  },
+  "summary": {
+    "total_price": 1000000,
+    "currency_code": "IDR",
+    "charges": 240000,
+    "paid": 0,
+    "refunded": 0,
+    "balance_due": 1240000,
+    "status": "unpaid"
+  }
+}
+```
+
+`summary` sama dengan yang ada di [pembayaran](#pembayaran-manual). Pembayaran berlaku untuk seluruh tagihan, tidak per baris. `DELETE` menjawab `200` dengan `summary` terbaru.
+
+| Keadaan | Respons |
+|---|---|
+| Booking `pending` atau `cancelled` | `409`. Booking `completed` masih boleh, misalnya untuk kerusakan yang baru ketahuan |
+| Menghapus tagihan yang sudah terbayar | `409`. Catat refund dulu |
+| Layanan nonaktif, tidak ada, atau milik workspace lain | `422` pada `service_id` |
+| Layanan untuk booking dengan mata uang lama | `409`. Pakai keterangan dan harga sendiri |
+| Lebih dari 100 tagihan di satu booking | `409` |
+| Booking di luar cakupan | `404` |
+
+Log mencatat `service.created`, `service.updated` dan `service.deleted` dengan nama dan harga, serta `charge.added` dan `charge.removed` dengan jumlah, tanpa keterangannya. Tagihan tambahan belum tampil untuk tamu, belum ada di email, dan deposit jaminan belum didukung. Check-out tidak menunggu tagihan lunas.
 
 ### Foto dan foto unit
 

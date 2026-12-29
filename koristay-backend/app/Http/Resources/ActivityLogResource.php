@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Amenity;
 use App\Models\Booking;
+use App\Models\BookingCharge;
 use App\Models\CalendarEvent;
 use App\Models\CalendarFeed;
 use App\Models\ChangeRequest;
@@ -11,6 +12,7 @@ use App\Models\MaintenanceReport;
 use App\Models\Media;
 use App\Models\Property;
 use App\Models\Role;
+use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\TenantInvitation;
 use App\Models\TenantMember;
@@ -42,6 +44,8 @@ class ActivityLogResource extends JsonResource
             MaintenanceReport::class => 'maintenance_report',
             ChangeRequest::class => 'change_request',
             Amenity::class => 'amenity',
+            Service::class => 'service',
+            BookingCharge::class => 'booking_charge',
             default => null,
         };
         $subjectId = $metadata['subject_ulid'] ?? null;

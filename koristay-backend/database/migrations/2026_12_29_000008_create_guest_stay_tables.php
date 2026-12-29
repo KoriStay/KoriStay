@@ -35,6 +35,8 @@ return new class extends Migration
             $table->unsignedSmallInteger('quantity')->default(1);
             // The whole line, in the currency of the booking.
             $table->unsignedBigInteger('amount');
+            // The day of the stay it belongs to.
+            $table->date('charged_on');
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestampsTz();
 

@@ -177,6 +177,15 @@ Malam yang ditutup sebuah acara disimpan di `unit_occupancies` dengan `kind` `ex
 
 Daftar standar ditulis di `App\Support\AmenityCatalog` dan diisi migration. Setelah mengubah daftarnya, jalankan `AmenityCatalog::seed()`, yang menambah dan memperbaiki tanpa menghapus. Jangan mengganti `key` yang sudah dipakai. Database tidak dapat membandingkan tenant dan `level` pada `amenity_id`, jadi keduanya diperiksa saat menyimpan. Relasinya bernama `amenityList()`.
 
+## Tagihan tambahan
+
+| Tabel | Aturan |
+|---|---|
+| `services` | Layanan berbayar satu workspace. Nama unik diperiksa saat menyimpan |
+| `booking_charges` | Baris tagihan di atas harga kamar. `amount` untuk seluruh baris, dalam mata uang booking. `charged_on` adalah hari dalam masa inap. `kind` `deposit` sudah ada di skema, tetapi belum dipakai dan tidak ikut dihitung |
+
+`Booking::money()` menjumlahkan harga kamar, tagihan dan pembayaran.
+
 ## Tabel yang fiturnya belum dibuat
 
 Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau halaman yang memakainya. Semua model memakai `$guarded = ['*']`, jadi kolom diisi lewat kode server. Saat fiturnya dibuat, kolom boleh disesuaikan di migration `create_*` asalnya.
@@ -187,7 +196,7 @@ Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau 
 | Langganan | `subscriptions`, `subscription_invoices`, `subscription_payments`, `tenant_verifications` | Satu langganan berjalan dan satu pengajuan verifikasi terbuka per tenant |
 | Channel manager | `channel_connections`, `channel_unit_mappings`, `channel_reservations` | Reservasi yang bentrok disimpan tanpa `booking_id` |
 | Marketplace | `regencies`, `areas`, `area_slugs`, `area_faqs`, `commission_rates`, `marketplace_referrals` | Empat tabel pertama milik platform, tanpa `tenant_id`. `commission_rates.tenant_id` null berarti komisi umum |
-| Tamu | `services`, `booking_charges`, `booking_guests`, `online_checkins` | `passport_number` terenkripsi, `token_hash` hanya menyimpan hash |
+| Tamu | `booking_guests`, `online_checkins` | `passport_number` terenkripsi, `token_hash` hanya menyimpan hash |
 | Pesan dan ulasan | `message_templates`, `message_logs`, `reviews`, `review_reports` | Baris ulasan dibuat bersama tautannya. Rating, isi dan nama wajib sejak `submitted_at` terisi |
 
 Baris platform di `commission_rates`, seperti di `amenities`, tidak terbaca dalam `TenantScope`. Bacalah dengan `withoutGlobalScope(TenantScope::class)` dan batasi sendiri ke baris platform dan milik tenant. Jangan membuat baris platform ketika `TenantContext` terisi, karena `BelongsToTenant` akan mengisi `tenant_id`.

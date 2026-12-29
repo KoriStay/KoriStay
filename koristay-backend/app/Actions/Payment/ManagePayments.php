@@ -31,7 +31,7 @@ class ManagePayments
             $model = PropertyVisibility::current()->bookings()->findOrFail($booking);
 
             return PaymentResource::collection($model->payments()->with('recorder:id,ulid,name')->orderBy('id')->get())
-                ->additional(['summary' => $this->summary($model)])->response();
+                ->additional(['summary' => $model->bill()])->response();
         }
 
         $refund = $kind === PaymentKind::Refund->value;
@@ -65,15 +65,7 @@ class ManagePayments
                 $model->unit->property_id, new: ['amount' => $payment->amount, 'method' => $payment->method->value]);
 
             return (new PaymentResource($payment->setRelation('recorder', $access->actor)))
-                ->additional(['summary' => $this->summary($model, fresh: true)])->response()->setStatusCode(201);
+                ->additional(['summary' => $model->bill(fresh: true)])->response()->setStatusCode(201);
         });
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function summary($booking, bool $fresh = false): array
-    {
-        return ['total_price' => $booking->total_price, 'currency_code' => $booking->currency_code, ...$booking->money($fresh)];
     }
 }
