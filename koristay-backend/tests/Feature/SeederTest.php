@@ -25,14 +25,14 @@ function seededCounts(): array
 it('seeds the demo data', function () {
     $this->seed();
 
-    expect(seededCounts())->toBe(['permissions' => 35, 'roles' => 4, 'tenants' => 2, 'users' => 5]);
+    expect(seededCounts())->toBe(['permissions' => 35, 'roles' => 6, 'tenants' => 2, 'users' => 5]);
 });
 
 it('can run the seeders again without errors or duplicates', function () {
     $this->seed();
     $this->seed();
 
-    expect(seededCounts())->toBe(['permissions' => 35, 'roles' => 4, 'tenants' => 2, 'users' => 5]);
+    expect(seededCounts())->toBe(['permissions' => 35, 'roles' => 6, 'tenants' => 2, 'users' => 5]);
 });
 
 it('seeds a super admin who can open the platform administration', function () {

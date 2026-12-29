@@ -35,7 +35,7 @@ it('manages a custom role and returns only public identifiers', function () {
         ->assertJsonPath('data.permissions', ['dashboard.view', 'properties.view'])->json('data.id');
     expect(Str::isUlid($id))->toBeTrue();
     $url = $this->rolesUrl.'/'.$id;
-    $this->getJson($this->rolesUrl.'?per_page=2')->assertJsonPath('meta.total', 3);
+    $this->getJson($this->rolesUrl.'?per_page=2')->assertJsonPath('meta.total', 4);
     $this->getJson($url)->assertOk()->assertJsonPath('data.name', 'Night Manager');
     $this->patchJson($url, ['description' => 'Lobby', 'permissions' => []])->assertOk()->assertJsonPath('data.permissions', []);
     $this->patchJson($url, ['name' => 'Reception'])->assertOk()->assertJsonPath('data.description', 'Lobby');
@@ -175,7 +175,7 @@ it('limits delegated changes to grantable permissions, property scope and unused
     $member = TenantMember::factory()->for($this->tenant)->for($staff)->create();
     $target = TenantMember::factory()->for($this->tenant)->create();
     $all = addWorkspaceMember(User::factory()->create(), $this->tenant);
-    $manager = $this->postJson($this->rolesUrl, ['name' => 'Manager', 'permissions' => ['staff.update', 'roles.create', 'roles.update', 'staff.invite', 'properties.view']])->json('data.id');
+    $manager = $this->postJson($this->rolesUrl, ['name' => 'Supervisor', 'permissions' => ['staff.update', 'roles.create', 'roles.update', 'staff.invite', 'properties.view']])->json('data.id');
     $this->putJson('/api/erp/staff/'.$member->ulid.'/roles', ['role_ids' => [$manager]])->assertOk();
     $strong = $this->postJson($this->rolesUrl, $this->payload)->json('data.id');
     Sanctum::actingAs($staff);
@@ -213,7 +213,7 @@ it('resolves multiple roles per tenant without carrying permissions between tabs
     foreach ([[$a, $this->tenant, 'roles.view'], [$b, $other, 'staff.view']] as [$member,$workspace,$permission]) {
         $this->withHeader('X-Tenant', $workspace->slug);
         $ids = [];
-        foreach (['Manager' => $permission, 'Reception' => 'properties.view'] as $name => $ability) {
+        foreach (['Supervisor' => $permission, 'Reception' => 'properties.view'] as $name => $ability) {
             $ids[] = $this->postJson($this->rolesUrl, ['name' => $name, 'permissions' => [$ability]])->assertCreated()->json('data.id');
         }
         $this->putJson('/api/erp/staff/'.$member->ulid.'/roles', ['role_ids' => $ids])->assertOk()->assertJsonCount(2, 'data.roles');

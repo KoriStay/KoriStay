@@ -110,7 +110,7 @@ X-Tenant: bali-luxury
 
 ## Ringkasan dashboard
 
-`GET /api/erp/dashboard` membutuhkan izin `dashboard.view`. Owner dan super admin selalu memilikinya. Role bawaan `front_desk` dan `housekeeping` belum memuat izin ini.
+`GET /api/erp/dashboard` membutuhkan izin `dashboard.view`. Owner dan super admin selalu memilikinya. Dari role bawaan, hanya `manager` yang memuat izin ini.
 
 ```json
 {
@@ -558,7 +558,7 @@ Booking yang masih menahan tanggal (`pending`, `confirmed`, `checked_in`), blok 
 | DELETE | `/erp/availability-blocks/{ulid}` | availability.manage |
 | GET | `/public/units/{unit}/availability` | Tanpa login, `X-Tenant` wajib |
 
-`availability.manage` adalah izin baru. Owner dan super admin memilikinya. Role bawaan belum memuatnya.
+Owner dan super admin memiliki `availability.manage`. Dari role bawaan, hanya `manager` yang memuatnya.
 
 ```json
 {
@@ -764,7 +764,7 @@ Status kebersihan unit terpisah dari status booking, jadi housekeeping tidak per
 | POST | `/erp/maintenance-reports/{ulid}/resolve` | housekeeping.resolve |
 | POST | `/erp/maintenance-reports/{ulid}/reopen` | housekeeping.resolve |
 
-Role bawaan `front_desk` mendapat `housekeeping.view`, dan `housekeeping` mendapat `housekeeping.view` serta `housekeeping.update`. `housekeeping.resolve` hanya dimiliki owner sampai ia memberikannya ke role lain. Role bawaan di workspace lama tidak berubah sendiri, jadi owner menambahkan izinnya di pengaturan role. Semua mengikuti cakupan properti pengguna.
+Role bawaan `front_desk` mendapat `housekeeping.view`, dan `housekeeping` mendapat `housekeeping.view` serta `housekeeping.update`. `manager` mendapat ketiganya, termasuk `housekeeping.resolve`. Role bawaan di workspace lama tidak berubah sendiri, jadi owner menambahkan izinnya di pengaturan role. Semua mengikuti cakupan properti pengguna.
 
 #### Status unit
 
@@ -1243,7 +1243,7 @@ Gunakan Bearer token super admin aktif dengan email terverifikasi. Backend menga
 | Metode dan path | Perilaku |
 |---|---|
 | `GET /` | Filter `search` untuk nama atau slug, `status`, `page` dan `per_page`. Gunakan `archived=1` untuk daftar arsip saja. |
-| `POST /` | Membuat tenant, role `front_desk` dan `housekeeping` serta undangan owner dalam satu transaksi. `plan` opsional, bawaannya `starter`. |
+| `POST /` | Membuat tenant, [role bawaan](roles-and-permissions.md#role-bawaan) serta undangan owner dalam satu transaksi. `plan` opsional, bawaannya `starter`. |
 | `GET /{tenant}` | Profil, owner dan undangan owner yang masih terbuka. |
 | `PATCH /{tenant}` | Ubah nama, slug atau profil tanpa mengubah status dan owner. |
 | `PUT /{tenant}/plan` | Tetapkan [paket tenant](#paket-tenant). |

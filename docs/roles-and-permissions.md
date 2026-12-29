@@ -44,9 +44,35 @@ Nama `owner` dan `super_admin` dilindungi. Role buatan tenant tidak dapat mengub
 
 Setiap tindakan ERP harus memiliki pemeriksaan izin di backend. Staf yang dapat mengelola role atau mengundang anggota hanya dapat memberikan izin dan cakupan properti dalam kewenangannya. Periksa juga dampak perubahan pada role yang digunakan bersama. Lindungi operasi khusus owner secara terpisah.
 
+## Role bawaan
+
+Setiap workspace baru mendapat tiga role. Owner bebas mengubah atau menghapusnya, dan role yang sudah diubah tidak ditimpa.
+
+| Izin | `manager` | `front_desk` | `housekeeping` |
+|---|:---:|:---:|:---:|
+| Ringkasan (`dashboard.view`) | ✓ | | |
+| Melihat unit dan harga | ✓ | ✓ | ✓ |
+| Menambah dan mengubah unit serta harga | ✓ | | |
+| Melihat dan mengubah properti | ✓ | | |
+| Melihat booking | ✓ | ✓ | ✓ |
+| Membuat, mengubah, membatalkan, check-in | ✓ | ✓ | |
+| Blok tanggal dan kalender OTA | ✓ | | |
+| Melihat dan mencatat pembayaran | ✓ | ✓ | |
+| Refund | ✓ | | |
+| Melihat status kamar dan kerusakan | ✓ | ✓ | ✓ |
+| Mengubah status kamar dan melapor kerusakan | ✓ | | ✓ |
+| Menandai kerusakan beres | ✓ | | |
+| Website: draf dan terbit | ✓ | | |
+| Mengelola staf dan undangan | ✓ | | |
+| Melihat role dan pengaturan | ✓ | | |
+
+Yang tetap untuk owner: mengubah pengaturan dan role, log aktivitas, menghapus unit, serta menambah dan menghapus properti. Rekening transfer hanya bisa diubah owner, apa pun rolenya. Manajer memegang semua izin dua role lain, jadi bisa mengundang dan mengatur mereka. Ia juga bisa mengundang dan mengeluarkan manajer lain, karena izinnya sama.
+
+Workspace lama tidak mendapat role `manager` sendiri. `App\Actions\Tenancy\SeedDefaultRoles` menambahkan role bawaan yang belum ada, dan membiarkan role buatan owner yang bernama sama.
+
 ## Delegasi di API
 
-Katalog global `PermissionCatalog` berisi 35 nama izin. Izin website tidak diberikan ke role bawaan. Endpoint tiap modul tetap mengikuti tahap implementasinya. Pembuatan tenant melengkapi katalog dan membuat role `front_desk` serta `housekeeping`. Untuk melengkapi katalog pada instalasi lama, jalankan `php artisan db:seed --class=RoleAndPermissionSeeder`. Perintah ini mempertahankan role yang sudah disesuaikan.
+Katalog global `PermissionCatalog` berisi 35 nama izin. Izin website hanya diberikan ke role bawaan `manager`. Endpoint tiap modul tetap mengikuti tahap implementasinya. Pembuatan tenant melengkapi katalog dan membuat [role bawaan](#role-bawaan). Untuk melengkapi katalog pada instalasi lama, jalankan `php artisan db:seed --class=RoleAndPermissionSeeder`. Perintah ini mempertahankan role yang sudah disesuaikan.
 
 - Owner dan super admin dapat mengubah role yang dipakai bersama. Perubahan berlaku bagi seluruh pemegangnya dan undangan yang mengacu pada role itu. Hak pengundang diperiksa kembali saat penerimaan.
 - Staf dengan `roles.update` hanya boleh mengubah role tanpa penugasan dan tanpa undangan terbuka. Izin lama maupun baru harus berada dalam kewenangannya.

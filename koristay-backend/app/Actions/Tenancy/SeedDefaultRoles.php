@@ -17,14 +17,23 @@ class SeedDefaultRoles
     {
         PermissionCatalog::seed();
         $defaults = [
+            // Runs the place day to day, and can hand out the other two roles because it has all of their permissions.
+            // Settings, roles, the activity log, deleting units and adding or deleting properties stay with the owner.
+            'manager' => [
+                'dashboard.view', 'units.view', 'units.create', 'units.update', 'properties.view', 'properties.update',
+                'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel', 'bookings.check-in', 'availability.manage',
+                'payments.view', 'payments.record', 'payments.refund', 'housekeeping.view', 'housekeeping.update', 'housekeeping.resolve',
+                'website.view', 'website.update', 'website.publish', 'staff.view', 'staff.invite', 'staff.update', 'staff.remove',
+                'roles.view', 'settings.view',
+            ],
             'front_desk' => ['units.view', 'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel', 'bookings.check-in', 'payments.view', 'payments.record', 'housekeeping.view'],
             'housekeeping' => ['units.view', 'bookings.view', 'housekeeping.view', 'housekeeping.update'],
         ];
         $names = array_unique(array_merge(...array_values($defaults)));
         $permissionsByName = Permission::where('guard_name', 'web')->whereIn('name', $names)->get()->toBase()->keyBy('name');
         foreach ($defaults as $name => $permissions) {
-            $role = Role::withoutGlobalScope(TenantScope::class)->where('tenant_id', $tenant->id)->firstWhere('name', $name);
-            if ($role) {
+            // A role of the owner's own, such as "Manager", is left as it is.
+            if (Role::withoutGlobalScope(TenantScope::class)->where('tenant_id', $tenant->id)->whereRaw('lower(name) = ?', [$name])->exists()) {
                 continue;
             }
 

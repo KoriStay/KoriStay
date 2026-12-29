@@ -30,7 +30,7 @@ Disetujui pemilik pada 18 Desember 2026.
 1. **Template** dipilih sendiri oleh pemilik di semua paket, sebagai perubahan draf. Super admin juga dapat mengganti template ke draf. Ini menggantikan keputusan 1 Desember bahwa template dipilih KoriStay.
 2. **Satu website per workspace.** Beranda menampilkan semua properti aktif. Bila ada lebih dari satu properti, setiap properti mendapat halaman sendiri.
 3. **Data operasional langsung tampil.** Foto, deskripsi, harga dan status tayang unit, serta alamat dan jam properti, tampil begitu disimpan di modulnya. Draf hanya untuk isi website.
-4. **Izin** `website.view`, `website.update` untuk draf dan `website.publish` untuk terbit. Role bawaan front desk dan housekeeping tidak mendapatkannya, tetapi owner bisa memberikannya lewat role. Manajer berarti role yang memegang `website.publish`. Tombol "Minta diterbitkan" menunggu modul Permintaan.
+4. **Izin** `website.view`, `website.update` untuk draf dan `website.publish` untuk terbit. Role bawaan `manager` mendapat ketiganya, sedangkan front desk dan housekeeping tidak, tetapi owner bisa memberikannya lewat role. Tombol "Minta diterbitkan" memakai [permintaan perubahan](api-conventions.md#permintaan-perubahan).
 5. **Kembali ke versi lama** berarti versi itu disalin ke draf, lalu diterbitkan seperti biasa.
 6. **Perbedaan paket.** Ketiga paket memakai editor yang sama. Kemampuannya disesuaikan dengan paket.
 
