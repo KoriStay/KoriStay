@@ -122,6 +122,7 @@ it('serves the published version with its visible sections, photos and propertie
         'coordinates' => ['latitude' => -8.5069, 'longitude' => 115.2625], 'timezone' => $this->property->timezone,
         'check_in_time' => '14:00', 'check_out_time' => '11:00',
         'about' => ['id' => 'Dekat sawah', 'en' => null], 'directions' => ['id' => null, 'en' => null], 'rules' => ['id' => 'Tidak merokok di kamar', 'en' => null],
+        'amenity_list' => [],
     ]);
     // Hidden sections, the logo of another call and properties with nothing on sale stay out.
     expect(array_column($page->json('data.sections'), 'id'))->toBe(['hero', 'units', 'amenities', 'location', 'rules', 'contact'])

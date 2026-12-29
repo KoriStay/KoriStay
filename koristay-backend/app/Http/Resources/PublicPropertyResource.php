@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Amenity;
 use App\Models\Property;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -44,6 +45,7 @@ class PublicPropertyResource extends JsonResource
             'timezone' => $this->timezone,
             'check_in_time' => $this->check_in_time ? substr($this->check_in_time, 0, 5) : null,
             'check_out_time' => $this->check_out_time ? substr($this->check_out_time, 0, 5) : null,
+            'amenity_list' => $this->amenityList->map(fn (Amenity $amenity) => [...AmenityResource::brief($amenity), 'show_on_home' => (bool) $amenity->pivot->show_on_home]),
             ...$this->texts,
         ];
     }

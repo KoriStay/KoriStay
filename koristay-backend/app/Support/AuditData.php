@@ -32,6 +32,7 @@ final class AuditData
             'housekeeping' => ['unit', 'status'],
             'maintenance' => ['unit', 'affects_guest'],
             'request' => ['area', 'unit'],
+            'amenity' => ['name'],
             'website' => ['template', 'version', 'host', 'reason'],
             default => [],
         };

@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\AmenityCatalog;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -8,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * KoriStay's standard amenities, which guests can filter by, and the ones a villa adds itself.
+     * KoriStay's standard amenities, which guests will filter by on the marketplace, and the ones a villa adds itself.
      */
     public function up(): void
     {
@@ -17,9 +18,12 @@ return new class extends Migration
             $table->ulid('ulid')->unique();
             // Null for a standard amenity.
             $table->foreignId('tenant_id')->nullable()->index()->constrained()->restrictOnDelete();
-            $table->string('name_id', 100);
-            $table->string('name_en', 100)->nullable();
-            $table->boolean('is_filter')->default(false);
+            // Only standard amenities have one. See AmenityCatalog.
+            $table->string('key', 50)->nullable()->unique();
+            // Shared by the whole property, or of one unit.
+            $table->enum('level', ['property', 'unit']);
+            $table->string('name_id', 50);
+            $table->string('name_en', 50)->nullable();
             $table->timestampsTz();
         });
 
@@ -46,11 +50,11 @@ return new class extends Migration
             $table->index(['tenant_id', 'unit_id']);
         });
 
-        if (DB::connection()->getDriverName() !== 'pgsql') {
-            return;
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE amenities ADD CONSTRAINT amenities_key_check CHECK ((key IS NULL) = (tenant_id IS NOT NULL))');
         }
 
-        DB::statement('ALTER TABLE amenities ADD CONSTRAINT amenities_filter_check CHECK (NOT is_filter OR tenant_id IS NULL)');
+        AmenityCatalog::seed();
     }
 
     public function down(): void

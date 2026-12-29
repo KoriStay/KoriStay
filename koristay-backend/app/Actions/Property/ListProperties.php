@@ -18,7 +18,7 @@ class ListProperties
 
     public function asController(Request $request, ?string $property = null): AnonymousResourceCollection|PropertyResource
     {
-        $query = PropertyVisibility::current()->properties();
+        $query = PropertyVisibility::current()->properties()->with('amenityList');
         if ($property !== null) {
             return new PropertyResource($query->where('ulid', $property)->firstOrFail());
         }

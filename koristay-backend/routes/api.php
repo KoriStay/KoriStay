@@ -18,6 +18,8 @@ use App\Actions\Admin\ManageOwnerInvitation;
 use App\Actions\Admin\ShowTenant;
 use App\Actions\Admin\TransferOwnership;
 use App\Actions\Admin\UpdateTenant;
+use App\Actions\Amenity\ManageAmenities;
+use App\Actions\Amenity\SetPropertyAmenities;
 use App\Actions\Audit\ReadActivityLogs;
 use App\Actions\Auth\AcceptInvitation;
 use App\Actions\Auth\ForgotPassword;
@@ -152,6 +154,11 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
         Route::post('/{domain}/check', CheckWebsiteDomains::class)->whereUlid('domain')->middleware('throttle:10,1,domain-check');
         Route::post('/{domain}/primary', ChoosePrimaryHost::class)->whereUlid('domain');
     });
+    Route::get('/amenities', ManageAmenities::class)->middleware('permission:units.view');
+    Route::post('/amenities', ManageAmenities::class)->middleware('permission:units.update');
+    Route::patch('/amenities/{amenity}', ManageAmenities::class)->whereUlid('amenity')->middleware('permission:units.update');
+    Route::delete('/amenities/{amenity}', ManageAmenities::class)->whereUlid('amenity')->middleware('permission:units.update');
+    Route::put('/properties/{property}/amenities', SetPropertyAmenities::class)->whereUlid('property')->middleware('permission:properties.update');
     Route::put('/units/{unit}/photos', SetUnitPhotos::class)->whereNumber('unit')->middleware('permission:units.update');
     // Website editors and unit staff both work with photos, so the action checks which one the actor is.
     Route::get('/media', ManageMedia::class);

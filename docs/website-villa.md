@@ -146,6 +146,8 @@ Jenis bagian, isian, batas karakter, nilai bawaan dan susunan awal ditulis sekal
 - `max_per_page` membatasi jumlah bagian sejenis di satu halaman. Saat ini hanya `hero`, satu per halaman.
 - Warna utama dibandingkan dengan teks putih (`contrast_with`) dan harus mencapai `min_contrast`.
 
+Bagian `amenities` memakai fasilitas unit terbit dan [fasilitas bersama](api-conventions.md#fasilitas) properti yang ditandai `show_on_home`.
+
 Jenis bagian awal: `hero`, `text`, `units`, `gallery`, `amenities`, `location`, `rules`, `contact`, `faq` dan `cta`. Bagian ulasan menunggu modul ulasan. Setiap template wajib dapat menampilkan semua jenis bagian dan semua pilihannya, dan tes memeriksanya. Template tidak boleh menambah isian sendiri.
 
 Versi isi berlaku untuk seluruh website lewat `schema_version`, bukan per jenis bagian. Kontrak yang mengubah bentuk isi menaikkan `schema_version` dan disertai migrasi isi untuk draf dan versi lama.
@@ -380,4 +382,4 @@ Di frontend, console memuat editor di `apps/console/app/features/website`. `apps
 
 ## Di luar rancangan ini
 
-Fasilitas standar KoriStay, modul Permintaan termasuk "Minta diterbitkan", ulasan, isi final halaman hukum, cache HTML bersama, marketplace dan paket Free (3D).
+Ulasan, isi final halaman hukum, cache HTML bersama, marketplace dan paket Free (3D).

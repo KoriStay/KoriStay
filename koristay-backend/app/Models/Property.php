@@ -91,6 +91,6 @@ class Property extends Model
     /** Standard amenities have no workspace, so the scope is off. */
     public function amenityList(): BelongsToMany
     {
-        return $this->belongsToMany(Amenity::class, 'property_amenities')->withoutGlobalScope(TenantScope::class)->withPivot('show_on_home');
+        return $this->belongsToMany(Amenity::class, 'property_amenities')->withoutGlobalScope(TenantScope::class)->withPivot('show_on_home')->orderBy('amenities.id');
     }
 }
