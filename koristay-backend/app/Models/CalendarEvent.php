@@ -3,13 +3,15 @@
 namespace App\Models;
 
 use App\Models\Concern\BelongsToTenant;
+use App\Models\Concern\HasPublicUlid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Dates found in another calendar. They only take the unit when nothing else has it. ends_on is exclusive. */
+/** Nights that another calendar closes. It only takes the nights that nothing else has. ends_on is exclusive. */
 class CalendarEvent extends Model
 {
-    use BelongsToTenant;
+    use BelongsToTenant, HasPublicUlid;
 
     protected $guarded = ['*'];
 
@@ -19,6 +21,7 @@ class CalendarEvent extends Model
             'starts_on' => 'immutable_date',
             'ends_on' => 'immutable_date',
             'is_conflict' => 'boolean',
+            'handled_at' => 'immutable_datetime',
         ];
     }
 
@@ -27,8 +30,8 @@ class CalendarEvent extends Model
         return $this->belongsTo(CalendarFeed::class, 'calendar_feed_id');
     }
 
-    public function occupancy(): BelongsTo
+    public function occupancies(): HasMany
     {
-        return $this->belongsTo(UnitOccupancy::class, 'occupancy_id');
+        return $this->hasMany(UnitOccupancy::class);
     }
 }

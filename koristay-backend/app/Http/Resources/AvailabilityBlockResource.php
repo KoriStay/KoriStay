@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\OccupancyKind;
 use App\Models\UnitOccupancy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -21,6 +22,8 @@ class AvailabilityBlockResource extends JsonResource
         return [
             'id' => $this->ulid,
             'kind' => $this->kind->value,
+            // Only for nights that another calendar closed.
+            'channel' => $this->kind === OccupancyKind::External ? $this->calendarEvent->feed->channel->value : null,
             'unit_id' => $this->unit_id,
             'unit_name' => $this->unit->name,
             'property_id' => $this->unit->property?->ulid,

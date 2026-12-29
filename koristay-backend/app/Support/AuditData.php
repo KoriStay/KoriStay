@@ -28,6 +28,7 @@ final class AuditData
             'rate' => ['kind', 'start_date', 'end_date', 'price', 'weekend_price', 'min_nights'],
             'proof' => ['status', 'reason', 'amount'],
             'bank_account' => ['bank_name', 'account_ending'],
+            'calendar' => ['channel', 'unit', 'start_date', 'end_date'],
             'website' => ['template', 'version', 'host', 'reason'],
             default => [],
         };

@@ -42,6 +42,10 @@ use App\Actions\Booking\ListGuests;
 use App\Actions\Booking\LookUpBooking;
 use App\Actions\Booking\ShowBooking;
 use App\Actions\Booking\UpdateBooking;
+use App\Actions\Calendar\ExportCalendar;
+use App\Actions\Calendar\ManageCalendarEvents;
+use App\Actions\Calendar\ManageCalendarFeeds;
+use App\Actions\Calendar\SyncCalendarFeeds;
 use App\Actions\Dashboard\ShowDashboard;
 use App\Actions\Media\ManageMedia;
 use App\Actions\Payment\ListTransferProofs;
@@ -167,6 +171,19 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     Route::post('/availability-blocks', ManageAvailabilityBlocks::class)->middleware('permission:availability.manage');
     Route::patch('/availability-blocks/{block}', ManageAvailabilityBlocks::class)->whereUlid('block')->middleware('permission:availability.manage');
     Route::delete('/availability-blocks/{block}', ManageAvailabilityBlocks::class)->whereUlid('block')->middleware('permission:availability.manage');
+    Route::prefix('calendar-feeds')->middleware('permission:availability.manage')->name('erp.calendar-feeds.')->group(function () {
+        Route::get('/', ManageCalendarFeeds::class)->name('index');
+        // These wait for the other site.
+        Route::middleware('throttle:10,1,calendar-read')->group(function () {
+            Route::post('/', ManageCalendarFeeds::class)->name('store');
+            Route::patch('/{feed}', ManageCalendarFeeds::class)->whereUlid('feed')->name('update');
+            Route::post('/{feed}/sync', SyncCalendarFeeds::class)->whereUlid('feed')->name('sync');
+        });
+        Route::post('/{feed}/link', ManageCalendarFeeds::class)->whereUlid('feed')->name('link');
+        Route::delete('/{feed}', ManageCalendarFeeds::class)->whereUlid('feed')->name('destroy');
+    });
+    Route::get('/calendar-events', ManageCalendarEvents::class)->middleware('permission:bookings.view');
+    Route::post('/calendar-events/{event}/handle', ManageCalendarEvents::class)->whereUlid('event')->middleware('permission:availability.manage');
     Route::get('/bookings', ListBookings::class)->middleware('permission:bookings.view');
     Route::post('/bookings', CreateErpBooking::class)->middleware('permission:bookings.create');
 
@@ -194,6 +211,8 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
 
 // The villa website's server calls this before it knows the workspace.
 Route::get('public/sites/resolve', ResolveSiteHost::class)->name('public.sites.resolve');
+// Airbnb only accepts addresses that end in .ics.
+Route::get('public/ical/{token}.ics', ExportCalendar::class)->where('token', '[A-Za-z0-9]+')->withoutMiddleware('throttle:api')->middleware('throttle:calendar-export')->name('public.calendar');
 // Only for the proxy, which asks for every guest. The secret replaces the limit per visitor.
 Route::get('internal/site-certificates/{token}', AllowSiteCertificate::class)->withoutMiddleware('throttle:api')->name('internal.site-certificates');
 

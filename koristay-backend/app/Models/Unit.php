@@ -29,8 +29,6 @@ class Unit extends Model
         'min_nights',
     ];
 
-    protected $hidden = ['ical_token'];
-
     protected function casts(): array
     {
         return [

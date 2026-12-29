@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Scopes\TenantScope;
 use App\Models\Unit;
 use App\Models\UnitOccupancy;
+use App\Support\UnitCalendar;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -50,6 +51,10 @@ class CancelExpiredPendingBookings
                 ->where('status', PaymentStatus::UNPAID)
                 ->update(['status' => PaymentStatus::EXPIRED]);
 
+            // Before the log, because two transactions that both wrote one could not lock the workspace anymore.
+            UnitOccupancy::withoutGlobalScope(TenantScope::class)->whereIn('booking_id', $bookingIds)->delete();
+            $expired->pluck('unit_id')->unique()->each(UnitCalendar::settle(...));
+
             // A scheduler run can span tenants. Use the locked booking's tenant and its unit's property.
             $timestamp = now();
             foreach ($expired->chunk(500) as $batch) {
@@ -63,7 +68,6 @@ class CancelExpiredPendingBookings
                 ])->all());
             }
 
-            UnitOccupancy::withoutGlobalScope(TenantScope::class)->whereIn('booking_id', $bookingIds)->delete();
             $cancelled = Booking::withoutGlobalScope(TenantScope::class)
                 ->whereIn('id', $bookingIds)
                 ->update(['status' => BookingStatus::CANCELLED]);

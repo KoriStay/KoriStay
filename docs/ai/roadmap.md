@@ -18,7 +18,7 @@ Urutan pengembangan disepakati pada 16 Desember 2026. Dokumen ini menjelaskan ur
 | 3C | Domain dan publikasi website | 3A | Direncanakan |
 | Pilot | Rilis terbatas untuk beberapa villa | 2C, 3C | Direncanakan |
 | 3D | Paket Free | 2E, 2F, 3C | Direncanakan |
-| 4A | iCal Import & Export | 2A | Direncanakan |
+| 4A | iCal Import & Export | 2A | Berjalan |
 | 4B | Channel Manager Integration | 2D, 4A | Direncanakan |
 | 5 | Housekeeping, maintenance, dan laporan lanjutan | 2B | Direncanakan |
 | 6 | Otomatisasi billing SaaS | 2E | Direncanakan |
@@ -33,7 +33,7 @@ Kalender bulanan, agenda harian, reservasi lintas bulan, filter properti dan uni
 
 Kalender menampilkan blok tanggal per unit. Owner, super admin, dan staf dengan izin `availability.manage` dapat membuat, mengubah, dan menghapus blok manual. Halaman unit di website memeriksa rentang yang dipilih sebelum tamu mengirim pesanan. Hari check-out tetap muncul di agenda keberangkatan. Malam pada tanggal itu dapat digunakan untuk reservasi berikutnya jika tidak ada reservasi atau blok lain.
 
-- Booking, blok manual, dan nantinya kalender luar memakai satu tabel ketersediaan per unit. Database menolak tanggal yang bentrok dari jalur mana pun.
+- Booking, blok manual, dan kalender luar memakai satu tabel ketersediaan per unit. Database menolak tanggal yang bentrok dari jalur mana pun.
 - Laravel memeriksa hak akses, cakupan properti dan konflik jadwal. Console menampilkan status yang diterima dari server.
 - Website villa menampilkan tanggal yang tidak tersedia sebelum tamu mengirim pesanan.
 
@@ -120,6 +120,8 @@ Website dan ERP dasar tanpa langganan, dengan biaya dari pembayaran online tamu.
 ### 4A. iCal Import & Export
 
 Kalender unit dapat diekspor, dan tanggal dari Airbnb atau OTA lain masuk sebagai blok. Sinkronisasi iCal berkala, jadi risiko bentrok tetap ada di antara dua pembaruan dan perlu dijelaskan kepada pemilik.
+
+Backend sudah selesai. Halaman console dan percobaan dengan akun OTA sungguhan belum. Lihat [kontrak API](../api-conventions.md#kalender-ota-ical).
 
 **Selesai bila** tanggal yang bentrok dengan reservasi ditandai untuk staf, tidak hilang diam-diam.
 

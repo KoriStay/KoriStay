@@ -9,8 +9,8 @@ use Illuminate\Support\Str;
 return new class extends Migration
 {
     /**
-     * One row per date range in which a unit cannot be sold: a holding booking, a manual block or,
-     * later, a range imported from another calendar. Availability is decided here for every source.
+     * One row per date range in which a unit cannot be sold: a holding booking, a manual block or
+     * nights that an event in another calendar closes. Availability is decided here for every source.
      */
     public function up(): void
     {
@@ -20,6 +20,8 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->restrictOnDelete();
             $table->foreignId('unit_id');
             $table->foreignId('booking_id')->nullable()->unique();
+            // Not unique: an event around a booking closes the nights before and after it.
+            $table->foreignId('calendar_event_id')->nullable();
             $table->enum('kind', ['booking', 'block', 'external']);
             $table->enum('reason', ['maintenance', 'owner_use', 'other'])->nullable();
             $table->string('note', 500)->nullable();
@@ -30,14 +32,17 @@ return new class extends Migration
 
             $table->foreign(['tenant_id', 'unit_id'])->references(['tenant_id', 'id'])->on('units')->cascadeOnDelete();
             $table->foreign(['tenant_id', 'booking_id'])->references(['tenant_id', 'id'])->on('bookings')->cascadeOnDelete();
+            $table->foreign(['tenant_id', 'calendar_event_id'])->references(['tenant_id', 'id'])->on('calendar_events')->cascadeOnDelete();
             $table->index(['unit_id', 'starts_on', 'ends_on']);
             $table->index(['tenant_id', 'unit_id']);
+            $table->index(['tenant_id', 'calendar_event_id']);
             $table->unique(['tenant_id', 'id']);
         });
 
         if (DB::connection()->getDriverName() === 'pgsql') {
             DB::statement('ALTER TABLE unit_occupancies ADD CONSTRAINT unit_occupancies_ends_after_start CHECK (ends_on > starts_on)');
             DB::statement("ALTER TABLE unit_occupancies ADD CONSTRAINT unit_occupancies_booking_kind CHECK ((kind = 'booking') = (booking_id IS NOT NULL))");
+            DB::statement("ALTER TABLE unit_occupancies ADD CONSTRAINT unit_occupancies_external_kind CHECK ((kind = 'external') = (calendar_event_id IS NOT NULL))");
             // ends_on is exclusive, like check_out: a stay may start on the day another range ends.
             DB::statement(<<<'SQL'
                 ALTER TABLE unit_occupancies ADD CONSTRAINT unit_occupancies_no_overlap

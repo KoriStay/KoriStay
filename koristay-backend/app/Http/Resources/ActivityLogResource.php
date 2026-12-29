@@ -3,6 +3,8 @@
 namespace App\Http\Resources;
 
 use App\Models\Booking;
+use App\Models\CalendarEvent;
+use App\Models\CalendarFeed;
 use App\Models\Media;
 use App\Models\Property;
 use App\Models\Role;
@@ -32,6 +34,8 @@ class ActivityLogResource extends JsonResource
             Booking::class => 'booking',
             Media::class => 'media',
             Website::class => 'website',
+            CalendarFeed::class => 'calendar_feed',
+            CalendarEvent::class => 'calendar_event',
             default => null,
         };
         $subjectId = $metadata['subject_ulid'] ?? null;

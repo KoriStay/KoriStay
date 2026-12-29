@@ -9,6 +9,7 @@ use App\Enums\OccupancyKind;
 use App\Http\Resources\AvailabilityBlockResource;
 use App\Models\UnitOccupancy;
 use App\Support\PropertyVisibility;
+use App\Support\UnitCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -46,6 +47,7 @@ class ManageAvailabilityBlocks
             if ($request->isMethod('delete')) {
                 WorkspaceAccess::only($request, []);
                 $model->delete();
+                UnitCalendar::settle($model->unit_id);
                 $access->record('block.deleted', $model, property: $model->unit->property, old: $this->state($model));
 
                 return response()->noContent();
@@ -80,6 +82,9 @@ class ManageAvailabilityBlocks
             if ($created || $model->isDirty()) {
                 $fields = $created ? array_keys(Arr::except($data, 'unit_id')) : array_keys(array_intersect_key($data, $this->changed($model)));
                 $this->save($model);
+                if (! $created) {
+                    UnitCalendar::settle($model->unit_id);
+                }
                 $access->record($created ? 'block.created' : 'block.updated', $model, ['fields' => $fields], $model->unit->property, $old, $this->state($model));
             }
 
@@ -99,7 +104,7 @@ class ManageAvailabilityBlocks
             'filter.to' => ['sometimes', 'date_format:Y-m-d'],
         ])['filter'] ?? [];
 
-        $query = PropertyVisibility::current()->occupancies()->where('kind', '!=', OccupancyKind::Booking)->with(self::UNIT);
+        $query = PropertyVisibility::current()->occupancies()->where('kind', '!=', OccupancyKind::Booking)->with([...self::UNIT, 'calendarEvent:id,calendar_feed_id', 'calendarEvent.feed:id,channel']);
         if (isset($filters['unit_id'])) {
             $query->where('unit_id', $filters['unit_id']);
         }
