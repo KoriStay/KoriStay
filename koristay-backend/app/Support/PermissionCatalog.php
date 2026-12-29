@@ -33,6 +33,7 @@ final class PermissionCatalog
         'payments.refund',
 
         'dashboard.view',
+        'reports.view',
         'properties.view', 'properties.create', 'properties.update', 'properties.delete',
         'staff.view', 'staff.invite', 'staff.update', 'staff.remove',
         'roles.view', 'roles.create', 'roles.update', 'roles.delete',
