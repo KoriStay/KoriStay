@@ -47,6 +47,8 @@ use App\Actions\Calendar\ManageCalendarEvents;
 use App\Actions\Calendar\ManageCalendarFeeds;
 use App\Actions\Calendar\SyncCalendarFeeds;
 use App\Actions\Dashboard\ShowDashboard;
+use App\Actions\Housekeeping\ManageHousekeeping;
+use App\Actions\Housekeeping\ManageMaintenanceReports;
 use App\Actions\Media\ManageMedia;
 use App\Actions\Payment\ListTransferProofs;
 use App\Actions\Payment\ManagePayments;
@@ -184,6 +186,15 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     });
     Route::get('/calendar-events', ManageCalendarEvents::class)->middleware('permission:bookings.view');
     Route::post('/calendar-events/{event}/handle', ManageCalendarEvents::class)->whereUlid('event')->middleware('permission:availability.manage');
+    Route::get('/housekeeping', ManageHousekeeping::class)->middleware('permission:housekeeping.view');
+    Route::patch('/housekeeping/{unit}', ManageHousekeeping::class)->whereNumber('unit')->middleware('permission:housekeeping.update');
+    Route::prefix('maintenance-reports')->name('erp.maintenance-reports.')->group(function () {
+        Route::get('/', ManageMaintenanceReports::class)->middleware('permission:housekeeping.view')->name('index');
+        Route::post('/', ManageMaintenanceReports::class)->middleware(['permission:housekeeping.update', 'throttle:media-upload'])->name('store');
+        Route::get('/{report}/photo', ManageMaintenanceReports::class)->whereUlid('report')->middleware('permission:housekeeping.view')->name('photo');
+        Route::post('/{report}/resolve', ManageMaintenanceReports::class)->whereUlid('report')->middleware('permission:housekeeping.resolve')->name('resolve');
+        Route::post('/{report}/reopen', ManageMaintenanceReports::class)->whereUlid('report')->middleware('permission:housekeeping.resolve')->name('reopen');
+    });
     Route::get('/bookings', ListBookings::class)->middleware('permission:bookings.view');
     Route::post('/bookings', CreateErpBooking::class)->middleware('permission:bookings.create');
 

@@ -20,7 +20,7 @@ Urutan pengembangan disepakati pada 16 Desember 2026. Dokumen ini menjelaskan ur
 | 3D | Paket Free | 2E, 2F, 3C | Direncanakan |
 | 4A | iCal Import & Export | 2A | Berjalan |
 | 4B | Channel Manager Integration | 2D, 4A | Direncanakan |
-| 5 | Housekeeping, maintenance, dan laporan lanjutan | 2B | Direncanakan |
+| 5 | Housekeeping, maintenance, dan laporan lanjutan | 2B | Berjalan |
 | 6 | Otomatisasi billing SaaS | 2E | Direncanakan |
 
 Status menunjukkan kemajuan modul secara keseluruhan. Sebagian fitur dapat tersedia lebih awal. Fase yang ketergantungannya sudah selesai boleh dimajukan bila pengguna memintanya. Contohnya 4A, yang hanya menunggu 2A.
@@ -131,7 +131,7 @@ Integrasi melalui penyedia channel manager sebagai tambahan berbayar, dikerjakan
 
 ## Phase 5 dan 6
 
-- **5. Housekeeping, maintenance, dan laporan lanjutan.** Status kebersihan unit, catatan perbaikan, okupansi dan pendapatan. Definisi pendapatan diputuskan lebih dulu.
+- **5. Housekeeping, maintenance, dan laporan lanjutan.** Status kebersihan unit, catatan perbaikan, okupansi dan pendapatan. Definisi pendapatan diputuskan lebih dulu. Backend status kebersihan dan laporan kerusakan sudah selesai, halamannya di console belum. Lihat [kontrak API](../api-conventions.md#housekeeping-dan-kerusakan).
 - **6. Otomatisasi billing SaaS.** Penagihan langganan, tunggakan, naik dan turun paket. Uang langganan terpisah dari uang tamu.
 
 ## Belum dijadwalkan

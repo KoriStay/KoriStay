@@ -12,7 +12,11 @@ class MaintenanceReport extends Model
 {
     use BelongsToTenant, HasPublicUlid;
 
+    public const DISK = 'local';
+
     protected $guarded = ['*'];
+
+    protected $hidden = ['photo_path'];
 
     protected function casts(): array
     {
@@ -25,11 +29,6 @@ class MaintenanceReport extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
-    }
-
-    public function photo(): BelongsTo
-    {
-        return $this->belongsTo(Media::class, 'media_id');
     }
 
     public function reporter(): BelongsTo

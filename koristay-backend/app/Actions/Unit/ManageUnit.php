@@ -4,6 +4,7 @@ namespace App\Actions\Unit;
 
 use App\Actions\Access\WorkspaceAccess;
 use App\Http\Resources\UnitResource;
+use App\Models\MaintenanceReport;
 use App\Models\Unit;
 use App\Support\EmailText;
 use App\Support\MediaStorage;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -40,8 +42,12 @@ class ManageUnit
                 abort_if($model->bookings()->exists(), 409, 'This unit has bookings.');
                 // Its photos stay in the library, but are no longer public unless another unit uses them.
                 $photos = $model->photos()->pluck('media.id')->all();
+                $reported = $model->maintenanceReports()->whereNotNull('photo_path')->pluck('photo_path')->all();
                 $model->delete();
-                DB::afterCommit(fn () => array_map(MediaStorage::sync(...), $photos));
+                DB::afterCommit(function () use ($photos, $reported) {
+                    array_map(MediaStorage::sync(...), $photos);
+                    Storage::disk(MaintenanceReport::DISK)->delete($reported);
+                });
                 $access->record('unit.deleted', $model, property: $model->property, old: Arr::only($model->getAttributes(), ['name', 'slug']));
 
                 return response()->noContent();
