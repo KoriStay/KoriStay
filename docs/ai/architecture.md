@@ -82,6 +82,8 @@ Lihat [audit marketing](../marketing-audit.md) untuk hasil pengujian dan hal yan
 
 ### Belum dibuat
 
+[Tabel dan model](../database-design.md#tabel-yang-fiturnya-belum-dibuat) untuk pembayaran online, langganan, kalender luar, channel manager, housekeeping, marketplace, tamu, pesan dan ulasan sudah ada. Fiturnya belum.
+
 - Pemilihan template dan penyuntingan konten situs dari ERP.
 - Tipe unit, alokasi kamar, harga musiman, housekeeping dan maintenance.
 - Pembayaran, langganan SaaS dan penagihan. Payment gateway belum dipilih.

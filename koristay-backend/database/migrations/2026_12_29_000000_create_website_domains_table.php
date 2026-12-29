@@ -24,6 +24,8 @@ return new class extends Migration
             $table->string('token', 64);
             $table->enum('status', ['pending', 'dns_verified', 'ssl_pending', 'active', 'failing', 'disabled'])->default('pending');
             $table->string('failure', 20)->nullable();
+            // Guests on the other hosts are sent here. Without one, the subdomain is the main address.
+            $table->boolean('is_primary')->default(false);
             // The scheduler looks at a pending host until then.
             $table->timestampTz('checks_until')->nullable();
             $table->timestampTz('checked_at')->nullable();
@@ -36,6 +38,7 @@ return new class extends Migration
 
         // Anyone can type any domain, so a host only belongs to a workspace once DNS proved it.
         DB::statement("CREATE UNIQUE INDEX website_domains_host_claimed ON website_domains (host) WHERE status <> 'pending'");
+        DB::statement('CREATE UNIQUE INDEX website_domains_one_primary ON website_domains (tenant_id) WHERE is_primary');
     }
 
     public function down(): void

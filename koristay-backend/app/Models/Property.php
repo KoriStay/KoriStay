@@ -6,10 +6,13 @@ use App\Enums\PropertyStatus;
 use App\Enums\PropertyType;
 use App\Models\Concern\BelongsToTenant;
 use App\Models\Concern\HasPublicUlid;
+use App\Models\Scopes\TenantScope;
 use App\Support\TenantContext;
 use Database\Factories\PropertyFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -73,5 +76,21 @@ class Property extends Model
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class);
+    }
+
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(Area::class);
+    }
+
+    public function regency(): BelongsTo
+    {
+        return $this->belongsTo(Regency::class);
+    }
+
+    /** Standard amenities have no workspace, so the scope is off. */
+    public function amenityList(): BelongsToMany
+    {
+        return $this->belongsToMany(Amenity::class, 'property_amenities')->withoutGlobalScope(TenantScope::class)->withPivot('show_on_home');
     }
 }

@@ -12,6 +12,7 @@ use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Payment extends Model
 {
@@ -65,5 +66,15 @@ class Payment extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    public function platformFees(): HasMany
+    {
+        return $this->hasMany(PlatformFee::class);
+    }
+
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(PaymentWebhook::class);
     }
 }

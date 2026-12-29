@@ -24,6 +24,8 @@ return new class extends Migration
             $table->unsignedSmallInteger('max_guests')->default(2);
             $table->jsonb('amenities')->nullable();
             $table->boolean('is_published')->default(true)->index();
+            // Part of the address other calendars read. Replacing it cuts them off.
+            $table->string('ical_token', 64)->nullable()->unique();
             $table->timestamps();
 
             $table->unique(['tenant_id', 'slug']);

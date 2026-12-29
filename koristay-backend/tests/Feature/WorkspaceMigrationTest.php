@@ -15,9 +15,7 @@ it('creates the final workspace schema from scratch and rolls back in dependency
     $this->seed();
     expect(Tenant::count())->toBe(2);
     $this->artisan('migrate:rollback')->assertSuccessful();
-    foreach (['users', 'tenants', 'roles', 'tenant_members', 'tenant_invitations', 'properties', 'property_members', 'activity_logs', 'bookings', 'units', 'payments'] as $table) {
-        expect(Schema::hasTable($table))->toBeFalse();
-    }
+    expect(array_column(Schema::getTables(DB::getDriverName() === 'pgsql' ? 'public' : null), 'name'))->toBe(['migrations']);
     $this->artisan('migrate')->assertSuccessful();
     $this->seed();
     expect(Tenant::count())->toBe(2);

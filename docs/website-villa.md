@@ -322,7 +322,7 @@ Semua tabel memakai `tenant_id`, ULID untuk API, dan foreign key komposit sesuai
 | `website_media` | Foto yang dipakai draf atau setiap versi. Foto di sini tidak dapat dihapus, dan foto versi tayang menjadi publik |
 | `media` | Foto per tenant: properti opsional, status pemrosesan, jenis file, lebar, tinggi, lebar salinan WebP, ukuran salinan, publik atau privat, alt dua bahasa, pengunggah. Lokasi file diturunkan dari ULID |
 | `unit_photos` | Foto unit berurutan: unit, foto dan posisi |
-| `website_domains` | Domain sendiri, satu baris untuk domain dan satu untuk `www`-nya: host yang unik sejak terverifikasi, status `pending`, `dns_verified`, `ssl_pending`, `active`, `failing` atau `disabled`, alasan gagal, token verifikasi, batas pemeriksaan otomatis, waktu verifikasi dan pemeriksaan terakhir. Pilihan host utama ditambahkan di 3C.3 |
+| `website_domains` | Domain sendiri, satu baris untuk domain dan satu untuk `www`-nya: host yang unik sejak terverifikasi, status `pending`, `dns_verified`, `ssl_pending`, `active`, `failing` atau `disabled`, alasan gagal, token verifikasi, batas pemeriksaan otomatis, waktu verifikasi dan pemeriksaan terakhir. `is_primary` menandai host utama, paling banyak satu per workspace, dan mulai dipakai di 3C.3 |
 
 `tenants.custom_domain` dihapus di 3C.1. Domain sendiri disimpan di `website_domains`. `tenants.theme_config` dan `tenants.logo` dihapus setelah datanya pindah.
 

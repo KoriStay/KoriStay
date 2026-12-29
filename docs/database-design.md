@@ -147,6 +147,27 @@ Setiap pasangan berikut mereferensikan `(tenant_id, id)` pada tabel tujuan.
 
 Jika log memiliki property_id, tenant_id wajib terisi. Untuk pivot polimorfik Spatie, validasi juga membership user di tenant yang sama saat penugasan.
 
+## Tabel yang fiturnya belum dibuat
+
+Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau halaman yang memakainya. Semua model memakai `$guarded = ['*']`, jadi kolom diisi lewat kode server. Saat fiturnya dibuat, kolom boleh disesuaikan di migration `create_*` asalnya.
+
+| Bagian | Tabel | Catatan |
+|---|---|---|
+| Pembayaran online | `cancellation_policies`, `payment_accounts`, `payment_webhooks`, `platform_fees` | `external_id` webhook unik per akun gateway. Booking menyimpan salinan `cancellation_policy` dan `commission_rate` |
+| Langganan | `subscriptions`, `subscription_invoices`, `subscription_payments`, `tenant_verifications` | Satu langganan berjalan dan satu pengajuan verifikasi terbuka per tenant |
+| Kalender luar | `calendar_feeds`, `calendar_events`, `units.ical_token` | URL kalender terenkripsi. Tanggal yang bentrok tetap disimpan dengan `is_conflict` dan tanpa baris di `unit_occupancies` |
+| Channel manager | `channel_connections`, `channel_unit_mappings`, `channel_reservations` | Reservasi yang bentrok disimpan tanpa `booking_id` |
+| Perawatan unit | `housekeeping_statuses`, `maintenance_reports` | Satu status kebersihan per unit |
+| Marketplace | `regencies`, `areas`, `area_slugs`, `area_faqs`, `commission_rates`, `marketplace_referrals` | Empat tabel pertama milik platform, tanpa `tenant_id`. `commission_rates.tenant_id` null berarti komisi umum |
+| Fasilitas | `amenities`, `property_amenities`, `unit_amenities` | `amenities.tenant_id` null berarti fasilitas standar |
+| Tamu | `services`, `booking_charges`, `booking_guests`, `online_checkins` | `passport_number` terenkripsi, `token_hash` hanya menyimpan hash |
+| Pesan dan ulasan | `message_templates`, `message_logs`, `reviews`, `review_reports` | Baris ulasan dibuat bersama tautannya. Rating, isi dan nama wajib sejak `submitted_at` terisi |
+| Permintaan perubahan | `change_requests` | Penolakan wajib disertai balasan |
+
+Baris platform di `amenities` dan `commission_rates` tidak terbaca dalam `TenantScope`. Bacalah dengan `withoutGlobalScope(TenantScope::class)` dan batasi sendiri ke baris platform dan milik tenant. Database tidak dapat membandingkan tenant pada `amenity_id`, jadi pemeriksaan itu dilakukan saat menyimpan. Jangan membuat baris platform ketika `TenantContext` terisi, karena `BelongsToTenant` akan mengisi `tenant_id`.
+
+Kolom teks `units.amenities` yang lama masih dipakai API. Relasi ke tabel baru bernama `amenityList()`.
+
 ## Membuat skema dari nol
 
 Selama proyek masih dalam pengembangan awal, setiap migration pembuatan tabel memuat struktur akhirnya. Tidak ada pemindahan data dari skema lama. Gunakan database kosong untuk instalasi baru. Menjalankan migrate pada database yang sudah mencatat migration lama tidak akan memperbarui tabel yang telah dibuat.

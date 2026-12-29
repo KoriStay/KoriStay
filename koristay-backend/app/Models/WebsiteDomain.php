@@ -19,6 +19,7 @@ class WebsiteDomain extends Model
     {
         return [
             'www' => 'boolean',
+            'is_primary' => 'boolean',
             'status' => WebsiteDomainStatus::class,
             'failure' => WebsiteDomainFailure::class,
             'checks_until' => 'immutable_datetime',

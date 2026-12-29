@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concern\BelongsToTenant;
+use App\Models\Scopes\TenantScope;
 use Database\Factories\UnitFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Unit extends Model
 {
@@ -26,6 +28,8 @@ class Unit extends Model
         'weekend_price',
         'min_nights',
     ];
+
+    protected $hidden = ['ical_token'];
 
     protected function casts(): array
     {
@@ -63,5 +67,36 @@ class Unit extends Model
     public function photos(): BelongsToMany
     {
         return $this->belongsToMany(Media::class, 'unit_photos')->orderByPivot('position');
+    }
+
+    /** Standard amenities have no workspace, so the scope is off. The amenities column still holds the older free text. */
+    public function amenityList(): BelongsToMany
+    {
+        return $this->belongsToMany(Amenity::class, 'unit_amenities')->withoutGlobalScope(TenantScope::class);
+    }
+
+    public function calendarFeeds(): HasMany
+    {
+        return $this->hasMany(CalendarFeed::class);
+    }
+
+    public function channelMappings(): HasMany
+    {
+        return $this->hasMany(ChannelUnitMapping::class);
+    }
+
+    public function housekeeping(): HasOne
+    {
+        return $this->hasOne(HousekeepingStatus::class);
+    }
+
+    public function maintenanceReports(): HasMany
+    {
+        return $this->hasMany(MaintenanceReport::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
     }
 }
