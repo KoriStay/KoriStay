@@ -35,7 +35,7 @@ function defaultRole(string $name): Role
 
 it('has every permission of the other default roles', function () {
     $permissions = fn (string $role) => defaultRole($role)->permissions()->pluck('name')->all();
-    expect(array_diff([...$permissions('front_desk'), ...$permissions('housekeeping')], $permissions('manager')))->toBe([]);
+    expect(array_diff([...$permissions('front_desk'), ...$permissions('accountant'), ...$permissions('housekeeping')], $permissions('manager')))->toBe([]);
 });
 
 it('runs the place day to day', function () {
@@ -115,6 +115,26 @@ it('manages staff up to its own rights', function () {
     expect(TenantInvitation::withoutGlobalScope(TenantScope::class)->count())->toBe(2);
 });
 
+it('lets the accountant follow the money without changing a stay', function () {
+    $booking = Booking::factory()->confirmed()->create(['unit_id' => $this->unit->id, 'total_price' => 500000]);
+    $accountant = User::factory()->create();
+    addWorkspaceMember($accountant, $this->tenant, 'accountant');
+    Sanctum::actingAs($accountant);
+    $unit = $this->unit->id;
+    foreach ([
+        ['get', 'reports/monthly', 200], ['get', 'units', 200], ['get', 'bookings', 200], ['get', "bookings/{$booking->id}/payments", 200],
+        ['post', "bookings/{$booking->id}/payments", 201, ['amount' => 100000, 'method' => 'bank_transfer']],
+        ['post', "bookings/{$booking->id}/refunds", 201, ['amount' => 50000, 'method' => 'cash', 'note' => 'Lebih bayar']],
+        ['patch', "bookings/{$booking->id}", 403, ['guests' => 1]], ['post', "bookings/{$booking->id}/cancel", 403], ['post', "bookings/{$booking->id}/check-in", 403],
+        ['post', 'bookings', 403, ['unit_id' => $unit]], ['patch', "units/{$unit}", 403, ['base_price' => 1]], ['post', 'availability-blocks', 403, ['unit_id' => $unit]],
+        ['get', 'housekeeping', 403], ['get', 'staff', 403], ['get', 'settings', 403], ['get', 'website', 403], ['get', 'dashboard', 403], ['get', 'activity-logs', 403],
+    ] as $call) {
+        [$method, $path, $status, $body] = [...$call, []];
+        $response = $this->json($method, "/api/erp/{$path}", $body);
+        expect($response->status())->toBe($status, "{$method} {$path}: {$response->getContent()}");
+    }
+});
+
 it('works only in its own properties', function () {
     $other = Property::factory()->for($this->tenant)->create();
     $away = Unit::factory()->for($this->tenant)->create(['property_id' => $other->id]);
@@ -133,5 +153,5 @@ it('adds what is missing and leaves roles of the owner alone', function () {
     SeedDefaultRoles::run($tenant);
     SeedDefaultRoles::run($tenant);
     $roles = Role::withoutGlobalScope(TenantScope::class)->where('tenant_id', $tenant->id)->withCount('permissions')->orderBy('id')->pluck('permissions_count', 'name')->all();
-    expect($roles)->toBe(['Manager' => 0, 'front_desk' => 9, 'housekeeping' => 4]);
+    expect($roles)->toBe(['Manager' => 0, 'front_desk' => 9, 'accountant' => 6, 'housekeeping' => 4]);
 });
