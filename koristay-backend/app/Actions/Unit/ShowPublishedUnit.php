@@ -16,7 +16,7 @@ class ShowPublishedUnit
     public function asController(string $slug): PublicUnitResource
     {
         return new PublicUnitResource(Unit::query()->where('is_published', true)->where('slug', $slug)
-            ->with(['property:id,tenant_id,ulid', 'photos' => fn (BelongsToMany $photos) => $photos->where('status', MediaStatus::Ready)->where('is_public', true)])
+            ->with(['property:id,tenant_id,ulid', 'amenityList', 'photos' => fn (BelongsToMany $photos) => $photos->where('status', MediaStatus::Ready)->where('is_public', true)])
             ->firstOrFail());
     }
 }

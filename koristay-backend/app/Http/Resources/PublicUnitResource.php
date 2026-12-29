@@ -27,7 +27,9 @@ class PublicUnitResource extends JsonResource
             'weekend_price' => $this->weekend_price,
             'min_nights' => $this->min_nights,
             'max_guests' => $this->max_guests,
-            'amenities' => $this->amenities,
+            // Names only, for apps that do not read amenity_list yet.
+            'amenities' => $this->amenityList->pluck('name_id'),
+            'amenity_list' => $this->amenityList->map(AmenityResource::brief(...)),
             'property_id' => $this->property?->ulid,
             // In the list only the cover; on the unit page every photo, the cover first.
             'photos' => PublicMediaResource::collection($this->whenLoaded('photos')),

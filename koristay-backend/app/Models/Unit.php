@@ -23,7 +23,6 @@ class Unit extends Model
         'description',
         'base_price',
         'max_guests',
-        'amenities',
         'is_published',
         'weekend_price',
         'min_nights',
@@ -36,7 +35,6 @@ class Unit extends Model
             'max_guests' => 'integer',
             'weekend_price' => 'integer',
             'min_nights' => 'integer',
-            'amenities' => 'array',
             'is_published' => 'boolean',
         ];
     }
@@ -67,10 +65,10 @@ class Unit extends Model
         return $this->belongsToMany(Media::class, 'unit_photos')->orderByPivot('position');
     }
 
-    /** Standard amenities have no workspace, so the scope is off. The amenities column still holds the older free text. */
+    /** Standard amenities have no workspace, so the scope is off. */
     public function amenityList(): BelongsToMany
     {
-        return $this->belongsToMany(Amenity::class, 'unit_amenities')->withoutGlobalScope(TenantScope::class);
+        return $this->belongsToMany(Amenity::class, 'unit_amenities')->withoutGlobalScope(TenantScope::class)->orderBy('amenities.id');
     }
 
     public function calendarFeeds(): HasMany

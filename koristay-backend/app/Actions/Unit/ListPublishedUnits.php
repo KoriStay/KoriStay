@@ -29,7 +29,7 @@ class ListPublishedUnits
     public function handle(int $perPage = 20): LengthAwarePaginator
     {
         return Unit::query()->where('is_published', true)
-            ->with(['property:id,tenant_id,ulid', 'photos' => fn (BelongsToMany $photos) => $photos
+            ->with(['property:id,tenant_id,ulid', 'amenityList', 'photos' => fn (BelongsToMany $photos) => $photos
                 ->where('status', MediaStatus::Ready)->where('is_public', true)->limit(1)])
             ->orderBy('id')->paginate($perPage);
     }

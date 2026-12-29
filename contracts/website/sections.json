@@ -115,9 +115,9 @@
       }
     },
     "amenities": {
-      "description": "Fasilitas dari unit terbit.",
+      "description": "Fasilitas dari unit terbit, dan fasilitas bersama properti yang ditandai tampil di beranda.",
       "max_per_page": null,
-      "data": ["units"],
+      "data": ["units", "properties"],
       "fields": {
         "heading": {"type": "localized_text", "max": 80, "required": false, "default": {"id": "Fasilitas", "en": "Amenities"}},
         "intro": {"type": "localized_text", "max": 200, "required": false, "default": {"id": null, "en": null}},

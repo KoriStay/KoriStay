@@ -175,16 +175,16 @@ it('encrypts passport numbers and calendar addresses and leaves them out of outp
 });
 
 it('shows the standard amenities of a unit, but lists only its own workspace by default', function () {
-    // Standard rows are written on platform routes, which have no workspace.
+    // Platform rows are written without a workspace.
     app()->forgetInstance(TenantContext::class);
-    $pool = schemaRow(Amenity::class, ['name_id' => 'Kolam renang', 'name_en' => 'Pool', 'is_filter' => true]);
+    $pool = Amenity::withoutGlobalScope(TenantScope::class)->where('key', 'private_pool')->sole();
     schemaRow(CommissionRate::class, ['percent' => 10, 'starts_at' => now(), 'created_by' => User::factory()->create()->id]);
     app(TenantContext::class)->setTenant($this->tenant);
-    $own = schemaRow(Amenity::class, ['name_id' => 'Sepeda']);
+    $own = schemaRow(Amenity::class, ['level' => 'unit', 'name_id' => 'Sepeda']);
     $this->unit->amenityList()->attach([$pool->id, $own->id], ['tenant_id' => $this->tenant->id]);
 
     expect($pool->tenant_id)->toBeNull()
-        ->and($this->unit->amenityList()->pluck('name_id')->all())->toEqualCanonicalizing(['Kolam renang', 'Sepeda'])
+        ->and($this->unit->amenityList()->pluck('name_id')->all())->toBe(['Kolam pribadi', 'Sepeda'])
         ->and(Amenity::pluck('name_id')->all())->toBe(['Sepeda'])
         ->and(CommissionRate::count())->toBe(0)
         ->and(CommissionRate::withoutGlobalScope(TenantScope::class)->sole()->percent)->toBe('10.00');
@@ -236,5 +236,6 @@ it('refuses amounts, dates and reviews that cannot be right', function (Closure 
     'closed night without its event' => [fn (Unit $unit) => schemaRow(UnitOccupancy::class, ['unit_id' => $unit->id, 'kind' => 'external', 'starts_on' => '2027-02-01', 'ends_on' => '2027-02-02'])],
     'six stars' => [fn (Unit $unit) => schemaRow(Review::class, ['booking_id' => schemaBooking($unit)->id, 'unit_id' => $unit->id, 'token_hash' => 'a', 'rating' => 6])],
     'sent without a rating' => [fn (Unit $unit) => schemaRow(Review::class, ['booking_id' => schemaBooking($unit)->id, 'unit_id' => $unit->id, 'token_hash' => 'a', 'submitted_at' => now()])],
-    'own amenity as a filter' => [fn () => schemaRow(Amenity::class, ['name_id' => 'Sepeda', 'is_filter' => true])],
+    'own amenity with a key' => [fn () => schemaRow(Amenity::class, ['level' => 'unit', 'name_id' => 'Sepeda', 'key' => 'bicycle'])],
+    'standard amenity without a key' => [fn () => DB::table('amenities')->insert(['ulid' => (string) Str::ulid(), 'level' => 'unit', 'name_id' => 'Sepeda'])],
 ])->skip(fn () => DB::getDriverName() !== 'pgsql', 'Only Postgres has these checks.');

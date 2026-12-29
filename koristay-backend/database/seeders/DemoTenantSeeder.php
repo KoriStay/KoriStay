@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\AmenityCatalog;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -48,17 +49,13 @@ class DemoTenantSeeder extends Seeder
         $this->seedMembership($canggu, $ownerCanggu, TenantPlan::Professional);
         $this->seedStaff($canggu, 'staf@koricanggu.test', 'Putu Canggu');
 
-        Unit::withoutGlobalScopes()->firstOrCreate(
-            ['tenant_id' => $canggu->id, 'slug' => 'ocean-pool-villa'],
-            [
-                'name' => 'Ocean Pool Villa',
-                'description' => '2-bedroom private pool villa 5 minutes from Batu Bolong.',
-                'base_price' => 2500000,
-                'max_guests' => 4,
-                'amenities' => ['private_pool', 'wifi', 'kitchen', 'ac'],
-                'is_published' => true,
-            ]
-        );
+        $this->seedUnit($canggu, 'ocean-pool-villa', ['private_pool', 'wifi', 'kitchen', 'ac'], [
+            'name' => 'Ocean Pool Villa',
+            'description' => '2-bedroom private pool villa 5 minutes from Batu Bolong.',
+            'base_price' => 2500000,
+            'max_guests' => 4,
+            'is_published' => true,
+        ]);
 
         // Villa 2: Ubud
         $ubud = Tenant::where('slug', 'ubud-jungle')->first() ?? Tenant::forceCreate([
@@ -76,17 +73,25 @@ class DemoTenantSeeder extends Seeder
         ]);
         $this->seedMembership($ubud, $ownerUbud, TenantPlan::Starter);
 
-        Unit::withoutGlobalScopes()->firstOrCreate(
-            ['tenant_id' => $ubud->id, 'slug' => 'valley-bamboo-suite'],
-            [
-                'name' => 'Valley Bamboo Suite',
-                'description' => 'Eco-luxury bamboo suite overlooking Ayung river valley.',
-                'base_price' => 1800000,
-                'max_guests' => 2,
-                'amenities' => ['valley_view', 'breakfast', 'wifi', 'bathtub'],
-                'is_published' => true,
-            ]
-        );
+        $this->seedUnit($ubud, 'valley-bamboo-suite', ['valley_view', 'breakfast', 'wifi', 'bathtub'], [
+            'name' => 'Valley Bamboo Suite',
+            'description' => 'Eco-luxury bamboo suite overlooking Ayung river valley.',
+            'base_price' => 1800000,
+            'max_guests' => 2,
+            'is_published' => true,
+        ]);
+    }
+
+    /**
+     * @param  list<string>  $amenities
+     * @param  array<string, mixed>  $profile
+     */
+    private function seedUnit(Tenant $tenant, string $slug, array $amenities, array $profile): void
+    {
+        $unit = Unit::withoutGlobalScopes()->firstOrCreate(['tenant_id' => $tenant->id, 'slug' => $slug], $profile);
+        if ($unit->wasRecentlyCreated) {
+            $unit->amenityList()->sync(array_fill_keys(AmenityCatalog::fromNames($tenant->id, $amenities), ['tenant_id' => $tenant->id]));
+        }
     }
 
     /**

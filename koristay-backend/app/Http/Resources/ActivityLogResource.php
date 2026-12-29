@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Amenity;
 use App\Models\Booking;
 use App\Models\CalendarEvent;
 use App\Models\CalendarFeed;
@@ -40,6 +41,7 @@ class ActivityLogResource extends JsonResource
             CalendarEvent::class => 'calendar_event',
             MaintenanceReport::class => 'maintenance_report',
             ChangeRequest::class => 'change_request',
+            Amenity::class => 'amenity',
             default => null,
         };
         $subjectId = $metadata['subject_ulid'] ?? null;

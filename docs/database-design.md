@@ -167,6 +167,16 @@ Malam yang ditutup sebuah acara disimpan di `unit_occupancies` dengan `kind` `ex
 
 `change_requests` menyimpan `area`, `unit_id` opsional, tanggal opsional (keduanya termasuk), isi dan status. `closed_at` terisi untuk semua status selain `open`, dan penolakan wajib disertai `reply`. Hak meminta dan menjawab ditentukan `App\Enums\ChangeRequestArea` dari izin yang sudah ada.
 
+## Fasilitas
+
+| Tabel | Aturan |
+|---|---|
+| `amenities` | `tenant_id` null dan `key` terisi untuk fasilitas standar, sebaliknya untuk buatan villa. `level` bernilai `property` atau `unit` |
+| `property_amenities` | Fasilitas bersama sebuah properti, dengan `show_on_home` |
+| `unit_amenities` | Fasilitas sebuah unit |
+
+Daftar standar ditulis di `App\Support\AmenityCatalog` dan diisi migration. Setelah mengubah daftarnya, jalankan `AmenityCatalog::seed()`, yang menambah dan memperbaiki tanpa menghapus. Jangan mengganti `key` yang sudah dipakai. Database tidak dapat membandingkan tenant dan `level` pada `amenity_id`, jadi keduanya diperiksa saat menyimpan. Relasinya bernama `amenityList()`.
+
 ## Tabel yang fiturnya belum dibuat
 
 Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau halaman yang memakainya. Semua model memakai `$guarded = ['*']`, jadi kolom diisi lewat kode server. Saat fiturnya dibuat, kolom boleh disesuaikan di migration `create_*` asalnya.
@@ -177,13 +187,10 @@ Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau 
 | Langganan | `subscriptions`, `subscription_invoices`, `subscription_payments`, `tenant_verifications` | Satu langganan berjalan dan satu pengajuan verifikasi terbuka per tenant |
 | Channel manager | `channel_connections`, `channel_unit_mappings`, `channel_reservations` | Reservasi yang bentrok disimpan tanpa `booking_id` |
 | Marketplace | `regencies`, `areas`, `area_slugs`, `area_faqs`, `commission_rates`, `marketplace_referrals` | Empat tabel pertama milik platform, tanpa `tenant_id`. `commission_rates.tenant_id` null berarti komisi umum |
-| Fasilitas | `amenities`, `property_amenities`, `unit_amenities` | `amenities.tenant_id` null berarti fasilitas standar |
 | Tamu | `services`, `booking_charges`, `booking_guests`, `online_checkins` | `passport_number` terenkripsi, `token_hash` hanya menyimpan hash |
 | Pesan dan ulasan | `message_templates`, `message_logs`, `reviews`, `review_reports` | Baris ulasan dibuat bersama tautannya. Rating, isi dan nama wajib sejak `submitted_at` terisi |
 
-Baris platform di `amenities` dan `commission_rates` tidak terbaca dalam `TenantScope`. Bacalah dengan `withoutGlobalScope(TenantScope::class)` dan batasi sendiri ke baris platform dan milik tenant. Database tidak dapat membandingkan tenant pada `amenity_id`, jadi pemeriksaan itu dilakukan saat menyimpan. Jangan membuat baris platform ketika `TenantContext` terisi, karena `BelongsToTenant` akan mengisi `tenant_id`.
-
-Kolom teks `units.amenities` yang lama masih dipakai API. Relasi ke tabel baru bernama `amenityList()`.
+Baris platform di `commission_rates`, seperti di `amenities`, tidak terbaca dalam `TenantScope`. Bacalah dengan `withoutGlobalScope(TenantScope::class)` dan batasi sendiri ke baris platform dan milik tenant. Jangan membuat baris platform ketika `TenantContext` terisi, karena `BelongsToTenant` akan mengisi `tenant_id`.
 
 ## Membuat skema dari nol
 

@@ -22,7 +22,6 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->unsignedBigInteger('base_price');
             $table->unsignedSmallInteger('max_guests')->default(2);
-            $table->jsonb('amenities')->nullable();
             $table->boolean('is_published')->default(true)->index();
             $table->timestamps();
 

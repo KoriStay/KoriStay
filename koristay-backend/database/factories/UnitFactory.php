@@ -23,7 +23,6 @@ class UnitFactory extends Factory
             'description' => fake()->sentence(),
             'base_price' => fake()->numberBetween(10, 60) * 50000,
             'max_guests' => 2,
-            'amenities' => ['wifi'],
             'is_published' => true,
         ];
     }

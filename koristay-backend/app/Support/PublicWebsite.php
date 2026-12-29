@@ -95,7 +95,7 @@ final class PublicWebsite
      */
     public function propertyList(Request $request): array
     {
-        return self::properties()->orderBy('id')->get()
+        return self::properties()->with('amenityList')->orderBy('id')->get()
             ->map(fn (Property $property) => (new PublicPropertyResource($property, self::texts($this->content, $property->ulid)))->resolve($request))
             ->all();
     }

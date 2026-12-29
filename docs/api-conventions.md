@@ -238,13 +238,13 @@ Contoh body `POST /api/erp/units`
   "slug": "kamar-taman",
   "base_price": 750000,
   "max_guests": 2,
-  "amenities": ["wifi", "kolam"],
+  "amenity_ids": ["01JQ8K9Z7V4M2T6W3N5X8Y1ABP"],
   "is_published": true,
   "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC"
 }
 ```
 
-`name`, `slug` dan `base_price` wajib. `base_price` berupa bilangan bulat tanpa desimal. `max_guests` 1 sampai 100 dengan nilai bawaan 2. `amenities` berupa daftar teks unik. `description` opsional. Slug unik per tenant. `property_id` opsional bagi pengguna dengan cakupan `all` dan wajib bagi staf `selected`, yang hanya boleh memilih properti dalam penugasannya. Properti di luar cakupan atau milik tenant lain menghasilkan `422` pada `property_id`. Respons `201` memakai `UnitResource`.
+`name`, `slug` dan `base_price` wajib. `base_price` berupa bilangan bulat tanpa desimal. `max_guests` 1 sampai 100 dengan nilai bawaan 2. `amenity_ids` berisi ID dari [daftar fasilitas](#fasilitas). `description` opsional. Slug unik per tenant. `property_id` opsional bagi pengguna dengan cakupan `all` dan wajib bagi staf `selected`, yang hanya boleh memilih properti dalam penugasannya. Properti di luar cakupan atau milik tenant lain menghasilkan `422` pada `property_id`. Respons `201` memakai `UnitResource`.
 
 `PATCH /api/erp/units/{unit}` menerima field yang sama kecuali `property_id`. Unit di luar cakupan menghasilkan `404`. Perubahan `base_price` tidak mengubah total booking yang sudah ada. `DELETE /api/erp/units/{unit}` menghapus unit secara permanen dan menghasilkan `204`. Unit yang sudah memiliki booking menghasilkan `409`. Gunakan `is_published: false` untuk menyembunyikannya dari website.
 
@@ -926,6 +926,44 @@ Permintaan `website` tidak bisa ditandai selesai dengan tangan (`409`). Menerbit
 | Lebih dari 10 permintaan per menit | `429` |
 
 Permintaan baru mengirim email ke semua yang boleh menjawab, kecuali pengirimnya. Jawabannya tidak dikirim lewat email. Log mencatat `request.created`, `request.done`, `request.rejected` dan `request.cancelled` dengan area dan unit, tanpa isi permintaan dan balasan.
+
+### Fasilitas
+
+Fasilitas dipilih dari daftar standar KoriStay dan fasilitas buatan villa sendiri. Ada dua tingkat: `property` untuk fasilitas bersama, seperti parkir dan resepsionis, dan `unit` untuk yang ada di satu unit.
+
+| Method | Path relatif terhadap prefix API | Izin staf |
+|---|---|---|
+| GET | `/erp/amenities` | units.view |
+| POST | `/erp/amenities` | units.update |
+| PATCH | `/erp/amenities/{ulid}` | units.update, cakupan `all` |
+| DELETE | `/erp/amenities/{ulid}` | units.update, cakupan `all` |
+| PUT | `/erp/properties/{ulid}/amenities` | properties.update |
+
+`GET` mengirim seluruh daftar tanpa pagination, fasilitas standar lebih dulu.
+
+```json
+{"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABP", "level": "unit", "key": "wifi", "name": {"id": "Wi-Fi", "en": "Wi-Fi"}, "is_standard": true}
+```
+
+- `key` tetap untuk fasilitas standar, jadi bisa dipakai untuk memilih ikon. Fasilitas buatan villa bernilai `null`, dan `name.en`-nya boleh `null`.
+- Fasilitas standar kelak menjadi filter di marketplace. Buatan villa tidak.
+- `POST` menerima `level`, `name_id` dan `name_en` opsional, masing-masing paling panjang 50 karakter. `PATCH` menerima kedua nama. Nama yang sudah ada menghasilkan `422`, tanpa membedakan huruf besar, spasi dan tanda baca, juga bila cocok dengan nama Inggrisnya.
+- Paling banyak 50 fasilitas buatan sendiri per workspace, lalu `409`. Fasilitas standar tidak bisa diubah atau dihapus (`404`).
+- `DELETE` langsung melepasnya dari semua unit dan properti.
+
+Untuk unit, kirim `amenity_ids` berisi ULID tingkat `unit` di POST atau PATCH `/erp/units`. Untuk properti, kirim seluruh pilihannya:
+
+```json
+{"amenities": [{"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABQ", "show_on_home": true}]}
+```
+
+`show_on_home` menandai fasilitas bersama yang tampil di beranda website, dan `false` bila tidak dikirim. ID yang tidak ada, milik workspace lain, atau dari tingkat yang salah menghasilkan `422`.
+
+Resource unit dan properti memuat `amenity_list`, daftar `id`, `key` dan `name`, ditambah `show_on_home` pada properti. Resource publiknya sama tanpa `id`. Bagian `amenities` di website kini juga membuat halaman memuat `properties`, supaya fasilitas bersama bisa ditampilkan.
+
+Unit masih memuat `amenities`, daftar nama Indonesia, dan masih menerimanya. Nama yang cocok dengan daftar dipakai apa adanya, dan nama baru menjadi fasilitas buatan villa. Ini untuk console dan situs yang belum memakai `amenity_list`. Jangan kirim `amenities` dan `amenity_ids` bersamaan.
+
+Log mencatat `amenity.created`, `amenity.updated` dan `amenity.deleted` dengan `name`. Perubahan pada unit dan properti tercatat sebagai `unit.updated` dan `property.updated` dengan field `amenities`.
 
 ### Foto dan foto unit
 

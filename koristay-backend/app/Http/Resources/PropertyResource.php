@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Amenity;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +31,7 @@ class PropertyResource extends JsonResource
             'check_in_time' => $this->check_in_time === null ? null : substr($this->check_in_time, 0, 5),
             'check_out_time' => $this->check_out_time === null ? null : substr($this->check_out_time, 0, 5),
             'settings' => $this->settings,
+            'amenity_list' => $this->amenityList->map(fn (Amenity $amenity) => ['id' => $amenity->ulid, ...AmenityResource::brief($amenity), 'show_on_home' => (bool) $amenity->pivot->show_on_home]),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
