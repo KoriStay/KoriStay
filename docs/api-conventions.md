@@ -389,12 +389,13 @@ KoriStay hanya mencatat uang yang diterima villa. Uangnya sendiri tidak lewat Ko
     "paid": 300000,
     "refunded": 0,
     "balance_due": 700000,
+    "deposit_held": 0,
     "status": "partial"
   }
 }
 ```
 
-`kind` bernilai `payment` atau `refund`. `summary.status` bernilai `unpaid`, `partial`, `paid`, atau `refunded` bila semua yang dibayar sudah dikembalikan. `GET` mengembalikan seluruh entri dari yang terlama beserta `summary`. `summary.charges` adalah jumlah [tagihan tambahan](#layanan-dan-tagihan-tambahan), dan `balance_due` serta `status` sudah menghitungnya. Resource booking ERP memuat ringkasan yang sama tanpa `total_price` dan `currency_code` di `data.payment`, juga pada daftar.
+`kind` bernilai `payment` atau `refund`. `summary.status` bernilai `unpaid`, `partial`, `paid`, atau `refunded` bila semua yang dibayar sudah dikembalikan. `GET` mengembalikan seluruh entri dari yang terlama beserta `summary`. `summary.charges` adalah jumlah [tagihan tambahan](#layanan-dan-tagihan-tambahan), dan `balance_due` serta `status` sudah menghitungnya. `deposit_held` adalah [deposit](#deposit-jaminan-dan-check-out) yang masih dipegang villa. Pembayaran dari potongan deposit punya `method` `deposit` dan tidak bisa dikirim lewat endpoint ini. Resource booking ERP memuat ringkasan yang sama tanpa `total_price` dan `currency_code` di `data.payment`, juga pada daftar.
 
 Entri tidak dapat diubah atau dihapus. Kesalahan dikoreksi dengan entri refund. Mencatat pembayaran tidak mengubah status booking.
 
@@ -1021,7 +1022,7 @@ Tiga angka terakhir bernilai `null` bila pembaginya nol.
 - `history` berisi enam bulan sampai bulan yang dipilih. Pakai bulan sebelum terakhir untuk selisihnya.
 - Bila tamu pulang lebih awal dan malamnya terjual lagi, malam itu dihitung sekali dan kedua harganya dijumlahkan. Jumlah malam di `sources` bisa lebih besar untuk kasus ini.
 - `charges` berisi [tagihan tambahan](#layanan-dan-tagihan-tambahan) menurut `charged_on`, terpisah dari `revenue`. Baris dengan `service_id` `null` adalah gabungan tagihan di luar daftar layanan.
-- `payments` adalah uang yang tercatat diterima dan dikembalikan di bulan itu menurut zona waktu workspace, untuk menginap kapan pun. Jangan bandingkan langsung dengan `revenue`.
+- `payments` adalah uang yang tercatat diterima dan dikembalikan di bulan itu menurut zona waktu workspace, untuk menginap kapan pun. Deposit tidak termasuk, kecuali yang dipotong untuk tagihan. Jangan bandingkan langsung dengan `revenue`.
 - `unpaid` berisi sisa tagihan seluruh masa inap, termasuk tagihan tambahan, dari booking yang menginap di bulan itu. Data tamunya `null` tanpa `bookings.view`.
 - `other_currency_bookings` menghitung booking bulan itu dengan mata uang selain mata uang workspace sekarang. Malamnya dihitung, harganya tidak.
 
@@ -1077,6 +1078,7 @@ Hal di luar daftar, misalnya kerusakan, memakai keterangan dan harga satuannya s
     "paid": 0,
     "refunded": 0,
     "balance_due": 1240000,
+    "deposit_held": 0,
     "status": "unpaid"
   }
 }
@@ -1093,7 +1095,58 @@ Hal di luar daftar, misalnya kerusakan, memakai keterangan dan harga satuannya s
 | Lebih dari 100 tagihan di satu booking | `409` |
 | Booking di luar cakupan | `404` |
 
-Log mencatat `service.created`, `service.updated` dan `service.deleted` dengan nama dan harga, serta `charge.added` dan `charge.removed` dengan jumlah, tanpa keterangannya. Tagihan tambahan belum tampil untuk tamu, belum ada di email, dan deposit jaminan belum didukung. Check-out tidak menunggu tagihan lunas.
+Log mencatat `service.created`, `service.updated` dan `service.deleted` dengan nama dan harga, serta `charge.added` dan `charge.removed` dengan jumlah, tanpa keterangannya. Tamu melihat tagihannya di Cek booking: `POST /public/bookings/lookup` memuat `charges` berisi `description`, `quantity`, `amount` dan `charged_on`. Jadi tulis keterangan yang pantas dibaca tamu. Email tidak memuatnya.
+
+### Deposit jaminan dan check-out
+
+Deposit dicatat terpisah dari pembayaran. Deposit bukan pendapatan dan tidak mengurangi `balance_due`. Aturannya disetujui pemilik pada 29 Desember 2026.
+
+| Method | Path relatif terhadap prefix API | Izin staf |
+|---|---|---|
+| GET | `/erp/bookings/{id}/deposits` | payments.view |
+| POST | `/erp/bookings/{id}/deposits` | payments.record |
+| POST | `/erp/bookings/{id}/deposits/return` | payments.record |
+| POST | `/erp/bookings/{id}/deposits/use` | payments.record |
+
+- Menerima dan mengembalikan: `{"amount": 1000000, "method": "cash", "note": "Uang tunai"}`. `method` bernilai `cash` atau `bank_transfer`, dan `note` opsional. Deposit boleh dikembalikan sebagian.
+- Memotong untuk tagihan: `{"amount": 150000, "note": "Gelas pecah"}`. `note` wajib sebagai alasannya. Potongan menjadi pembayaran dengan `method` `deposit` dan alasan yang sama, jadi sisa bayar ikut berkurang.
+
+```json
+{
+  "data": {
+    "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABT",
+    "kind": "used",
+    "amount": 150000,
+    "method": null,
+    "note": "Gelas pecah",
+    "recorded_by": {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABM", "name": "Nama Staf"},
+    "created_at": "2026-11-29T04:00:00.000000Z"
+  },
+  "summary": {
+    "total_price": 500000,
+    "currency_code": "IDR",
+    "charges": 150000,
+    "paid": 650000,
+    "refunded": 0,
+    "balance_due": 0,
+    "deposit_held": 850000,
+    "status": "paid"
+  }
+}
+```
+
+`kind` bernilai `received`, `returned` atau `used`. `summary.deposit_held` adalah deposit yang masih dipegang villa, dan juga ada di `data.payment` setiap booking. Entri tidak bisa diubah atau dihapus. Deposit yang salah dicatat dikoreksi dengan mengembalikannya.
+
+| Keadaan | Respons |
+|---|---|
+| Menerima deposit untuk booking selain `confirmed` dan `checked_in` | `409` |
+| Memotong deposit booking `pending` atau `cancelled` | `409`. Mengembalikan selalu boleh |
+| Mengembalikan melebihi deposit yang dipegang | `422` pada `amount` |
+| Memotong melebihi deposit atau sisa bayar | `422` pada `amount` |
+
+`POST /erp/bookings/{id}/complete` menerima `reason`, paling panjang 500 karakter. Bila masih ada `balance_due` atau `deposit_held`, `reason` wajib diisi, kalau tidak hasilnya `422` pada `reason`. Alasannya tersimpan di `unsettled_reason` pada booking. Bila semuanya sudah beres, `reason` tidak diperlukan dan tidak disimpan. Check-out tidak pernah dikunci, supaya unitnya bisa dibersihkan.
+
+Log mencatat `deposit.received`, `deposit.returned` dan `deposit.used` dengan jumlah dan metode, tanpa catatan. Alasan check-out juga tidak masuk log.
 
 ### Foto dan foto unit
 

@@ -88,7 +88,7 @@ it('follows a stay from check-in to a clean room', function () {
         ->and(room()['guest'])->toMatchArray(['booking_id' => $booking->id, 'check_out' => '2026-12-12', 'is_overdue' => false]);
 
     $this->travelTo('2026-12-12 03:00:00');
-    $this->postJson("/api/erp/bookings/{$booking->id}/complete")->assertOk();
+    $this->postJson("/api/erp/bookings/{$booking->id}/complete", ['reason' => 'Dibayar nanti'])->assertOk();
     expect(room())->toMatchArray(['status' => 'dirty', 'guest' => null]);
 
     Sanctum::actingAs($this->cleaner);
@@ -122,7 +122,7 @@ it('lets staff clean on the last day before the check-out is recorded', function
     setRoom('ready')->assertOk();
 
     Sanctum::actingAs($this->desk);
-    $this->postJson("/api/erp/bookings/{$booking->id}/complete")->assertOk();
+    $this->postJson("/api/erp/bookings/{$booking->id}/complete", ['reason' => 'Dibayar nanti'])->assertOk();
     // Recording the check-out late does not make the clean room dirty again.
     expect(room())->toMatchArray(['status' => 'ready', 'guest' => null]);
 });

@@ -24,6 +24,7 @@ class BookingResource extends PublicBookingResource
             'internal_note' => $this->internal_note,
             'nightly_rates' => $this->nightly_rates,
             'payment' => $this->resource->money(),
+            'unsettled_reason' => $this->unsettled_reason,
             'property_id' => $this->unit->property?->ulid,
             'id' => $this->id,
             'source' => $this->source->value,
@@ -33,11 +34,11 @@ class BookingResource extends PublicBookingResource
     }
 
     /**
-     * Staff find the accounts in the workspace settings.
+     * Staff find the accounts in the workspace settings, and the charges with their own endpoint.
      *
      * @return array<string, mixed>
      */
-    protected function transfer(): array
+    protected function forGuest(): array
     {
         return [];
     }

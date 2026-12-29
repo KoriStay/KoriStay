@@ -177,14 +177,15 @@ Malam yang ditutup sebuah acara disimpan di `unit_occupancies` dengan `kind` `ex
 
 Daftar standar ditulis di `App\Support\AmenityCatalog` dan diisi migration. Setelah mengubah daftarnya, jalankan `AmenityCatalog::seed()`, yang menambah dan memperbaiki tanpa menghapus. Jangan mengganti `key` yang sudah dipakai. Database tidak dapat membandingkan tenant dan `level` pada `amenity_id`, jadi keduanya diperiksa saat menyimpan. Relasinya bernama `amenityList()`.
 
-## Tagihan tambahan
+## Tagihan tambahan dan deposit
 
 | Tabel | Aturan |
 |---|---|
 | `services` | Layanan berbayar satu workspace. Nama unik diperiksa saat menyimpan |
-| `booking_charges` | Baris tagihan di atas harga kamar. `amount` untuk seluruh baris, dalam mata uang booking. `charged_on` adalah hari dalam masa inap. `kind` `deposit` sudah ada di skema, tetapi belum dipakai dan tidak ikut dihitung |
+| `booking_charges` | Baris tagihan di atas harga kamar. `amount` untuk seluruh baris, dalam mata uang booking. `charged_on` adalah hari dalam masa inap. |
+| `booking_deposits` | Entri deposit: `received`, `returned` atau `used`. Tidak pernah diubah. `used` selalu punya `payment_id` dan `note`, yang lain punya `method` |
 
-`Booking::money()` menjumlahkan harga kamar, tagihan dan pembayaran.
+`Booking::money()` menjumlahkan harga kamar, tagihan, pembayaran dan deposit yang dipegang. `bookings.unsettled_reason` berisi alasan check-out saat masih ada sisa bayar atau deposit.
 
 ## Tabel yang fiturnya belum dibuat
 

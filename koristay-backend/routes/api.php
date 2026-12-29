@@ -56,6 +56,7 @@ use App\Actions\Housekeeping\ManageHousekeeping;
 use App\Actions\Housekeeping\ManageMaintenanceReports;
 use App\Actions\Media\ManageMedia;
 use App\Actions\Payment\ListTransferProofs;
+use App\Actions\Payment\ManageDeposits;
 use App\Actions\Payment\ManagePayments;
 use App\Actions\Payment\ReviewTransferProofs;
 use App\Actions\Payment\SubmitTransferProof;
@@ -242,6 +243,10 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
         Route::post('/payments', ManagePayments::class)->middleware('permission:payments.record');
         Route::post('/refunds', ManagePayments::class)->middleware('permission:payments.refund')->defaults('kind', 'refund');
         Route::get('/transfer-proofs', ListTransferProofs::class)->middleware('permission:payments.view');
+        Route::get('/deposits', ManageDeposits::class)->middleware('permission:payments.view');
+        Route::post('/deposits', ManageDeposits::class)->middleware('permission:payments.record');
+        Route::post('/deposits/return', ManageDeposits::class)->middleware('permission:payments.record')->defaults('kind', 'returned');
+        Route::post('/deposits/use', ManageDeposits::class)->middleware('permission:payments.record')->defaults('kind', 'used');
         Route::get('/charges', ManageBookingCharges::class)->middleware('permission:payments.view');
         Route::post('/charges', ManageBookingCharges::class)->middleware('permission:payments.record');
         Route::delete('/charges/{charge}', ManageBookingCharges::class)->whereUlid('charge')->middleware('permission:payments.record');

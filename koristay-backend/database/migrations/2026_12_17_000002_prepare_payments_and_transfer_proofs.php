@@ -45,7 +45,7 @@ return new class extends Migration
         Schema::table('payments', function (Blueprint $table) {
             $table->ulid('ulid')->nullable()->unique();
             $table->enum('kind', ['payment', 'refund'])->default('payment');
-            $table->enum('method', ['cash', 'bank_transfer', 'gateway'])->default('gateway');
+            $table->enum('method', ['cash', 'bank_transfer', 'gateway', 'deposit'])->default('gateway');
             $table->char('currency_code', 3)->default('IDR');
             $table->timestampTz('paid_at')->nullable();
             $table->string('note', 500)->nullable();

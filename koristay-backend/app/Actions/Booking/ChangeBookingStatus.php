@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Support\PropertyVisibility;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class ChangeBookingStatus
@@ -20,13 +21,22 @@ class ChangeBookingStatus
      *
      * @throws InvalidBookingTransitionException
      */
-    public function handle(int $bookingId, BookingStatus $to): Booking
+    public function handle(int $bookingId, BookingStatus $to, ?string $reason = null): Booking
     {
-        return DB::transaction(function () use ($bookingId, $to): Booking {
+        return DB::transaction(function () use ($bookingId, $to, $reason): Booking {
             $booking = PropertyVisibility::current()->bookings()->with(['unit:id,name,property_id', 'unit.property:id,ulid'])->lockForUpdate()->findOrFail($bookingId);
 
             if (! in_array($to, self::allowedFrom($booking->status), true)) {
                 throw new InvalidBookingTransitionException($booking->status, $to);
+            }
+
+            if ($to === BookingStatus::COMPLETED) {
+                $money = $booking->money(fresh: true);
+                $open = $money['balance_due'] > 0 || $money['deposit_held'] > 0;
+                if ($open && $reason === null) {
+                    throw ValidationException::withMessages(['reason' => ['Say why the guest leaves while a balance or deposit is still open.']]);
+                }
+                $booking->unsettled_reason = $open ? $reason : null;
             }
 
             $previous = $booking->status;

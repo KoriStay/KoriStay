@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
-use App\Enums\ChargeKind;
+use App\Enums\DepositKind;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentStatus;
 use App\Models\Concern\BelongsToTenant;
@@ -51,6 +51,9 @@ class Booking extends Model
      * Languages a guest can book in. Emails to the guest use it.
      */
     public const LOCALES = ['id', 'en'];
+
+    /** Added by scopeWithMoney(). */
+    private const SUMS = ['paid_sum', 'refunded_sum', 'charges_sum', 'deposit_in_sum', 'deposit_out_sum'];
 
     protected $attributes = ['locale' => 'id'];
 
@@ -163,30 +166,32 @@ class Booking extends Model
     }
 
     /**
-     * Adds the extra charges and what was paid and refunded, so a list does not ask per booking.
+     * Adds the extra charges, the deposit and what was paid and refunded, so a list does not ask per booking.
      */
     public function scopeWithMoney(Builder $query): void
     {
         $settled = fn (PaymentKind $kind) => fn (Builder $payments) => $payments->where('kind', $kind)->where('status', PaymentStatus::PAID);
         $query->withSum(['payments as paid_sum' => $settled(PaymentKind::Payment)], 'amount')
             ->withSum(['payments as refunded_sum' => $settled(PaymentKind::Refund)], 'amount')
-            ->withSum(['charges as charges_sum' => fn (Builder $charges) => $charges->where('kind', ChargeKind::Charge)], 'amount');
+            ->withSum('charges as charges_sum', 'amount')
+            ->withSum(['deposits as deposit_in_sum' => fn (Builder $deposits) => $deposits->where('kind', DepositKind::Received)], 'amount')
+            ->withSum(['deposits as deposit_out_sum' => fn (Builder $deposits) => $deposits->where('kind', '!=', DepositKind::Received)], 'amount');
     }
 
     /**
-     * What the guest owes and paid: the room for total_price, and extra charges. Reads the sums a list already loaded,
-     * otherwise asks the database.
+     * What the guest owes and paid: the room for total_price, and extra charges. A deposit the villa holds is not a
+     * payment, so it stays out of the balance. Reads the sums a list already loaded, otherwise asks the database.
      *
-     * @return array{charges: int, paid: int, refunded: int, balance_due: int, status: string}
+     * @return array{charges: int, paid: int, refunded: int, balance_due: int, deposit_held: int, status: string}
      */
     public function money(bool $fresh = false): array
     {
         if ($fresh || ! array_key_exists('paid_sum', $this->attributes)) {
             $sums = self::withoutGlobalScope(TenantScope::class)->withMoney()->whereKey($this->getKey())->toBase()->first();
-            $this->attributes['paid_sum'] = $sums?->paid_sum;
-            $this->attributes['refunded_sum'] = $sums?->refunded_sum;
-            $this->attributes['charges_sum'] = $sums?->charges_sum;
-            $this->syncOriginalAttributes(['paid_sum', 'refunded_sum', 'charges_sum']);
+            foreach (self::SUMS as $sum) {
+                $this->attributes[$sum] = $sums?->{$sum};
+            }
+            $this->syncOriginalAttributes(self::SUMS);
         }
         $paid = (int) $this->attributes['paid_sum'];
         $refunded = (int) $this->attributes['refunded_sum'];
@@ -199,6 +204,7 @@ class Booking extends Model
             'paid' => $paid,
             'refunded' => $refunded,
             'balance_due' => max($total - $kept, 0),
+            'deposit_held' => (int) $this->attributes['deposit_in_sum'] - (int) $this->attributes['deposit_out_sum'],
             'status' => match (true) {
                 $paid === 0 => 'unpaid',
                 $kept === 0 => 'refunded',
@@ -276,6 +282,11 @@ class Booking extends Model
     public function charges(): HasMany
     {
         return $this->hasMany(BookingCharge::class);
+    }
+
+    public function deposits(): HasMany
+    {
+        return $this->hasMany(BookingDeposit::class);
     }
 
     public function messages(): HasMany

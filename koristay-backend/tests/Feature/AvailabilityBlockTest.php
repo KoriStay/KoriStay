@@ -142,7 +142,7 @@ it('keeps the occupancy of a booking in step with its status', function () {
         ->and($range()->ends_on->toDateString())->toBe('2026-12-13')->and($range()->tenant_id)->toBe($this->tenant->id);
     $this->postJson("/api/erp/bookings/{$id}/check-in")->assertOk();
     expect($range())->not->toBeNull();
-    $this->postJson("/api/erp/bookings/{$id}/complete")->assertOk();
+    $this->postJson("/api/erp/bookings/{$id}/complete", ['reason' => 'Dibayar nanti'])->assertOk();
     expect($range())->toBeNull();
 });
 

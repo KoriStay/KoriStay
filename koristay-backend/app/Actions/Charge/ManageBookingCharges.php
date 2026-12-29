@@ -4,7 +4,6 @@ namespace App\Actions\Charge;
 
 use App\Actions\Access\WorkspaceAccess;
 use App\Enums\BookingStatus;
-use App\Enums\ChargeKind;
 use App\Http\Resources\BookingChargeResource;
 use App\Models\Booking;
 use App\Models\BookingCharge;
@@ -31,7 +30,7 @@ class ManageBookingCharges
         if ($request->isMethod('get')) {
             $model = PropertyVisibility::current()->bookings()->findOrFail($booking);
 
-            return BookingChargeResource::collection($model->charges()->where('kind', ChargeKind::Charge)->with(['service:id,ulid', 'creator:id,ulid,name'])
+            return BookingChargeResource::collection($model->charges()->with(['service:id,ulid', 'creator:id,ulid,name'])
                 ->orderBy('charged_on')->orderBy('id')->get())->additional(['summary' => $model->bill()])->response();
         }
         $data = $charge === null ? $this->validated($request) : [];
@@ -52,7 +51,7 @@ class ManageBookingCharges
                 abort_if($model->currency_code !== $access->tenant->currency_code, 409, 'This booking uses another currency than the services.');
             }
             $line = (new BookingCharge)->forceFill([
-                'booking_id' => $model->id, 'service_id' => $service?->id, 'kind' => ChargeKind::Charge, 'description' => $service->name ?? $data['description'],
+                'booking_id' => $model->id, 'service_id' => $service?->id, 'description' => $service->name ?? $data['description'],
                 'quantity' => $data['quantity'] ?? 1, 'amount' => ($service->price ?? $data['price']) * ($data['quantity'] ?? 1),
                 'charged_on' => $this->day($model, $data['charged_on'] ?? null), 'created_by' => $access->actor->id,
             ]);
@@ -93,7 +92,7 @@ class ManageBookingCharges
     private function remove(Request $request, WorkspaceAccess $access, Booking $booking, string $id): JsonResponse
     {
         WorkspaceAccess::only($request, []);
-        $line = $booking->charges()->where('kind', ChargeKind::Charge)->where('ulid', $id)->firstOrFail();
+        $line = $booking->charges()->where('ulid', $id)->firstOrFail();
         $money = $booking->money(fresh: true);
         // Payments belong to the whole bill, so a line counts as paid when the rest of the bill is less than what came in.
         abort_if($booking->total_price + $money['charges'] - $line->amount < $money['paid'] - $money['refunded'], 409, 'This charge has been paid. Record a refund first.');
