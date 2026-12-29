@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Amenity;
 use App\Models\Booking;
 use App\Models\BookingCharge;
+use App\Models\BookingDeposit;
 use App\Models\CalendarEvent;
 use App\Models\CalendarFeed;
 use App\Models\ChangeRequest;
@@ -46,6 +47,7 @@ class ActivityLogResource extends JsonResource
             Amenity::class => 'amenity',
             Service::class => 'service',
             BookingCharge::class => 'booking_charge',
+            BookingDeposit::class => 'booking_deposit',
             default => null,
         };
         $subjectId = $metadata['subject_ulid'] ?? null;

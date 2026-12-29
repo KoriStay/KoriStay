@@ -58,7 +58,7 @@ Setiap workspace baru mendapat empat role. Owner bebas mengubah atau menghapusny
 | Melihat booking | ✓ | ✓ | ✓ | ✓ |
 | Membuat, mengubah, membatalkan, check-in | ✓ | ✓ | | |
 | Blok tanggal dan kalender OTA | ✓ | | | |
-| Melihat dan mencatat pembayaran serta tagihan tambahan | ✓ | ✓ | ✓ | |
+| Melihat dan mencatat pembayaran, tagihan tambahan dan deposit | ✓ | ✓ | ✓ | |
 | Refund | ✓ | | ✓ | |
 | Melihat status kamar dan kerusakan | ✓ | ✓ | | ✓ |
 | Mengubah status kamar dan melapor kerusakan | ✓ | | | ✓ |

@@ -75,7 +75,7 @@ it('adds a service to the bill at its own price', function () {
     $first = addCharge(['service_id' => $service, 'quantity' => 2])->assertCreated();
     expect($first->json('data'))->toBe(['id' => $first->json('data.id'), 'service_id' => $service, 'description' => 'Laundry', 'quantity' => 2, 'unit_price' => 120000, 'amount' => 240000,
         'charged_on' => '2026-11-27', 'created_by' => ['id' => $this->owner->ulid, 'name' => 'Made Suarsana'], 'created_at' => now()->toJSON()])
-        ->and($first->json('summary'))->toBe(['total_price' => 1000000, 'currency_code' => 'IDR', 'charges' => 240000, 'paid' => 0, 'refunded' => 0, 'balance_due' => 1240000, 'status' => 'unpaid']);
+        ->and($first->json('summary'))->toBe(['total_price' => 1000000, 'currency_code' => 'IDR', 'charges' => 240000, 'paid' => 0, 'refunded' => 0, 'balance_due' => 1240000, 'deposit_held' => 0, 'status' => 'unpaid']);
     foreach (['price' => 1, 'description' => 'Murah'] as $field => $value) {
         addCharge(['service_id' => $service, $field => $value])->assertUnprocessable();
     }
@@ -85,7 +85,7 @@ it('adds a service to the bill at its own price', function () {
     addCharge(['description' => 'Gelas pecah', 'price' => 50000, 'charged_on' => '2026-11-25'])->assertCreated()->assertJsonPath('data.service_id', null)->assertJsonPath('data.quantity', 1);
     $list = $this->getJson("/api/erp/bookings/{$this->booking->id}/charges")->assertOk()->assertJsonPath('data.*.description', ['Gelas pecah', 'Laundry'])
         ->assertJsonPath('data.1.unit_price', 120000)->assertJsonPath('summary.charges', 290000);
-    $payment = ['charges' => 290000, 'paid' => 0, 'refunded' => 0, 'balance_due' => 1290000, 'status' => 'unpaid'];
+    $payment = ['charges' => 290000, 'paid' => 0, 'refunded' => 0, 'balance_due' => 1290000, 'deposit_held' => 0, 'status' => 'unpaid'];
     $this->getJson("/api/erp/bookings/{$this->booking->id}")->assertJsonPath('data.payment', $payment)->assertJsonPath('data.total_price', 1000000);
     $this->getJson('/api/erp/bookings')->assertJsonPath('data.0.payment', $payment);
 
@@ -154,12 +154,6 @@ it('leaves room for a hundred charges', function () {
     }
     addCharge(['description' => 'Satu lagi', 'price' => 1])->assertConflict();
     addService()->assertConflict();
-});
-
-it('leaves deposits out of the bill', function () {
-    $deposit = BookingCharge::forceCreate(['tenant_id' => $this->tenant->id, 'booking_id' => $this->booking->id, 'kind' => 'deposit', 'description' => 'Deposit', 'amount' => 1000000, 'charged_on' => '2026-11-25']);
-    $this->getJson("/api/erp/bookings/{$this->booking->id}/charges")->assertJsonCount(0, 'data')->assertJsonPath('summary.balance_due', 1000000);
-    dropCharge($deposit->ulid)->assertNotFound();
 });
 
 it('lets those who record payments charge, and those who set prices keep the list', function (string $role, array $expected) {

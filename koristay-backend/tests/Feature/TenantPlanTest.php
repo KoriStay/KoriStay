@@ -252,7 +252,7 @@ describe('after the plan has ended', function () {
         $this->postJson($path.'/confirm')->assertOk();
         $this->postJson($path.'/payments', ['amount' => 100000, 'method' => 'cash'])->assertCreated();
         $this->postJson($path.'/check-in')->assertOk();
-        $this->postJson($path.'/complete')->assertOk();
+        $this->postJson($path.'/complete', ['reason' => 'Dibayar nanti'])->assertOk();
         $this->patchJson('/api/erp/units/'.$this->unit, ['base_price' => 600000])->assertOk();
         $this->patchJson('/api/erp/settings', ['phone' => '+62811000001'])->assertOk();
     });

@@ -116,7 +116,8 @@ it('confirms a pending booking and stops its hold from expiring', function () {
 it('moves a booking forward along the allowed path', function (string $from, string $action, string $to) {
     actAs($this->tenant, 'owner');
 
-    $this->postJson("/api/erp/bookings/{$this->{$from}->id}/{$action}")
+    // The room has not been paid, so a check-out needs a reason.
+    $this->postJson("/api/erp/bookings/{$this->{$from}->id}/{$action}", $action === 'complete' ? ['reason' => 'Dibayar nanti'] : [])
         ->assertOk()
         ->assertJsonPath('data.status', $to);
 

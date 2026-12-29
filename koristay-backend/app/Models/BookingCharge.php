@@ -2,13 +2,12 @@
 
 namespace App\Models;
 
-use App\Enums\ChargeKind;
 use App\Models\Concern\BelongsToTenant;
 use App\Models\Concern\HasPublicUlid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** An extra on the bill of a booking, or a deposit. The amount covers the whole line. */
+/** An extra on the bill of a booking. The amount covers the whole line. */
 class BookingCharge extends Model
 {
     use BelongsToTenant, HasPublicUlid;
@@ -18,7 +17,6 @@ class BookingCharge extends Model
     protected function casts(): array
     {
         return [
-            'kind' => ChargeKind::class,
             'quantity' => 'integer',
             'amount' => 'integer',
             'charged_on' => 'date',

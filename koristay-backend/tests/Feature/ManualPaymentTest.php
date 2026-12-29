@@ -58,7 +58,7 @@ function paidStay(array $overrides = []): int
     return test()->postJson('/api/erp/bookings', [
         'unit_id' => test()->unit, 'check_in' => '2026-12-10', 'check_out' => '2026-12-12', 'guests' => 2,
         'guest_name' => 'Ayu Lestari', 'guest_email' => 'ayu@example.com', ...$overrides,
-    ])->assertCreated()->assertJsonPath('data.payment', ['charges' => 0, 'paid' => 0, 'refunded' => 0, 'balance_due' => 1000000, 'status' => 'unpaid'])->json('data.id');
+    ])->assertCreated()->assertJsonPath('data.payment', ['charges' => 0, 'paid' => 0, 'refunded' => 0, 'balance_due' => 1000000, 'deposit_held' => 0, 'status' => 'unpaid'])->json('data.id');
 }
 
 /**
@@ -104,7 +104,7 @@ it('records payments until the stay is paid and shows the balance everywhere', f
     $first = $this->postJson($path, ['amount' => 300000, 'method' => 'cash', 'note' => 'DP di villa'])->assertCreated()
         ->assertJsonPath('data.kind', 'payment')->assertJsonPath('data.method', 'cash')->assertJsonPath('data.amount', 300000)
         ->assertJsonPath('data.currency_code', 'IDR')->assertJsonPath('data.status', 'paid')->assertJsonPath('data.recorded_by.id', $this->owner->ulid)
-        ->assertJsonPath('summary', ['total_price' => 1000000, 'currency_code' => 'IDR', 'charges' => 0, 'paid' => 300000, 'refunded' => 0, 'balance_due' => 700000, 'status' => 'partial'])
+        ->assertJsonPath('summary', ['total_price' => 1000000, 'currency_code' => 'IDR', 'charges' => 0, 'paid' => 300000, 'refunded' => 0, 'balance_due' => 700000, 'deposit_held' => 0, 'status' => 'partial'])
         ->assertJsonMissingPath('data.tenant_id')->assertJsonMissingPath('data.raw_payload')->json('data.id');
     expect(str($first)->isUlid())->toBeTrue();
 
@@ -115,7 +115,7 @@ it('records payments until the stay is paid and shows the balance everywhere', f
 
     $this->getJson($path)->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $first)->assertJsonPath('summary.paid', 1000000);
     $this->getJson("/api/erp/bookings/{$id}")->assertJsonPath('data.payment.status', 'paid')->assertJsonPath('data.currency_code', 'IDR');
-    $this->getJson('/api/erp/bookings')->assertJsonPath('data.0.payment', ['charges' => 0, 'paid' => 1000000, 'refunded' => 0, 'balance_due' => 0, 'status' => 'paid']);
+    $this->getJson('/api/erp/bookings')->assertJsonPath('data.0.payment', ['charges' => 0, 'paid' => 1000000, 'refunded' => 0, 'balance_due' => 0, 'deposit_held' => 0, 'status' => 'paid']);
     expect(Booking::withoutGlobalScope(TenantScope::class)->find($id)->status->value)->toBe('confirmed');
 
     $logs = ActivityLog::withoutGlobalScope(TenantScope::class)->where('event', 'payment.recorded')->orderBy('id')->get();
@@ -132,7 +132,7 @@ it('records refunds with a reason and never more than was paid', function () {
     $this->postJson($path, ['amount' => 1000001, 'method' => 'bank_transfer', 'note' => 'Salah'])->assertJsonValidationErrors(['amount']);
     $this->postJson($path, ['amount' => 400000, 'method' => 'bank_transfer', 'note' => 'Pulang lebih awal'])->assertCreated()
         ->assertJsonPath('data.kind', 'refund')->assertJsonPath('data.note', 'Pulang lebih awal')
-        ->assertJsonPath('summary', ['total_price' => 1000000, 'currency_code' => 'IDR', 'charges' => 0, 'paid' => 1000000, 'refunded' => 400000, 'balance_due' => 400000, 'status' => 'partial']);
+        ->assertJsonPath('summary', ['total_price' => 1000000, 'currency_code' => 'IDR', 'charges' => 0, 'paid' => 1000000, 'refunded' => 400000, 'balance_due' => 400000, 'deposit_held' => 0, 'status' => 'partial']);
 
     $this->postJson("/api/erp/bookings/{$id}/cancel")->assertOk();
     $this->postJson("/api/erp/bookings/{$id}/payments", ['amount' => 1, 'method' => 'cash'])->assertStatus(409);
@@ -272,7 +272,7 @@ it('accepts a proof for part of the total and leaves the rest due', function () 
 
     $this->postJson("/api/erp/transfer-proofs/{$proof->ulid}/accept", ['amount' => 300000])->assertOk();
     $this->getJson("/api/erp/bookings/{$proof->booking_id}")->assertJsonPath('data.status', 'confirmed')
-        ->assertJsonPath('data.payment', ['charges' => 0, 'paid' => 300000, 'refunded' => 0, 'balance_due' => 700000, 'status' => 'partial']);
+        ->assertJsonPath('data.payment', ['charges' => 0, 'paid' => 300000, 'refunded' => 0, 'balance_due' => 700000, 'deposit_held' => 0, 'status' => 'partial']);
 });
 
 it('tells the guest why a proof was refused and gives an hour to send another', function () {

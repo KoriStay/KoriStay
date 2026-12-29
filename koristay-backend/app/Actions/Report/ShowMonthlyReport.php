@@ -3,7 +3,6 @@
 namespace App\Actions\Report;
 
 use App\Actions\Access\WorkspaceAccess;
-use App\Enums\ChargeKind;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentStatus;
 use App\Models\Booking;
@@ -75,7 +74,7 @@ class ShowMonthlyReport
      */
     private function charges(Collection $units, string $from, string $until, string $currency): array
     {
-        $lines = BookingCharge::query()->where('kind', ChargeKind::Charge)->whereDate('charged_on', '>=', $from)->whereDate('charged_on', '<', $until)
+        $lines = BookingCharge::query()->whereDate('charged_on', '>=', $from)->whereDate('charged_on', '<', $until)
             ->whereIn('booking_id', Booking::query()->whereIn('unit_id', $units->modelKeys())->whereIn('status', StayReport::STATUSES)->where('currency_code', $currency)->select('id'))
             ->with('service:id,ulid,name')->get(['id', 'service_id', 'quantity', 'amount']);
 

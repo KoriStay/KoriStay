@@ -27,6 +27,7 @@ final class AuditData
             'payment' => ['amount', 'method'],
             'service' => ['name', 'price'],
             'charge' => ['amount', 'quantity'],
+            'deposit' => ['amount', 'method'],
             'rate' => ['kind', 'start_date', 'end_date', 'price', 'weekend_price', 'min_nights'],
             'proof' => ['status', 'reason', 'amount'],
             'bank_account' => ['bank_name', 'account_ending'],

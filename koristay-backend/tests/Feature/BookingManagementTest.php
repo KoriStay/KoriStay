@@ -143,7 +143,7 @@ it('limits what can change once the stay has started or ended', function () {
 
     $this->patchJson("/api/erp/bookings/{$id}", ['check_in' => '2026-12-09'])->assertJsonValidationErrors(['check_in']);
     $this->patchJson("/api/erp/bookings/{$id}", ['check_in' => '2026-12-10', 'check_out' => '2026-12-13'])->assertOk()->assertJsonPath('data.total_price', 2250000);
-    $this->postJson("/api/erp/bookings/{$id}/complete")->assertOk();
+    $this->postJson("/api/erp/bookings/{$id}/complete", ['reason' => 'Dibayar nanti'])->assertOk();
     $this->patchJson("/api/erp/bookings/{$id}", ['check_out' => '2026-12-14'])->assertStatus(409);
     $this->patchJson("/api/erp/bookings/{$id}", ['guest_name' => 'Lain'])->assertStatus(409);
     $this->patchJson("/api/erp/bookings/{$id}", ['internal_note' => 'Meninggalkan charger'])->assertOk()->assertJsonPath('data.status', 'completed');

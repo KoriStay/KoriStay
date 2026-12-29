@@ -28,6 +28,8 @@ return new class extends Migration
             $table->string('status')->default('pending');
             $table->string('source')->default('villa_web');
             $table->timestamp('expires_at')->nullable();
+            // Why the guest left while money was still open.
+            $table->string('unsettled_reason', 500)->nullable();
             // Copies from the day of booking, so later changes to the policy or the rate leave it alone.
             $table->jsonb('cancellation_policy')->nullable();
             $table->decimal('commission_rate', 5, 2)->nullable();
