@@ -855,6 +855,78 @@ Setiap laporan mengirim email ke owner dan staf dengan `housekeeping.resolve` di
 
 Log mencatat `housekeeping.status_changed`, `maintenance.reported`, `maintenance.resolved` dan `maintenance.reopened` dengan unit dan status, tanpa isi laporan.
 
+### Permintaan perubahan
+
+Staf yang hanya boleh melihat sesuatu dapat meminta perubahannya. Permintaan masuk ke owner dan staf yang boleh mengubahnya, dan siapa pun yang lebih dulu menjawab menutupnya.
+
+| Method | Path relatif terhadap prefix API | Yang boleh |
+|---|---|---|
+| GET | `/erp/change-requests` | Setiap anggota workspace |
+| POST | `/erp/change-requests` | Sesuai `area` |
+| POST | `/erp/change-requests/{ulid}/done` | Yang boleh menjawab |
+| POST | `/erp/change-requests/{ulid}/reject` | Yang boleh menjawab |
+| POST | `/erp/change-requests/{ulid}/cancel` | Pengirimnya |
+
+Haknya mengikuti izin yang sudah ada, tanpa izin baru:
+
+| `area` | Boleh meminta | Boleh menjawab |
+|---|---|---|
+| `price` | `units.view` | `units.update` |
+| `unit` | `units.view` | `units.update` |
+| `amenity` | `units.view` | `units.update` |
+| `housekeeping` | `housekeeping.view` | `housekeeping.resolve` |
+| `website` | `website.view` | `website.publish` |
+
+Cakupan properti ikut berlaku. Permintaan tanpa unit hanya sampai ke owner dan staf dengan cakupan `all`. Pengirim selalu melihat permintaannya sendiri.
+
+```json
+{"area": "price", "unit_id": 12, "start_date": "2026-12-28", "end_date": "2026-12-29", "body": "Tutup untuk ganti AC"}
+```
+
+- `body` wajib, paling panjang 2000 karakter.
+- `unit_id` wajib untuk `housekeeping`, tidak boleh untuk `website`, dan opsional untuk area lain.
+- `start_date` dan `end_date` hanya untuk `price` dan diisi berpasangan. Keduanya termasuk, seperti pada harga musiman.
+
+```json
+{
+  "data": {
+    "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABN",
+    "area": "price",
+    "status": "open",
+    "unit_id": 12,
+    "unit_name": "Suite Taman",
+    "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+    "start_date": "2026-12-28",
+    "end_date": "2026-12-29",
+    "body": "Tutup untuk ganti AC",
+    "requested_by": {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABM", "name": "Nama Staf"},
+    "created_at": "2026-12-10T06:00:00.000000Z",
+    "reply": null,
+    "closed_by": null,
+    "closed_at": null,
+    "can_answer": false,
+    "can_cancel": true
+  }
+}
+```
+
+`status` bernilai `open`, `done`, `rejected` atau `cancelled`. `can_answer` dan `can_cancel` dihitung untuk pengguna yang sedang login, dan selalu `false` setelah ditutup.
+
+Daftar menampilkan permintaan terbuka dulu, lalu yang terbaru. Filternya `filter[status]`, `filter[area]`, `filter[unit_id]` dan `filter[mine]=1` untuk "Permintaan saya". Untuk angka di sidebar, minta `filter[status]=open&per_page=1` dan baca `meta.total`.
+
+`done` menerima `reply` opsional, dan `reject` mewajibkannya. Paling panjang 1000 karakter. Menandai selesai tidak mengubah harga, unit atau data lain.
+
+Permintaan `website` tidak bisa ditandai selesai dengan tangan (`409`). Menerbitkan website menutup semuanya, dan `reject` tetap bisa dipakai. Selama permintaannya masih terbuka, orang yang sama mendapat `409` bila meminta lagi.
+
+| Keadaan lain | Respons |
+|---|---|
+| Permintaan sudah ditutup | `409` |
+| Terlihat, tetapi tidak boleh menjawab atau membatalkan | `403` |
+| Di luar cakupan atau milik workspace lain | `404` |
+| Lebih dari 10 permintaan per menit | `429` |
+
+Permintaan baru mengirim email ke semua yang boleh menjawab, kecuali pengirimnya. Jawabannya tidak dikirim lewat email. Log mencatat `request.created`, `request.done`, `request.rejected` dan `request.cancelled` dengan area dan unit, tanpa isi permintaan dan balasan.
+
 ### Foto dan foto unit
 
 Foto disimpan per workspace dan dipakai unit serta website. Rancangannya ada di [website villa](website-villa.md#foto).

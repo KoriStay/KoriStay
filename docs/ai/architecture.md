@@ -77,7 +77,7 @@ Lihat [audit marketing](../marketing-audit.md) untuk hasil pengujian dan hal yan
 - Data pratinjau di landing page adalah ilustrasi lokal.
 - Nitro membaca host aktif dari Laravel lewat `GET /api/public/sites/resolve`. Cache pemetaan GET/HEAD maksimal 60 detik per host. `NUXT_SITE_HOSTS` hanya digunakan untuk demo. Domain sendiri membuka situs setelah DNS dan sertifikatnya benar (3C.3). Alurnya sudah diuji dengan jawaban tiruan, tetapi belum dengan server, proxy dan sertifikat sungguhan. Halaman domain di console belum ada.
 - Backend kalender OTA (4A) membaca dan membagikan iCal per unit. Sudah dicoba dengan kalender publik, tetapi belum dengan akun Airbnb atau Booking.com sungguhan. Halamannya di console belum ada.
-- Backend housekeeping dan laporan kerusakan (Phase 5) sudah ada. Halamannya di console belum ada.
+- Backend housekeeping dan laporan kerusakan (Phase 5) serta permintaan perubahan sudah ada. Halamannya di console belum ada.
 - Harga paket di beranda dan halaman Harga masih berlabel pratinjau. Laravel sudah menegakkan kuota dan masa berlakunya, tetapi pembayaran langganan dicatat super admin secara manual.
 - Ikon kontak di footer belum bertautan. Logo metode pembayaran hanya tampilan.
 - Sesi console disimpan terenkripsi di disk server Nitro (`NUXT_SESSION_DIR`). Beberapa replika memerlukan penyimpanan bersama.
