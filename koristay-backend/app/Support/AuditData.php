@@ -29,6 +29,8 @@ final class AuditData
             'proof' => ['status', 'reason', 'amount'],
             'bank_account' => ['bank_name', 'account_ending'],
             'calendar' => ['channel', 'unit', 'start_date', 'end_date'],
+            'housekeeping' => ['unit', 'status'],
+            'maintenance' => ['unit', 'affects_guest'],
             'website' => ['template', 'version', 'host', 'reason'],
             default => [],
         };
@@ -49,7 +51,7 @@ final class AuditData
                 if (is_string($value) && Str::isUlid($value)) {
                     $result[$key] = $value;
                 }
-            } elseif (in_array($key, ['archived', 'is_trial'], true) ? is_bool($value) : is_string($value)) {
+            } elseif (in_array($key, ['archived', 'is_trial', 'affects_guest'], true) ? is_bool($value) : is_string($value)) {
                 $result[$key] = $value;
             }
         }

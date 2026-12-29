@@ -30,6 +30,7 @@ Nama `owner` dan `super_admin` dilindungi. Role buatan tenant tidak dapat mengub
 | Unit | `units.view`, `units.create`, `units.update`, `units.delete` |
 | Booking | `bookings.view`, `bookings.create`, `bookings.update`, `bookings.cancel`, `bookings.check-in` |
 | Blok tanggal | `availability.manage` |
+| Housekeeping dan kerusakan | `housekeeping.view`, `housekeeping.update`, `housekeeping.resolve` |
 | Pembayaran | `payments.view`, `payments.record`, `payments.refund` |
 | Dashboard | `dashboard.view` |
 | Properti | `properties.view`, `properties.create`, `properties.update`, `properties.delete` |
@@ -43,7 +44,7 @@ Setiap tindakan ERP harus memiliki pemeriksaan izin di backend. Staf yang dapat 
 
 ## Delegasi di API
 
-Katalog global `PermissionCatalog` berisi 32 nama izin. Izin website tidak diberikan ke role bawaan. Endpoint tiap modul tetap mengikuti tahap implementasinya. Pembuatan tenant melengkapi katalog dan membuat role `front_desk` serta `housekeeping`. Untuk melengkapi katalog pada instalasi lama, jalankan `php artisan db:seed --class=RoleAndPermissionSeeder`. Perintah ini mempertahankan role yang sudah disesuaikan.
+Katalog global `PermissionCatalog` berisi 35 nama izin. Izin website tidak diberikan ke role bawaan. Endpoint tiap modul tetap mengikuti tahap implementasinya. Pembuatan tenant melengkapi katalog dan membuat role `front_desk` serta `housekeeping`. Untuk melengkapi katalog pada instalasi lama, jalankan `php artisan db:seed --class=RoleAndPermissionSeeder`. Perintah ini mempertahankan role yang sudah disesuaikan.
 
 - Owner dan super admin dapat mengubah role yang dipakai bersama. Perubahan berlaku bagi seluruh pemegangnya dan undangan yang mengacu pada role itu. Hak pengundang diperiksa kembali saat penerimaan.
 - Staf dengan `roles.update` hanya boleh mengubah role tanpa penugasan dan tanpa undangan terbuka. Izin lama maupun baru harus berada dalam kewenangannya.

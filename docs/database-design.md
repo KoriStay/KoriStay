@@ -156,6 +156,13 @@ Jika log memiliki property_id, tenant_id wajib terisi. Untuk pivot polimorfik Sp
 
 Malam yang ditutup sebuah acara disimpan di `unit_occupancies` dengan `kind` `external` dan `calendar_event_id`. Satu acara boleh punya beberapa baris, karena booking dan blok didahulukan dan acara hanya menutup malam di sekitarnya. `App\Support\UnitCalendar` membaginya ulang setiap kali acara, booking atau blok melepas malam, setelah mengunci baris tenant.
 
+## Perawatan unit
+
+| Tabel | Aturan |
+|---|---|
+| `housekeeping_statuses` | Satu baris per unit. Unit tanpa baris berarti `ready`. Check-in menulis `dirty`, dan API menampilkannya sebagai `occupied` selama tamunya belum check-out |
+| `maintenance_reports` | Laporan terbuka bila `resolved_at` null. `photo_path` menunjuk ke berkas privat, terpisah dari `media` |
+
 ## Tabel yang fiturnya belum dibuat
 
 Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau halaman yang memakainya. Semua model memakai `$guarded = ['*']`, jadi kolom diisi lewat kode server. Saat fiturnya dibuat, kolom boleh disesuaikan di migration `create_*` asalnya.
@@ -165,7 +172,6 @@ Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau 
 | Pembayaran online | `cancellation_policies`, `payment_accounts`, `payment_webhooks`, `platform_fees` | `external_id` webhook unik per akun gateway. Booking menyimpan salinan `cancellation_policy` dan `commission_rate` |
 | Langganan | `subscriptions`, `subscription_invoices`, `subscription_payments`, `tenant_verifications` | Satu langganan berjalan dan satu pengajuan verifikasi terbuka per tenant |
 | Channel manager | `channel_connections`, `channel_unit_mappings`, `channel_reservations` | Reservasi yang bentrok disimpan tanpa `booking_id` |
-| Perawatan unit | `housekeeping_statuses`, `maintenance_reports` | Satu status kebersihan per unit |
 | Marketplace | `regencies`, `areas`, `area_slugs`, `area_faqs`, `commission_rates`, `marketplace_referrals` | Empat tabel pertama milik platform, tanpa `tenant_id`. `commission_rates.tenant_id` null berarti komisi umum |
 | Fasilitas | `amenities`, `property_amenities`, `unit_amenities` | `amenities.tenant_id` null berarti fasilitas standar |
 | Tamu | `services`, `booking_charges`, `booking_guests`, `online_checkins` | `passport_number` terenkripsi, `token_hash` hanya menyimpan hash |

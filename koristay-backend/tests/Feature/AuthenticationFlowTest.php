@@ -94,7 +94,7 @@ it('resolves different permissions and properties on the same account without di
     $this->getJson($path)->assertForbidden();
     $this->getJson($path, ['X-Tenant' => $a->slug])->assertOk()->assertJsonPath('data.id', $a->ulid)
         ->assertJsonPath('data.property_ids', [$assigned->ulid])->assertJsonPath('data.roles', ['housekeeping'])
-        ->assertJsonPath('data.permissions', ['bookings.view', 'units.view'])->assertJsonMissingPath('data.tenant_id');
+        ->assertJsonPath('data.permissions', ['bookings.view', 'housekeeping.update', 'housekeeping.view', 'units.view'])->assertJsonMissingPath('data.tenant_id');
     $this->getJson('/api/erp/units', ['X-Tenant' => $a->slug])->assertOk()->assertJsonCount(0, 'data');
     $this->getJson($path, ['X-Tenant' => $b->slug])->assertOk()->assertJsonPath('data.is_owner', true)
         ->assertJsonPath('data.roles', [])->assertJsonPath('data.property_access', 'all');

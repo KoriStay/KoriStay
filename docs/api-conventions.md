@@ -750,6 +750,111 @@ Rentang dari kalender lain juga muncul di `/erp/availability-blocks` dengan `kin
 
 Log mencatat `calendar.feed_added`, `calendar.address_changed`, `calendar.link_replaced`, `calendar.feed_removed`, `calendar.conflict_found` dan `calendar.conflict_handled` dengan situs, unit dan tanggal. Alamat kalender tidak masuk log.
 
+### Housekeeping dan kerusakan
+
+Status kebersihan unit terpisah dari status booking, jadi housekeeping tidak perlu menunggu front desk.
+
+| Method | Path relatif terhadap prefix API | Izin staf |
+|---|---|---|
+| GET | `/erp/housekeeping` | housekeeping.view |
+| PATCH | `/erp/housekeeping/{unit}` | housekeeping.update |
+| GET | `/erp/maintenance-reports` | housekeeping.view |
+| POST | `/erp/maintenance-reports` | housekeeping.update |
+| GET | `/erp/maintenance-reports/{ulid}/photo` | housekeeping.view |
+| POST | `/erp/maintenance-reports/{ulid}/resolve` | housekeeping.resolve |
+| POST | `/erp/maintenance-reports/{ulid}/reopen` | housekeeping.resolve |
+
+Role bawaan `front_desk` mendapat `housekeeping.view`, dan `housekeeping` mendapat `housekeeping.view` serta `housekeeping.update`. `housekeeping.resolve` hanya dimiliki owner sampai ia memberikannya ke role lain. Role bawaan di workspace lama tidak berubah sendiri, jadi owner menambahkan izinnya di pengaturan role. Semua mengikuti cakupan properti pengguna.
+
+#### Status unit
+
+`GET /erp/housekeeping` mengirim satu baris per unit, dengan `filter[unit_id]` dan `filter[property_id]`.
+
+```json
+{
+  "unit_id": 12,
+  "unit_name": "Suite Taman",
+  "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+  "timezone": "Asia/Makassar",
+  "check_in_time": "14:00",
+  "check_out_time": "12:00",
+  "status": "occupied",
+  "started_at": null,
+  "cleaned_at": null,
+  "updated_at": "2026-12-08T06:10:00.000000Z",
+  "updated_by": null,
+  "guest": {
+    "booking_id": 81,
+    "booking_code": "KS-AB12CD",
+    "guest_name": "Nama Tamu",
+    "status": "checked_in",
+    "check_in": "2026-12-08",
+    "check_out": "2026-12-10",
+    "is_overdue": true
+  },
+  "next_stay": {
+    "booking_id": 84,
+    "booking_code": "KS-EF34GH",
+    "guest_name": "Tamu Berikutnya",
+    "status": "pending",
+    "check_in": "2026-12-11",
+    "check_out": "2026-12-13"
+  },
+  "open_reports": 1
+}
+```
+
+| `status` | Arti |
+|---|---|
+| `ready` | Siap untuk tamu. Unit baru mulai dari sini |
+| `clean` | Bersih, belum disiapkan |
+| `cleaning` | Sedang dibersihkan sejak `started_at` |
+| `dirty` | Perlu dibersihkan |
+| `occupied` | Ada tamu yang sudah check-in. Tidak bisa dikirim lewat `PATCH` |
+
+- Check-in dan pindah unit saat menginap menandai unit terpakai. Status tampil `occupied` selama tamunya belum check-out, lalu `dirty`. Untuk perubahan otomatis ini `updated_by` bernilai `null`.
+- `guest` adalah tamu yang sudah check-in. `is_overdue` berarti jam check-out properti sudah lewat ("Tamu belum keluar"). Tanpa jam check-out, tamu baru dianggap terlambat keesokan harinya.
+- `next_stay` adalah reservasi `pending` atau `confirmed` berikutnya, termasuk tamu yang terlambat datang.
+- `booking_id`, `booking_code` dan `guest_name` bernilai `null` tanpa izin `bookings.view`.
+
+`PATCH` menerima `{"status": "cleaning"}` dan mengirim baris yang baru. Semua urutan status diperbolehkan. `cleaned_at` terisi saat selesai dibersihkan dan tidak berubah saat `clean` menjadi `ready`.
+
+- Pada hari check-out, status boleh diubah walau check-out belum dicatat. Mencatat check-out sesudahnya tidak membuat unit kotor lagi. Sebelum hari itu jawabannya `409`, dan tamu yang pulang lebih awal dicatat check-out dulu.
+- Untuk "Urungkan", kirim status sebelumnya. Dari `occupied`, kirim `dirty`. Kembali ke `cleaning` dalam 10 menit mempertahankan `started_at`.
+
+#### Laporan kerusakan
+
+`POST /erp/maintenance-reports` memakai `multipart/form-data`, atau JSON bila tanpa foto.
+
+- `unit_id` dan `description` (paling panjang 1000 karakter) wajib.
+- `affects_guest` opsional, `1` bila kerusakan mengganggu tamu sekarang.
+- `photo` opsional, satu JPG, PNG atau WebP paling besar 10 MB. Perkecil dulu di browser.
+
+```json
+{
+  "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABK",
+  "unit_id": 12,
+  "unit_name": "Suite Taman",
+  "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+  "status": "open",
+  "description": "AC kurang dingin",
+  "affects_guest": false,
+  "has_photo": true,
+  "reported_by": {"id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABM", "name": "Nama Staf"},
+  "created_at": "2026-12-08T02:15:00.000000Z",
+  "resolved_by": null,
+  "resolved_at": null
+}
+```
+
+Daftar menampilkan laporan terbuka dulu, lalu yang terbaru. Filternya `filter[status]` (`open` atau `resolved`), `filter[unit_id]` dan `filter[property_id]`. `resolve` menandai beres dan `reopen` membatalkannya. Keduanya boleh dikirim ulang.
+
+Foto disimpan privat, di luar [pustaka foto](#foto-dan-foto-unit), jadi tidak bisa ikut terbit di website. Ambil lewat `/photo` dengan sesi staf. Laporan dan fotonya ikut terhapus bila unitnya dihapus.
+
+Setiap laporan mengirim email ke owner dan staf dengan `housekeeping.resolve` di properti itu. Bila `affects_guest`, staf dengan `bookings.check-in` juga menerimanya. Pelapor tidak mendapat email. Laporan tidak menutup tanggal. Untuk itu buat [blok tanggal](#ketersediaan-dan-blok-tanggal) `maintenance`.
+
+Log mencatat `housekeeping.status_changed`, `maintenance.reported`, `maintenance.resolved` dan `maintenance.reopened` dengan unit dan status, tanpa isi laporan.
+
 ### Foto dan foto unit
 
 Foto disimpan per workspace dan dipakai unit serta website. Rancangannya ada di [website villa](website-villa.md#foto).

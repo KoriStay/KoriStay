@@ -17,8 +17,8 @@ class SeedDefaultRoles
     {
         PermissionCatalog::seed();
         $defaults = [
-            'front_desk' => ['units.view', 'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel', 'bookings.check-in', 'payments.view', 'payments.record'],
-            'housekeeping' => ['units.view', 'bookings.view'],
+            'front_desk' => ['units.view', 'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel', 'bookings.check-in', 'payments.view', 'payments.record', 'housekeeping.view'],
+            'housekeeping' => ['units.view', 'bookings.view', 'housekeeping.view', 'housekeeping.update'],
         ];
         $names = array_unique(array_merge(...array_values($defaults)));
         $permissionsByName = Permission::where('guard_name', 'web')->whereIn('name', $names)->get()->toBase()->keyBy('name');

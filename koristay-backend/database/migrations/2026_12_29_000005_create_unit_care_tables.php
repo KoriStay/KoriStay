@@ -16,7 +16,10 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->restrictOnDelete();
             $table->foreignId('unit_id')->unique();
             $table->enum('status', ['ready', 'clean', 'cleaning', 'dirty'])->default('ready');
+            // Null when the check-in of a guest changed it.
             $table->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestampTz('started_at')->nullable();
+            $table->timestampTz('cleaned_at')->nullable();
             $table->timestampTz('updated_at');
 
             $table->foreign(['tenant_id', 'unit_id'])->references(['tenant_id', 'id'])->on('units')->cascadeOnDelete();
@@ -28,8 +31,10 @@ return new class extends Migration
             $table->ulid('ulid')->unique();
             $table->foreignId('tenant_id')->constrained()->restrictOnDelete();
             $table->foreignId('unit_id');
-            $table->foreignId('media_id')->nullable();
-            $table->text('description');
+            $table->string('description', 1000);
+            // Not in media, because those photos can end up on the website.
+            $table->string('photo_path')->nullable();
+            $table->string('photo_mime', 100)->nullable();
             $table->boolean('affects_guest')->default(false);
             $table->foreignId('reported_by')->constrained('users')->restrictOnDelete();
             $table->foreignId('resolved_by')->nullable()->constrained('users')->nullOnDelete();
@@ -38,8 +43,6 @@ return new class extends Migration
 
             $table->foreign(['tenant_id', 'unit_id'])->references(['tenant_id', 'id'])->on('units')->cascadeOnDelete();
             $table->index(['tenant_id', 'unit_id']);
-            $table->foreign(['tenant_id', 'media_id'])->references(['tenant_id', 'id'])->on('media')->restrictOnDelete();
-            $table->index(['tenant_id', 'media_id']);
         });
     }
 

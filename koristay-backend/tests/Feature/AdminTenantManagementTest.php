@@ -51,7 +51,7 @@ it('creates a pending workspace and delivers a single usable secret to its futur
         ->and($invite->invited_by)->toBe($this->admin->id)
         ->and($invite->expires_at->equalTo(now()->addHours(72)))->toBeTrue()
         ->and(DB::table('roles')->where('tenant_id', $tenant->id)->count())->toBe(2)
-        ->and(DB::table('role_has_permissions')->count())->toBe(10)
+        ->and(DB::table('role_has_permissions')->count())->toBe(13)
         ->and(DB::table('tenant_members')->count())->toBe(0);
     $mail = Notification::sent(new AnonymousNotifiable, OwnerInvitation::class)->sole();
     $recipient = Notification::route('mail', 'owner@example.com');

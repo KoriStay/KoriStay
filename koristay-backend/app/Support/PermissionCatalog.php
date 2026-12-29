@@ -22,6 +22,11 @@ final class PermissionCatalog
         'bookings.check-in',
         'availability.manage',
 
+        // Cleaning and repairs
+        'housekeeping.view',
+        'housekeeping.update',
+        'housekeeping.resolve',
+
         // Payments
         'payments.view',
         'payments.record',

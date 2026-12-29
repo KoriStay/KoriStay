@@ -115,6 +115,9 @@ class Booking extends Model
             if ($booking->wasRecentlyCreated || $booking->wasChanged(['status', 'unit_id', 'check_in', 'check_out'])) {
                 UnitOccupancy::syncBooking($booking);
             }
+            if ($booking->status === BookingStatus::CHECKED_IN && ($booking->wasRecentlyCreated || $booking->wasChanged(['status', 'unit_id']))) {
+                HousekeepingStatus::used($booking);
+            }
         });
     }
 
