@@ -75,6 +75,8 @@ class Booking extends Model
             'source' => BookingSource::class,
             'expires_at' => 'datetime',
             'nightly_rates' => 'array',
+            'cancellation_policy' => 'array',
+            'commission_rate' => 'decimal:2',
         ];
     }
 
@@ -237,5 +239,46 @@ class Booking extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function guestAccount(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'guest_user_id');
+    }
+
+    /** Everyone who stays. The guests column holds how many there are. */
+    public function guestList(): HasMany
+    {
+        return $this->hasMany(BookingGuest::class);
+    }
+
+    public function onlineCheckin(): HasOne
+    {
+        return $this->hasOne(OnlineCheckin::class);
+    }
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(BookingCharge::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(MessageLog::class);
+    }
+
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+
+    public function referral(): HasOne
+    {
+        return $this->hasOne(MarketplaceReferral::class);
+    }
+
+    public function channelReservation(): HasOne
+    {
+        return $this->hasOne(ChannelReservation::class);
     }
 }

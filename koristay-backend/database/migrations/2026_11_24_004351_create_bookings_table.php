@@ -28,6 +28,11 @@ return new class extends Migration
             $table->string('status')->default('pending');
             $table->string('source')->default('villa_web');
             $table->timestamp('expires_at')->nullable();
+            // Copies from the day of booking, so later changes to the policy or the rate leave it alone.
+            $table->jsonb('cancellation_policy')->nullable();
+            $table->decimal('commission_rate', 5, 2)->nullable();
+            // The guest's own account, if they have one.
+            $table->foreignId('guest_user_id')->nullable()->index()->constrained('users')->nullOnDelete();
             $table->timestamps();
             $table->unique(['tenant_id', 'id']);
             $table->index(['status', 'expires_at']);

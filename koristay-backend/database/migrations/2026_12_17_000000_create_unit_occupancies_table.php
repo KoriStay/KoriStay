@@ -32,6 +32,7 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'booking_id'])->references(['tenant_id', 'id'])->on('bookings')->cascadeOnDelete();
             $table->index(['unit_id', 'starts_on', 'ends_on']);
             $table->index(['tenant_id', 'unit_id']);
+            $table->unique(['tenant_id', 'id']);
         });
 
         if (DB::connection()->getDriverName() === 'pgsql') {

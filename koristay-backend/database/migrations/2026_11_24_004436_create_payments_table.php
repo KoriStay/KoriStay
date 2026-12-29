@@ -23,6 +23,7 @@ return new class extends Migration
             $table->timestamps();
             $table->foreign(['tenant_id', 'booking_id'])->references(['tenant_id', 'id'])->on('bookings')->restrictOnDelete();
             $table->index(['tenant_id', 'booking_id']);
+            $table->unique(['tenant_id', 'id']);
         });
     }
 
