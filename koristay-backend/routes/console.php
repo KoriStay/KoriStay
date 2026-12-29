@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 Schedule::command('bookings:remind-transfer-proofs')->hourly()->withoutOverlapping();
 Schedule::command('bookings:cancel-expired')->everyMinute()->withoutOverlapping();
+Schedule::command('websites:check-domains')->everyTenMinutes()->withoutOverlapping();

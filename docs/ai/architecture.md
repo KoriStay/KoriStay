@@ -75,7 +75,7 @@ Lihat [audit marketing](../marketing-audit.md) untuk hasil pengujian dan hal yan
 ### Masih demo atau sementara
 
 - Data pratinjau di landing page adalah ilustrasi lokal.
-- Nitro membaca host aktif dari Laravel lewat `GET /api/public/sites/resolve`. Cache pemetaan GET/HEAD maksimal 60 detik per host. `NUXT_SITE_HOSTS` hanya digunakan untuk demo. Domain sendiri menyusul di 3C.2 dan 3C.3.
+- Nitro membaca host aktif dari Laravel lewat `GET /api/public/sites/resolve`. Cache pemetaan GET/HEAD maksimal 60 detik per host. `NUXT_SITE_HOSTS` hanya digunakan untuk demo. Laravel sudah menyimpan domain sendiri dan memeriksa DNS-nya (3C.2), tetapi domain itu belum membuka situs sampai HTTPS di 3C.3.
 - Harga paket di beranda dan halaman Harga masih berlabel pratinjau. Laravel sudah menegakkan kuota dan masa berlakunya, tetapi pembayaran langganan dicatat super admin secara manual.
 - Ikon kontak di footer belum bertautan. Logo metode pembayaran hanya tampilan.
 - Sesi console disimpan terenkripsi di disk server Nitro (`NUXT_SESSION_DIR`). Beberapa replika memerlukan penyimpanan bersama.
