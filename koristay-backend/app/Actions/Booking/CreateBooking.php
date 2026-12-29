@@ -64,6 +64,7 @@ class CreateBooking
     public function handle(Unit $unit, array $details, BookingSource $source): Booking
     {
         return DB::transaction(function () use ($unit, $details, $source): Booking {
+            UnitOccupancy::lockNights($unit->id);
             CancelExpiredPendingBookings::run($unit);
 
             // Covers manual blocks too, which the bookings table knows nothing about.

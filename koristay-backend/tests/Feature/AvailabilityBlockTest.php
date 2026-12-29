@@ -292,6 +292,55 @@ describe('on Postgres', function () {
             ->and($insert(['unit_id' => blockTestUnitOf($this->other)]))->toThrow(QueryException::class);
     });
 
+    it('makes bookings for one unit wait for each other', function (Closure $request) {
+        // Not through the API, because this test's own transaction would keep the lock.
+        $booking = Booking::factory()->confirmed()->create(['unit_id' => $this->unit, 'check_in' => '2027-01-10', 'check_out' => '2027-01-12'])->id;
+        $other = blockTestUnit('kamar-lain', $this->ubud);
+        config(['database.connections.second' => config('database.connections.pgsql')]);
+        $second = DB::connection('second');
+        $second->beginTransaction();
+
+        try {
+            $second->statement("SET LOCAL lock_timeout = '300ms'");
+            // Someone else is booking this unit at the moment.
+            DB::usingConnection('second', fn () => UnitOccupancy::lockNights($this->unit));
+            DB::statement("SET LOCAL lock_timeout = '300ms'");
+            $this->withoutExceptionHandling();
+            expect(fn () => $request($booking))->toThrow(fn (QueryException $exception) => expect($exception->getCode())->toBe('55P03'));
+
+            // Another unit and a change that keeps the nights go on.
+            postStay(['unit_id' => $other])->assertCreated();
+            $this->patchJson("/api/erp/bookings/{$booking}", ['internal_note' => 'Datang malam'])->assertOk();
+        } finally {
+            $second->rollBack();
+        }
+        expect($request($booking)->status())->toBeIn([200, 201]);
+    })->with([
+        'guest' => [fn () => postStay(path: '/api/public/bookings')],
+        'staff' => [fn () => postStay()],
+        'new dates' => [fn (int $booking) => test()->patchJson("/api/erp/bookings/{$booking}", ['check_in' => '2026-12-10', 'check_out' => '2026-12-12'])],
+    ]);
+
+    it('makes a move wait for the unit it goes to', function () {
+        $there = blockTestUnit('kamar-lain', $this->ubud);
+        $booking = Booking::factory()->confirmed()->create(['unit_id' => $this->unit, 'check_in' => '2026-12-10', 'check_out' => '2026-12-13'])->id;
+        config(['database.connections.second' => config('database.connections.pgsql')]);
+        $second = DB::connection('second');
+        $second->beginTransaction();
+
+        try {
+            $second->statement("SET LOCAL lock_timeout = '300ms'");
+            DB::usingConnection('second', fn () => UnitOccupancy::lockNights($there));
+            DB::statement("SET LOCAL lock_timeout = '300ms'");
+            $this->withoutExceptionHandling();
+            expect(fn () => $this->patchJson("/api/erp/bookings/{$booking}", ['unit_id' => $there]))
+                ->toThrow(fn (QueryException $exception) => expect($exception->getCode())->toBe('55P03'));
+        } finally {
+            $second->rollBack();
+        }
+        $this->patchJson("/api/erp/bookings/{$booking}", ['unit_id' => $there])->assertOk();
+    });
+
     it('lets only one of two simultaneous requests take the same night', function () {
         // The test's own connection sits in a transaction other sessions cannot see, so both sides use their own.
         config(['database.connections.first' => config('database.connections.pgsql'), 'database.connections.second' => config('database.connections.pgsql')]);
