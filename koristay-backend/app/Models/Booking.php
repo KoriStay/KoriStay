@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
+use App\Enums\ChargeKind;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentStatus;
 use App\Models\Concern\BelongsToTenant;
@@ -162,19 +163,21 @@ class Booking extends Model
     }
 
     /**
-     * Adds what was paid and refunded, so a list does not ask per booking.
+     * Adds the extra charges and what was paid and refunded, so a list does not ask per booking.
      */
     public function scopeWithMoney(Builder $query): void
     {
         $settled = fn (PaymentKind $kind) => fn (Builder $payments) => $payments->where('kind', $kind)->where('status', PaymentStatus::PAID);
         $query->withSum(['payments as paid_sum' => $settled(PaymentKind::Payment)], 'amount')
-            ->withSum(['payments as refunded_sum' => $settled(PaymentKind::Refund)], 'amount');
+            ->withSum(['payments as refunded_sum' => $settled(PaymentKind::Refund)], 'amount')
+            ->withSum(['charges as charges_sum' => fn (Builder $charges) => $charges->where('kind', ChargeKind::Charge)], 'amount');
     }
 
     /**
-     * Money received for this booking. Reads the sums a list already loaded, otherwise asks the database.
+     * What the guest owes and paid: the room for total_price, and extra charges. Reads the sums a list already loaded,
+     * otherwise asks the database.
      *
-     * @return array{paid: int, refunded: int, balance_due: int, status: string}
+     * @return array{charges: int, paid: int, refunded: int, balance_due: int, status: string}
      */
     public function money(bool $fresh = false): array
     {
@@ -182,23 +185,33 @@ class Booking extends Model
             $sums = self::withoutGlobalScope(TenantScope::class)->withMoney()->whereKey($this->getKey())->toBase()->first();
             $this->attributes['paid_sum'] = $sums?->paid_sum;
             $this->attributes['refunded_sum'] = $sums?->refunded_sum;
-            $this->syncOriginalAttributes(['paid_sum', 'refunded_sum']);
+            $this->attributes['charges_sum'] = $sums?->charges_sum;
+            $this->syncOriginalAttributes(['paid_sum', 'refunded_sum', 'charges_sum']);
         }
         $paid = (int) $this->attributes['paid_sum'];
         $refunded = (int) $this->attributes['refunded_sum'];
         $kept = $paid - $refunded;
+        $charges = (int) $this->attributes['charges_sum'];
+        $total = $this->total_price + $charges;
 
         return [
+            'charges' => $charges,
             'paid' => $paid,
             'refunded' => $refunded,
-            'balance_due' => max($this->total_price - $kept, 0),
+            'balance_due' => max($total - $kept, 0),
             'status' => match (true) {
                 $paid === 0 => 'unpaid',
                 $kept === 0 => 'refunded',
-                $kept < $this->total_price => 'partial',
+                $kept < $total => 'partial',
                 default => 'paid',
             },
         ];
+    }
+
+    /** @return array<string, mixed> */
+    public function bill(bool $fresh = false): array
+    {
+        return ['total_price' => $this->total_price, 'currency_code' => $this->currency_code, ...$this->money($fresh)];
     }
 
     /**

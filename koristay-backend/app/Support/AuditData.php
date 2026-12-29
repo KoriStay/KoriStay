@@ -25,6 +25,8 @@ final class AuditData
             'unit' => ['property_id', 'name', 'slug'],
             'block' => ['start_date', 'end_date', 'reason'],
             'payment' => ['amount', 'method'],
+            'service' => ['name', 'price'],
+            'charge' => ['amount', 'quantity'],
             'rate' => ['kind', 'start_date', 'end_date', 'price', 'weekend_price', 'min_nights'],
             'proof' => ['status', 'reason', 'amount'],
             'bank_account' => ['bank_name', 'account_ending'],
@@ -40,7 +42,7 @@ final class AuditData
         foreach (Arr::only($input ?? [], $fields) as $key => $value) {
             if ($value === null) {
                 $result[$key] = null;
-            } elseif (in_array($key, ['unit', 'guests', 'total_price', 'amount', 'price', 'weekend_price', 'min_nights', 'version'], true)) {
+            } elseif (in_array($key, ['unit', 'guests', 'total_price', 'amount', 'price', 'weekend_price', 'min_nights', 'version', 'quantity'], true)) {
                 if (is_int($value)) {
                     $result[$key] = $value;
                 }

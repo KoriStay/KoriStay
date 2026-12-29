@@ -3,9 +3,11 @@
 namespace App\Actions\Report;
 
 use App\Actions\Access\WorkspaceAccess;
+use App\Enums\ChargeKind;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentStatus;
 use App\Models\Booking;
+use App\Models\BookingCharge;
 use App\Models\Payment;
 use App\Models\Unit;
 use App\Support\StayReport;
@@ -57,11 +59,32 @@ class ShowMonthlyReport
                 'unit_id' => $unit->id, 'unit_name' => $unit->name, 'property_id' => $unit->property?->ulid, 'is_published' => $unit->is_published,
                 ...$report->totals($from, $until, new Collection([$unit])),
             ]),
+            'charges' => $this->charges($units, $from, $until, $currency),
             'payments' => $this->payments($units, $month->shiftTimezone($timezone), $currency),
             'unpaid' => $this->unpaid($staying->where('currency_code', $currency), $access->can('bookings.view')),
             // Stays whose price is left out above, because the workspace now uses another currency.
             'other_currency_bookings' => $staying->where('currency_code', '!=', $currency)->count(),
         ]]);
+    }
+
+    /**
+     * Extras of the month, apart from the room revenue. Everything outside the villa's list is one row.
+     *
+     * @param  Collection<int, Unit>  $units
+     * @return array{total: int, services: list<array{service_id: ?string, name: ?string, quantity: int, amount: int}>}
+     */
+    private function charges(Collection $units, string $from, string $until, string $currency): array
+    {
+        $lines = BookingCharge::query()->where('kind', ChargeKind::Charge)->whereDate('charged_on', '>=', $from)->whereDate('charged_on', '<', $until)
+            ->whereIn('booking_id', Booking::query()->whereIn('unit_id', $units->modelKeys())->whereIn('status', StayReport::STATUSES)->where('currency_code', $currency)->select('id'))
+            ->with('service:id,ulid,name')->get(['id', 'service_id', 'quantity', 'amount']);
+
+        return [
+            'total' => $lines->sum('amount'),
+            'services' => $lines->groupBy('service_id')->map(fn (Collection $group) => [
+                'service_id' => $group->first()->service?->ulid, 'name' => $group->first()->service?->name, 'quantity' => $group->sum('quantity'), 'amount' => $group->sum('amount'),
+            ])->sortByDesc('amount')->values()->all(),
+        ];
     }
 
     /**
@@ -97,7 +120,7 @@ class ShowMonthlyReport
             'bookings' => $due->map(fn (Booking $booking) => [
                 'booking_id' => $named ? $booking->id : null, 'booking_code' => $named ? $booking->booking_code : null, 'guest_name' => $named ? $booking->guest_name : null,
                 'unit_id' => $booking->unit_id, 'check_in' => $booking->check_in->toDateString(), 'check_out' => $booking->check_out->toDateString(),
-                'total_price' => $booking->total_price, 'balance_due' => $booking->money()['balance_due'],
+                'total_price' => $booking->total_price, 'charges' => $booking->money()['charges'], 'balance_due' => $booking->money()['balance_due'],
             ])->values()->all(),
         ];
     }

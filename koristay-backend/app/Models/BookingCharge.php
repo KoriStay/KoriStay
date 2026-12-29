@@ -21,6 +21,7 @@ class BookingCharge extends Model
             'kind' => ChargeKind::class,
             'quantity' => 'integer',
             'amount' => 'integer',
+            'charged_on' => 'date',
         ];
     }
 

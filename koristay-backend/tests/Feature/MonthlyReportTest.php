@@ -2,10 +2,12 @@
 
 use App\Actions\Tenancy\SeedDefaultRoles;
 use App\Models\Booking;
+use App\Models\BookingCharge;
 use App\Models\CalendarEvent;
 use App\Models\CalendarFeed;
 use App\Models\Payment;
 use App\Models\Property;
+use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\Unit;
 use App\Models\UnitOccupancy;
@@ -118,7 +120,7 @@ it('adds up a month night by night', function () {
         ->and($report['unpaid']['total'])->toBe(200 + 1000 + 830)
         ->and($report['unpaid']['bookings'])->toHaveCount(3)
         ->and($report['unpaid']['bookings'][0])->toBe(['booking_id' => $second->id, 'booking_code' => $second->booking_code, 'guest_name' => $second->guest_name,
-            'unit_id' => $this->unit->id, 'check_in' => '2026-11-05', 'check_out' => '2026-11-08', 'total_price' => 650, 'balance_due' => 200])
+            'unit_id' => $this->unit->id, 'check_in' => '2026-11-05', 'check_out' => '2026-11-08', 'total_price' => 650, 'charges' => 0, 'balance_due' => 200])
         ->and($report['other_currency_bookings'])->toBe(0);
     expect(array_column($report['unpaid']['bookings'], 'booking_id'))->toBe([$second->id, $fourth->id, $third->id]);
 });
@@ -155,6 +157,34 @@ it('leaves money in another currency out and says so', function () {
     $report = monthReport();
     expect($report['summary'])->toMatchArray(['occupied_nights' => 3, 'revenue' => 400])->and($report['payments']['received'])->toBe(0)
         ->and($report['unpaid']['total'])->toBe(400)->and($report['other_currency_bookings'])->toBe(1);
+});
+
+it('shows extra charges apart from the rooms', function () {
+    $laundry = Service::forceCreate(['tenant_id' => $this->tenant->id, 'name' => 'Laundry', 'price' => 120]);
+    $charge = fn (Booking $booking, int $amount, string $day, ?Service $service = null, int $quantity = 1) => BookingCharge::forceCreate(['tenant_id' => $booking->tenant_id, 'booking_id' => $booking->id,
+        'service_id' => $service?->id, 'description' => $service->name ?? 'Lainnya', 'quantity' => $quantity, 'amount' => $amount, 'charged_on' => $day]);
+    $stay = soldStay('2026-11-28', [200, 200, 200, 200]);
+    $charge($stay, 240, '2026-11-29', $laundry, 2);
+    $charge($stay, 120, '2026-11-30', $laundry);
+    $charge($stay, 50, '2026-11-30');
+    $charge($stay, 30, '2026-11-28');
+    $charge($stay, 900, '2026-12-01');
+    $charge(soldStay('2026-11-10', [200], ['status' => 'cancelled']), 700, '2026-11-10');
+    $dollars = soldStay('2026-11-12', [200]);
+    $charge($dollars, 5, '2026-11-12');
+    $dollars->forceFill(['currency_code' => 'USD'])->save();
+    paid($stay, 300, '2026-11-29 00:00:00');
+
+    $report = monthReport();
+    expect($report['charges'])->toBe(['total' => 440, 'services' => [
+        ['service_id' => $laundry->ulid, 'name' => 'Laundry', 'quantity' => 3, 'amount' => 360],
+        ['service_id' => null, 'name' => null, 'quantity' => 2, 'amount' => 80],
+    ]])
+        ->and($report['summary']['revenue'])->toBe(600)
+        // The room for 800 and every charge of the stay, less what was paid.
+        ->and($report['unpaid']['bookings'][0])->toMatchArray(['total_price' => 800, 'charges' => 1340, 'balance_due' => 1840])
+        ->and(monthReport('?month=2026-12')['charges']['total'])->toBe(900)
+        ->and(monthReport('?month=2026-11&filter[unit_id]='.reportUnit()->id)['charges'])->toBe(['total' => 0, 'services' => []]);
 });
 
 it('starts with this month at the business', function () {

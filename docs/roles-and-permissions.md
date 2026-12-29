@@ -53,12 +53,12 @@ Setiap workspace baru mendapat empat role. Owner bebas mengubah atau menghapusny
 | Ringkasan (`dashboard.view`) | ✓ | | | |
 | Laporan bulanan (`reports.view`) | ✓ | | ✓ | |
 | Melihat unit dan harga | ✓ | ✓ | ✓ | ✓ |
-| Menambah dan mengubah unit serta harga | ✓ | | | |
+| Menambah dan mengubah unit, harga serta daftar layanan | ✓ | | | |
 | Melihat dan mengubah properti | ✓ | | | |
 | Melihat booking | ✓ | ✓ | ✓ | ✓ |
 | Membuat, mengubah, membatalkan, check-in | ✓ | ✓ | | |
 | Blok tanggal dan kalender OTA | ✓ | | | |
-| Melihat dan mencatat pembayaran | ✓ | ✓ | ✓ | |
+| Melihat dan mencatat pembayaran serta tagihan tambahan | ✓ | ✓ | ✓ | |
 | Refund | ✓ | | ✓ | |
 | Melihat status kamar dan kerusakan | ✓ | ✓ | | ✓ |
 | Mengubah status kamar dan melapor kerusakan | ✓ | | | ✓ |
