@@ -26,6 +26,19 @@ test('Laravel resolves live hosts independently across SSR, units and sitemaps',
   expect((await read('KORICANGGU.EXAMPLE.:4121', '/unit/ocean-pool-villa')).status()).toBe(200)
   expect((await read(b, '/unit/ocean-pool-villa')).status()).toBe(404)
 })
+// Laravel activates a custom domain once it sees exactly this answer over HTTPS.
+test('a custom domain redirects to the primary host while its certificate is pending', async ({
+  request,
+}) => {
+  const read = (path: string) =>
+    request.get(sites + path, { headers: { Host: 'villaubud.test' }, maxRedirects: 0 })
+  const home = await read('/')
+  expect(home.status()).toBe(301)
+  expect(home.headers().location).toBe('https://' + b + '/')
+  expect((await read('/unit/valley-bamboo-suite?guests=2')).headers().location).toBe(
+    'https://' + b + '/unit/valley-bamboo-suite?guests=2',
+  )
+})
 test('super admin changes a subdomain and the fresh address works without deploying', async ({
   page,
 }) => {

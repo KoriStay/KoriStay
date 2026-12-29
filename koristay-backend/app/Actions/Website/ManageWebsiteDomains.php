@@ -34,6 +34,8 @@ class ManageWebsiteDomains
             WorkspaceAccess::change($request, 'website.publish', function (WorkspaceAccess $access) use ($domain) {
                 self::ensureEditor($access);
                 $removed = WebsiteDomain::query()->where('ulid', $domain)->firstOrFail();
+                // Adding the domain again would undo what KoriStay turned off.
+                abort_if(WebsiteDomain::query()->where('status', WebsiteDomainStatus::Disabled)->exists(), 409, 'KoriStay turned this domain off. Contact support.');
                 WebsiteDomain::query()->delete();
                 $access->record('website.domain_removed', $removed, old: ['host' => CustomDomain::name($removed)]);
             });
@@ -56,7 +58,7 @@ class ManageWebsiteDomains
             abort_if(WebsiteDomain::query()->exists(), 409, 'This workspace already has a domain. Remove it first.');
             $hosts = [$name, 'www.'.$name];
             // Only a verified host counts, so nobody can hold a domain they do not control.
-            if (WebsiteDomain::withoutGlobalScope(TenantScope::class)->whereIn('host', $hosts)->where('status', '!=', WebsiteDomainStatus::Pending)->exists()) {
+            if (WebsiteDomain::withoutGlobalScope(TenantScope::class)->whereIn('host', $hosts)->whereNotIn('status', WebsiteDomainStatus::UNCLAIMED)->exists()) {
                 throw ValidationException::withMessages(['domain' => ['This domain is already in use.']]);
             }
             $token = Str::random(40);

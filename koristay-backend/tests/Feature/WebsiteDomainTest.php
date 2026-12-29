@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WebsiteDomain;
 use App\Support\Dns;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -43,6 +44,8 @@ class DomainTestDns extends Dns
 
 beforeEach(function () {
     $this->freezeSecond();
+    // What happens after DNS is right is in WebsiteHttpsTest.
+    Queue::fake();
     config(['app.sites_domain' => 'koristay.com', 'app.sites_ips' => ['203.0.113.10', '2001:DB8:0:0::10']]);
     $this->dns = new DomainTestDns;
     $this->app->instance(Dns::class, $this->dns);

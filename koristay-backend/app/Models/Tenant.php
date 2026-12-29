@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TenantPlan;
 use App\Enums\TenantStatus;
+use App\Enums\UserStatus;
 use App\Models\Concern\HasPublicUlid;
 use App\Support\SiteHost;
 use Database\Factories\TenantFactory;
@@ -59,6 +60,12 @@ class Tenant extends Model
     public function planEnded(): bool
     {
         return $this->plan_ends_on !== null && $this->plan_ends_on->toDateString() < now($this->timezone)->toDateString();
+    }
+
+    /** Who gets the workspace's emails. */
+    public function owner(): ?User
+    {
+        return $this->users()->wherePivot('is_owner', true)->where('users.status', UserStatus::Active)->first();
     }
 
     public function memberships(): HasMany

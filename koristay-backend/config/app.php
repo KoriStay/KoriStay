@@ -62,6 +62,9 @@ return [
     // The server's public IPv4 and IPv6 addresses, separated by commas. Custom domains need at least one.
     'sites_ips' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('SITES_IPS', ''))))),
 
+    // Lets the proxy in front of the villa websites ask which domains may get a certificate. Without it, none may.
+    'sites_tls_token' => env('SITES_TLS_TOKEN'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

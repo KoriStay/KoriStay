@@ -4,7 +4,6 @@ namespace App\Actions\Booking;
 
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
-use App\Enums\UserStatus;
 use App\Models\Booking;
 use App\Models\Scopes\TenantScope;
 use App\Models\User;
@@ -61,7 +60,7 @@ class NotifyBookings
 
     public static function owner(Booking $booking): ?User
     {
-        return $booking->tenant->users()->wherePivot('is_owner', true)->where('users.status', UserStatus::Active)->first();
+        return $booking->tenant->owner();
     }
 
     private function notifyOwner(Booking $booking): void

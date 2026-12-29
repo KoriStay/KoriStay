@@ -3,6 +3,11 @@
 namespace App\Support;
 
 use App\Enums\WebsiteDomainFailure;
+use App\Enums\WebsiteDomainStatus;
+use App\Models\ActivityLog;
+use App\Models\Scopes\TenantScope;
+use App\Models\Tenant;
+use App\Models\User;
 use App\Models\WebsiteDomain;
 
 /** The rules for a workspace's own domain, and the DNS records its owner has to add. */
@@ -10,6 +15,12 @@ final class CustomDomain
 {
     /** After this long only a person restarts the checks. */
     public const CHECK_HOURS = 72;
+
+    /** A certificate that is not there by then needs the owner's help. */
+    public const HTTPS_HOURS = 24;
+
+    /** How long an active host may point somewhere else before it stops. */
+    public const GRACE_DAYS = 3;
 
     private const PATTERN = '/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])$/';
 
@@ -48,6 +59,13 @@ final class CustomDomain
         if (! in_array(self::proof($domain), array_map(trim(...), $texts), true)) {
             return WebsiteDomainFailure::Ownership;
         }
+
+        return self::checkAddress($domain, $dns);
+    }
+
+    /** Active hosts only need this part, because owners may remove the TXT record once it has done its work. */
+    public static function checkAddress(WebsiteDomain $domain, Dns $dns): ?WebsiteDomainFailure
+    {
         $addresses = $dns->addresses($domain->host);
         if ($addresses === null) {
             return WebsiteDomainFailure::Lookup;
@@ -61,6 +79,32 @@ final class CustomDomain
     public static function name(WebsiteDomain $domain): string
     {
         return $domain->www ? substr($domain->host, 4) : $domain->host;
+    }
+
+    public static function fail(WebsiteDomain $domain, WebsiteDomainFailure $reason, ?User $actor = null): void
+    {
+        $domain->forceFill(['status' => WebsiteDomainStatus::Failing, 'failure' => $reason, 'checked_at' => now(), 'checks_until' => null])->save();
+        ActivityLog::record('website.domain_failed', $actor, $domain, $domain->tenant_id, new: ['host' => $domain->host, 'reason' => $reason->value]);
+    }
+
+    /**
+     * Keeps one active host as the primary host, or the subdomain when none is active. The current one stays unless
+     * someone chooses another. Runs inside the transaction that locked the workspace and changed a status.
+     */
+    public static function settlePrimary(Tenant $tenant, ?User $actor = null, ?WebsiteDomain $choice = null): void
+    {
+        $hosts = WebsiteDomain::withoutGlobalScope(TenantScope::class)->where('tenant_id', $tenant->id)->orderBy('www')->get();
+        $active = $hosts->where('status', WebsiteDomainStatus::Active);
+        $current = $hosts->firstWhere('is_primary', true);
+        $next = $active->find($choice ?? $current) ?? $active->first();
+        if ($next?->id === $current?->id) {
+            return;
+        }
+        // One at a time, because the database allows only one.
+        $current?->forceFill(['is_primary' => false])->save();
+        $next?->forceFill(['is_primary' => true])->save();
+        ActivityLog::record('website.primary_host_changed', $actor, $next ?? $current, $tenant->id,
+            old: ['host' => $current->host ?? SiteHost::subdomain($tenant)], new: ['host' => $next->host ?? SiteHost::subdomain($tenant)]);
     }
 
     private static function proofName(WebsiteDomain $domain): string

@@ -36,8 +36,8 @@ return new class extends Migration
             $table->unique(['tenant_id', 'www']);
         });
 
-        // Anyone can type any domain, so a host only belongs to a workspace once DNS proved it.
-        DB::statement("CREATE UNIQUE INDEX website_domains_host_claimed ON website_domains (host) WHERE status <> 'pending'");
+        // Anyone can type any domain, so a host only belongs to a workspace once DNS proved it, and until it fails.
+        DB::statement("CREATE UNIQUE INDEX website_domains_host_claimed ON website_domains (host) WHERE status NOT IN ('pending', 'failing')");
         DB::statement('CREATE UNIQUE INDEX website_domains_one_primary ON website_domains (tenant_id) WHERE is_primary');
     }
 
