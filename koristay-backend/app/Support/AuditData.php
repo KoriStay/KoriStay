@@ -31,6 +31,7 @@ final class AuditData
             'calendar' => ['channel', 'unit', 'start_date', 'end_date'],
             'housekeeping' => ['unit', 'status'],
             'maintenance' => ['unit', 'affects_guest'],
+            'request' => ['area', 'unit'],
             'website' => ['template', 'version', 'host', 'reason'],
             default => [],
         };

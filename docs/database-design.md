@@ -163,6 +163,10 @@ Malam yang ditutup sebuah acara disimpan di `unit_occupancies` dengan `kind` `ex
 | `housekeeping_statuses` | Satu baris per unit. Unit tanpa baris berarti `ready`. Check-in menulis `dirty`, dan API menampilkannya sebagai `occupied` selama tamunya belum check-out |
 | `maintenance_reports` | Laporan terbuka bila `resolved_at` null. `photo_path` menunjuk ke berkas privat, terpisah dari `media` |
 
+## Permintaan perubahan
+
+`change_requests` menyimpan `area`, `unit_id` opsional, tanggal opsional (keduanya termasuk), isi dan status. `closed_at` terisi untuk semua status selain `open`, dan penolakan wajib disertai `reply`. Hak meminta dan menjawab ditentukan `App\Enums\ChangeRequestArea` dari izin yang sudah ada.
+
 ## Tabel yang fiturnya belum dibuat
 
 Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau halaman yang memakainya. Semua model memakai `$guarded = ['*']`, jadi kolom diisi lewat kode server. Saat fiturnya dibuat, kolom boleh disesuaikan di migration `create_*` asalnya.
@@ -176,7 +180,6 @@ Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau 
 | Fasilitas | `amenities`, `property_amenities`, `unit_amenities` | `amenities.tenant_id` null berarti fasilitas standar |
 | Tamu | `services`, `booking_charges`, `booking_guests`, `online_checkins` | `passport_number` terenkripsi, `token_hash` hanya menyimpan hash |
 | Pesan dan ulasan | `message_templates`, `message_logs`, `reviews`, `review_reports` | Baris ulasan dibuat bersama tautannya. Rating, isi dan nama wajib sejak `submitted_at` terisi |
-| Permintaan perubahan | `change_requests` | Penolakan wajib disertai balasan |
 
 Baris platform di `amenities` dan `commission_rates` tidak terbaca dalam `TenantScope`. Bacalah dengan `withoutGlobalScope(TenantScope::class)` dan batasi sendiri ke baris platform dan milik tenant. Database tidak dapat membandingkan tenant pada `amenity_id`, jadi pemeriksaan itu dilakukan saat menyimpan. Jangan membuat baris platform ketika `TenantContext` terisi, karena `BelongsToTenant` akan mengisi `tenant_id`.
 

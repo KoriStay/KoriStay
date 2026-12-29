@@ -3,6 +3,7 @@
 namespace App\Actions\Website;
 
 use App\Actions\Access\WorkspaceAccess;
+use App\Actions\ChangeRequest\ManageChangeRequests;
 use App\Http\Resources\WebsiteResource;
 use App\Models\WebsiteVersion;
 use App\Support\MediaStorage;
@@ -53,6 +54,7 @@ class PublishWebsite
             WebsiteEditor::attach($website, $version->id, $checker->mediaIds());
             $website->forceFill(['draft_restored_from' => null])->save();
             $access->record('website.published', $website, new: ['version' => $version->number]);
+            ManageChangeRequests::websitePublished($access);
 
             // Photos of the new version become public, and those only the old one used become private again.
             $photos = DB::table('website_media')->whereIn('website_version_id', array_filter([$previous?->id, $version->id]))->pluck('media_id')->unique();

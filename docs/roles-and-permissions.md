@@ -40,6 +40,8 @@ Nama `owner` dan `super_admin` dilindungi. Role buatan tenant tidak dapat mengub
 | Audit | `activity-logs.view` |
 | Website | `website.view`, `website.update`, `website.publish` |
 
+[Permintaan perubahan](api-conventions.md#permintaan-perubahan) tidak punya izin sendiri. Yang boleh melihat suatu area boleh meminta, dan yang boleh mengubahnya boleh menjawab.
+
 Setiap tindakan ERP harus memiliki pemeriksaan izin di backend. Staf yang dapat mengelola role atau mengundang anggota hanya dapat memberikan izin dan cakupan properti dalam kewenangannya. Periksa juga dampak perubahan pada role yang digunakan bersama. Lindungi operasi khusus owner secara terpisah.
 
 ## Delegasi di API

@@ -8,9 +8,8 @@ use App\Models\Concern\BelongsToTenant;
 use App\Models\Concern\HasPublicUlid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 
-/** A change that staff without the permission ask the owner to make. */
+/** A change that staff ask for, because they may only look at it themselves. */
 class ChangeRequest extends Model
 {
     use BelongsToTenant, HasPublicUlid;
@@ -22,13 +21,15 @@ class ChangeRequest extends Model
         return [
             'area' => ChangeRequestArea::class,
             'status' => ChangeRequestStatus::class,
+            'starts_on' => 'date',
+            'ends_on' => 'date',
             'closed_at' => 'immutable_datetime',
         ];
     }
 
-    public function subject(): MorphTo
+    public function unit(): BelongsTo
     {
-        return $this->morphTo();
+        return $this->belongsTo(Unit::class);
     }
 
     public function requester(): BelongsTo

@@ -46,6 +46,7 @@ use App\Actions\Calendar\ExportCalendar;
 use App\Actions\Calendar\ManageCalendarEvents;
 use App\Actions\Calendar\ManageCalendarFeeds;
 use App\Actions\Calendar\SyncCalendarFeeds;
+use App\Actions\ChangeRequest\ManageChangeRequests;
 use App\Actions\Dashboard\ShowDashboard;
 use App\Actions\Housekeeping\ManageHousekeeping;
 use App\Actions\Housekeeping\ManageMaintenanceReports;
@@ -186,6 +187,15 @@ Route::prefix('erp')->middleware(['auth:sanctum', 'tenant.required', 'tenant.mem
     });
     Route::get('/calendar-events', ManageCalendarEvents::class)->middleware('permission:bookings.view');
     Route::post('/calendar-events/{event}/handle', ManageCalendarEvents::class)->whereUlid('event')->middleware('permission:availability.manage');
+    // The rights depend on the area of each request, so the action checks them.
+    Route::prefix('change-requests')->group(function () {
+        Route::get('/', ManageChangeRequests::class);
+        // Each one sends emails.
+        Route::post('/', ManageChangeRequests::class)->middleware('throttle:10,1,change-request');
+        Route::post('/{change}/done', ManageChangeRequests::class)->whereUlid('change')->defaults('answer', 'done');
+        Route::post('/{change}/reject', ManageChangeRequests::class)->whereUlid('change')->defaults('answer', 'rejected');
+        Route::post('/{change}/cancel', ManageChangeRequests::class)->whereUlid('change')->defaults('answer', 'cancelled');
+    });
     Route::get('/housekeeping', ManageHousekeeping::class)->middleware('permission:housekeeping.view');
     Route::patch('/housekeeping/{unit}', ManageHousekeeping::class)->whereNumber('unit')->middleware('permission:housekeeping.update');
     Route::prefix('maintenance-reports')->name('erp.maintenance-reports.')->group(function () {
