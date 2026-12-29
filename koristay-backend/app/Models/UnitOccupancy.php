@@ -12,6 +12,7 @@ use App\Support\UnitCalendar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A date range in which a unit cannot be sold. ends_on is exclusive, like check_out.
@@ -76,7 +77,19 @@ class UnitOccupancy extends Model
     }
 
     /**
-     * A friendly answer before saving. Two requests at the same moment are still decided by the database.
+     * Makes bookings for one unit wait for each other until the end of the transaction, so the second finds the nights
+     * taken. Without it, two at the same moment wait for each other in the constraint and Postgres ends one with an error.
+     * Take it before locks that other changes use too, such as the unit or the workspace.
+     */
+    public static function lockNights(int $unitId): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', ["unit-nights:{$unitId}"]);
+        }
+    }
+
+    /**
+     * A friendly answer before saving. The database still has the last word.
      */
     public static function taken(int $unitId, string $from, string $until, ?self $except = null): bool
     {

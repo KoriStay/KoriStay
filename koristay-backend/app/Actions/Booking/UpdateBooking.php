@@ -72,9 +72,11 @@ class UpdateBooking
             }
 
             $unit = $model->unit;
+            if (Arr::hasAny($data, ['unit_id', 'check_in', 'check_out'])) {
+                UnitOccupancy::lockNights($data['unit_id'] ?? $unit->id);
+            }
             if (($data['unit_id'] ?? $unit->id) !== $unit->id) {
-                // Locking the destination makes two moves onto the same unit wait for each other.
-                $unit = $scope->units()->with('property:id,ulid')->lockForUpdate()->find($data['unit_id']);
+                $unit = $scope->units()->with('property:id,ulid')->find($data['unit_id']);
                 if (! $unit) {
                     throw ValidationException::withMessages(['unit_id' => ['The selected unit is invalid.']]);
                 }
