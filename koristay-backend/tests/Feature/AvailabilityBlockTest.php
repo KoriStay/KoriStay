@@ -268,9 +268,15 @@ describe('on Postgres', function () {
             'tenant_id' => $this->tenant->id, 'unit_id' => $this->unit, 'booking_code' => 'KS-RAW111', 'guest_name' => 'Tamu',
             'guest_email' => 'tamu@example.com', 'guests' => 2, 'check_in' => '2026-12-20', 'check_out' => '2026-12-21', 'total_price' => 1,
         ]) : null;
+        $event = null;
+        if ($kind === 'external') {
+            $feed = DB::table('calendar_feeds')->insertGetId(['ulid' => (string) Str::ulid(), 'tenant_id' => $this->tenant->id, 'unit_id' => $this->unit, 'channel' => 'other', 'token' => 'raw']);
+            $event = DB::table('calendar_events')->insertGetId(['ulid' => (string) Str::ulid(), 'tenant_id' => $this->tenant->id, 'calendar_feed_id' => $feed,
+                'uid' => 'raw', 'starts_on' => '2026-12-12', 'ends_on' => '2026-12-14']);
+        }
 
         expect(fn () => DB::table('unit_occupancies')->insert([
-            'ulid' => (string) Str::ulid(), 'tenant_id' => $this->tenant->id, 'unit_id' => $this->unit, 'booking_id' => $booking,
+            'ulid' => (string) Str::ulid(), 'tenant_id' => $this->tenant->id, 'unit_id' => $this->unit, 'booking_id' => $booking, 'calendar_event_id' => $event,
             'kind' => $kind, 'starts_on' => '2026-12-12', 'ends_on' => '2026-12-14',
         ]))->toThrow(fn (QueryException $exception) => expect($exception->getCode())->toBe('23P01'));
     })->with(['booking', 'block', 'external']);

@@ -147,6 +147,15 @@ Setiap pasangan berikut mereferensikan `(tenant_id, id)` pada tabel tujuan.
 
 Jika log memiliki property_id, tenant_id wajib terisi. Untuk pivot polimorfik Spatie, validasi juga membership user di tenant yang sama saat penugasan.
 
+## Kalender OTA
+
+| Tabel | Aturan |
+|---|---|
+| `calendar_feeds` | Satu baris per unit dan situs, unik kecuali `channel` `other`. `url` terenkripsi dan boleh null. `token` adalah bagian rahasia dari alamat ekspor |
+| `calendar_events` | Acara dari situs itu, unik per `uid`. `is_conflict` menandai acara yang berbagi malam dengan booking, dan `handled_at` hanya boleh terisi untuk acara itu |
+
+Malam yang ditutup sebuah acara disimpan di `unit_occupancies` dengan `kind` `external` dan `calendar_event_id`. Satu acara boleh punya beberapa baris, karena booking dan blok didahulukan dan acara hanya menutup malam di sekitarnya. `App\Support\UnitCalendar` membaginya ulang setiap kali acara, booking atau blok melepas malam, setelah mengunci baris tenant.
+
 ## Tabel yang fiturnya belum dibuat
 
 Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau halaman yang memakainya. Semua model memakai `$guarded = ['*']`, jadi kolom diisi lewat kode server. Saat fiturnya dibuat, kolom boleh disesuaikan di migration `create_*` asalnya.
@@ -155,7 +164,6 @@ Migration dan model di bawah ini sudah ada, tetapi belum ada endpoint, job atau 
 |---|---|---|
 | Pembayaran online | `cancellation_policies`, `payment_accounts`, `payment_webhooks`, `platform_fees` | `external_id` webhook unik per akun gateway. Booking menyimpan salinan `cancellation_policy` dan `commission_rate` |
 | Langganan | `subscriptions`, `subscription_invoices`, `subscription_payments`, `tenant_verifications` | Satu langganan berjalan dan satu pengajuan verifikasi terbuka per tenant |
-| Kalender luar | `calendar_feeds`, `calendar_events`, `units.ical_token` | URL kalender terenkripsi. Tanggal yang bentrok tetap disimpan dengan `is_conflict` dan tanpa baris di `unit_occupancies` |
 | Channel manager | `channel_connections`, `channel_unit_mappings`, `channel_reservations` | Reservasi yang bentrok disimpan tanpa `booking_id` |
 | Perawatan unit | `housekeeping_statuses`, `maintenance_reports` | Satu status kebersihan per unit |
 | Marketplace | `regencies`, `areas`, `area_slugs`, `area_faqs`, `commission_rates`, `marketplace_referrals` | Empat tabel pertama milik platform, tanpa `tenant_id`. `commission_rates.tenant_id` null berarti komisi umum |

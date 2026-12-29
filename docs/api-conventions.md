@@ -548,7 +548,7 @@ Resource booking ERP memuat `nightly_rates`, daftar `date` dan `price` tiap mala
 
 ### Ketersediaan dan blok tanggal
 
-Booking yang masih menahan tanggal (`pending`, `confirmed`, `checked_in`), blok manual dan nantinya kalender luar disimpan sebagai rentang di satu tabel, `unit_occupancies`. PostgreSQL menolak dua rentang yang bertabrakan pada unit yang sama, dari jalur mana pun. Rentang booking dibuat, digeser dan dilepas otomatis mengikuti status booking. Tanggal akhir tidak ikut terisi, sama seperti `check_out`, jadi rentang lain boleh mulai pada hari itu.
+Booking yang masih menahan tanggal (`pending`, `confirmed`, `checked_in`), blok manual dan [kalender OTA](#kalender-ota-ical) disimpan sebagai rentang di satu tabel, `unit_occupancies`. PostgreSQL menolak dua rentang yang bertabrakan pada unit yang sama, dari jalur mana pun. Rentang booking dibuat, digeser dan dilepas otomatis mengikuti status booking. Tanggal akhir tidak ikut terisi, sama seperti `check_out`, jadi rentang lain boleh mulai pada hari itu.
 
 | Method | Path relatif terhadap prefix API | Izin staf |
 |---|---|---|
@@ -577,6 +577,7 @@ Contoh di atas menutup malam 10, 11 dan 12 Desember. `end_date` adalah hari pert
   "data": {
     "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABG",
     "kind": "block",
+    "channel": null,
     "unit_id": 12,
     "unit_name": "Kamar Taman",
     "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
@@ -590,7 +591,7 @@ Contoh di atas menutup malam 10, 11 dan 12 Desember. `end_date` adalah hari pert
 }
 ```
 
-`kind` bernilai `block` untuk blok manual dan `external` untuk rentang dari kalender luar, yang hanya dapat dibaca. Daftar menerima `filter[unit_id]`, `filter[property_id]`, `filter[from]` dan `filter[to]`. Kedua batas tanggal termasuk, jadi untuk kalender kirim tanggal pertama dan terakhir yang ditampilkan. Hasil mengikuti cakupan properti pengguna dan diurutkan menurut tanggal mulai.
+`kind` bernilai `block` untuk blok manual dan `external` untuk rentang dari kalender luar, yang hanya dapat dibaca. `channel` berisi situs asalnya, dan `null` untuk blok manual. Daftar menerima `filter[unit_id]`, `filter[property_id]`, `filter[from]` dan `filter[to]`. Kedua batas tanggal termasuk, jadi untuk kalender kirim tanggal pertama dan terakhir yang ditampilkan. Hasil mengikuti cakupan properti pengguna dan diurutkan menurut tanggal mulai.
 
 | Keadaan | Respons |
 |---|---|
@@ -619,6 +620,135 @@ Booking yang dibatalkan, selesai atau kedaluwarsa langsung membuka tanggalnya. L
 ```
 
 Respons hanya memuat rentang, tanpa penyebab, tamu maupun catatan. Booking `pending` ikut tercantum sampai dikonfirmasi atau kedaluwarsa.
+
+### Kalender OTA (iCal)
+
+Setiap unit bisa disambungkan ke kalendernya di situs lain. Satu sambungan berlaku untuk satu unit dan satu situs, dan bekerja dua arah:
+
+- `export_url` ditempel pemilik di OTA, supaya OTA menutup malam yang terisi di KoriStay.
+- `url` adalah alamat kalender dari OTA. KoriStay membacanya setiap 30 menit dan menutup malamnya di website, ERP dan kalender.
+
+Tiap situs mendapat `export_url` sendiri. Isinya booking, blok dan malam dari situs lain, tetapi tidak pernah malam yang berasal dari situs itu sendiri. Bila tercampur, malam yang sudah dibatalkan bisa saling menutup terus.
+
+| Method | Path relatif terhadap prefix API | Izin staf |
+|---|---|---|
+| GET | `/erp/calendar-feeds` | availability.manage |
+| POST | `/erp/calendar-feeds` | availability.manage |
+| PATCH | `/erp/calendar-feeds/{ulid}` | availability.manage |
+| DELETE | `/erp/calendar-feeds/{ulid}` | availability.manage |
+| POST | `/erp/calendar-feeds/{ulid}/sync` | availability.manage |
+| POST | `/erp/calendar-feeds/{ulid}/link` | availability.manage |
+| GET | `/erp/calendar-events` | bookings.view |
+| POST | `/erp/calendar-events/{ulid}/handle` | availability.manage |
+| GET | `/public/ical/{token}.ics` | Tanpa login. Siapa pun yang punya alamatnya |
+
+Semuanya mengikuti cakupan properti pengguna. Tersedia di semua paket.
+
+```json
+{"unit_id": 12, "channel": "airbnb", "url": "https://www.airbnb.com/calendar/ical/CONTOH.ics?s=CONTOH"}
+```
+
+`channel` bernilai `airbnb`, `booking_com`, `agoda`, `vrbo` atau `other`. Satu unit punya satu sambungan per situs, dan `other` boleh lebih dari satu. Batasnya 10 sambungan per unit. `url` boleh `null`, karena sebagian situs baru memberi alamatnya setelah menerima `export_url`. `PATCH` hanya menerima `url`, dan `null` menghentikan pembacaan serta membuka malam dari situs itu.
+
+```json
+{
+  "data": {
+    "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABH",
+    "unit_id": 12,
+    "unit_name": "Kamar Taman",
+    "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+    "channel": "airbnb",
+    "import_host": "www.airbnb.com",
+    "export_url": "https://api.example.com/api/public/ical/CONTOHTOKEN.ics",
+    "checked_at": "2026-12-01T03:00:00.000000Z",
+    "last_synced_at": "2026-12-01T03:00:00.000000Z",
+    "error": null,
+    "read_at": null,
+    "conflicts": 0,
+    "created_at": "2026-12-01T03:00:00.000000Z"
+  }
+}
+```
+
+- `import_host` hanya nama situsnya. Alamat lengkap tidak pernah dikirim kembali, karena siapa pun yang memilikinya bisa membaca kalender itu.
+- `checked_at` adalah percobaan terakhir dan `last_synced_at` pembacaan terakhir yang berhasil.
+- `read_at` adalah saat terakhir `export_url` dibaca. `null` berarti belum pernah, jadi alamatnya mungkin belum ditempel di OTA.
+- `conflicts` adalah jumlah bentrok yang belum ditangani.
+
+`error` menjelaskan pembacaan terakhir:
+
+| `error` | Arti |
+|---|---|
+| `not_found` | Situs itu tidak mengenal alamatnya lagi. Minta pemilik menyalin alamat baru |
+| `unreachable` | Situs itu tidak menjawab. Dicoba lagi otomatis |
+| `invalid` | Jawabannya bukan kalender yang utuh |
+| `incomplete` | Terbaca, tetapi ada acara berulang atau tanpa tanggal yang dilewati |
+
+Saat pembacaan gagal, malam yang sudah terbaca tetap tertutup. Bila gagal lebih dari 6 jam, owner mendapat satu email.
+
+`POST` dan `PATCH` membaca kalendernya sebelum menyimpan, jadi jawabannya bisa beberapa detik. Alamat yang salah langsung dijawab `422` pada `url`:
+
+- bukan `https`, memakai alamat IP, port lain atau nama pengguna, atau mengarah ke jaringan privat
+- tidak bisa dibaca atau bukan kalender
+- kalender KoriStay sendiri, atau sudah dipakai sambungan lain di workspace
+
+| Keadaan lain | Respons |
+|---|---|
+| Unit di luar cakupan | `422` pada `unit_id` |
+| Situs itu sudah tersambung di unit ini | `422` pada `channel` |
+| Sudah 10 sambungan | `409` |
+| `sync` pada sambungan tanpa `url` | `409` |
+| Lebih dari 10 kali menambah, mengubah atau `sync` per menit | `429` |
+
+`sync` membaca sekarang dan menjawab `200` juga bila gagal, dengan alasan di `error`. `link` mengganti `export_url`. Alamat lama langsung mati, jadi alamat baru harus ditempel lagi di OTA.
+
+#### Acara dan bentrok
+
+`GET /erp/calendar-events` mendaftar acara yang belum lewat, menurut tanggal mulai. Filternya `filter[status]` (`conflict` atau `handled`), `filter[feed_id]`, `filter[unit_id]` dan `filter[property_id]`.
+
+```json
+{
+  "id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABJ",
+  "feed_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABH",
+  "channel": "airbnb",
+  "unit_id": 12,
+  "unit_name": "Kamar Taman",
+  "property_id": "01JQ8K9Z7V4M2T6W3N5X8Y1ABC",
+  "start_date": "2026-12-10",
+  "end_date": "2026-12-14",
+  "status": "conflict",
+  "handled_at": null,
+  "bookings": [
+    {"id": 81, "booking_code": "KS-AB12CD", "status": "confirmed", "check_in": "2026-12-12", "check_out": "2026-12-15"}
+  ]
+}
+```
+
+- `closed`: malamnya tertutup di KoriStay dan tidak ada yang perlu dilakukan.
+- `conflict`: berbagi malam dengan booking KoriStay, jadi mungkin ada dua tamu. Booking tidak diubah, malam di sekitarnya tetap ditutup, dan owner mendapat email.
+- `handled`: staf menekan "Sudah ditangani" lewat `handle`. Tidak ada malam yang berubah. Bila tanggal acaranya berubah, bentroknya dinilai ulang.
+
+Bentrok hilang sendiri bila booking dibatalkan atau dipindahkan, dan malamnya langsung ditutup untuk acara itu. Dua hal tidak dianggap bentrok:
+
+- Airbnb menandai malam yang ditutup pengaturannya sendiri dengan "Not available". Itu bukan tamu.
+- Sebagian situs mungkin mengirim balik malam yang mereka tutup karena membaca KoriStay. Bila acaranya mencakup seluruh booking dan `export_url` unit itu dibaca setelah booking dibuat, statusnya `closed` dengan `bookings` terisi.
+
+Rentang dari kalender lain juga muncul di `/erp/availability-blocks` dengan `kind` `external` dan `channel`. Satu acara bisa menghasilkan beberapa rentang.
+
+#### Yang perlu dijelaskan kepada pemilik
+
+- iCal tidak seketika. KoriStay membaca setiap 30 menit, tetapi OTA membaca KoriStay menurut jadwalnya sendiri, misalnya beberapa jam sekali. Di antara dua pembacaan, tamu masih bisa memesan malam yang sama.
+- iCal hanya membawa tanggal, tanpa nama tamu dan harga.
+- Setelah booking KoriStay dibatalkan, malamnya bisa tetap tertutup beberapa jam sampai OTA ikut membukanya.
+- Bentrok antara dua OTA tidak bisa dikenali, karena keduanya bisa jadi saling menyalin.
+
+#### Alamat publik dan server
+
+`GET /api/public/ical/{token}.ics` menjawab `text/calendar` berisi tanggal saja, tanpa nama tamu, kode booking atau catatan. Alamat yang salah atau workspace yang tidak aktif menghasilkan `404`, bukan kalender kosong, supaya OTA tidak membuka semua tanggal. Hanya alamat salah yang dibatasi, 30 per menit per IP.
+
+`export_url` memakai `APP_URL`, jadi isi dengan alamat Laravel yang bisa dibuka dari internet. Pembacaan berkala memerlukan scheduler (`calendars:sync`) dan queue worker.
+
+Log mencatat `calendar.feed_added`, `calendar.address_changed`, `calendar.link_replaced`, `calendar.feed_removed`, `calendar.conflict_found` dan `calendar.conflict_handled` dengan situs, unit dan tanggal. Alamat kalender tidak masuk log.
 
 ### Foto dan foto unit
 

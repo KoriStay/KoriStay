@@ -74,7 +74,7 @@ function schemaPayment(Booking $booking): Payment
 
 function schemaFeed(Unit $unit): CalendarFeed
 {
-    return schemaRow(CalendarFeed::class, ['unit_id' => $unit->id, 'channel' => 'airbnb', 'url' => 'https://calendar.example.com/a.ics']);
+    return schemaRow(CalendarFeed::class, ['unit_id' => $unit->id, 'channel' => 'airbnb', 'url' => 'https://calendar.example.com/a.ics', 'token' => 'secret-token-'.$unit->id]);
 }
 
 it('scopes every model of a table with a workspace, and never lets a request choose the workspace', function () {
@@ -165,15 +165,13 @@ it('refuses rows that point into another workspace', function (Closure $write) {
 it('encrypts passport numbers and calendar addresses and leaves them out of output', function () {
     $guest = schemaRow(BookingGuest::class, ['booking_id' => schemaBooking($this->unit)->id, 'name' => 'Tamu', 'passport_number' => 'X0000000', 'passport_path' => 'passports/a.jpg']);
     $feed = schemaFeed($this->unit);
-    $this->unit->forceFill(['ical_token' => 'secret-token'])->save();
 
     expect(DB::table('booking_guests')->value('passport_number'))->not->toContain('X0000000')
         ->and($guest->fresh()->passport_number)->toBe('X0000000')
         ->and($guest->fresh()->toArray())->not->toHaveKeys(['passport_number', 'passport_path'])
         ->and(DB::table('calendar_feeds')->value('url'))->not->toContain('example.com')
         ->and($feed->fresh()->url)->toBe('https://calendar.example.com/a.ics')
-        ->and($feed->fresh()->toArray())->not->toHaveKey('url')
-        ->and($this->unit->fresh()->toArray())->not->toHaveKey('ical_token');
+        ->and($feed->fresh()->toArray())->not->toHaveKeys(['url', 'token']);
 });
 
 it('shows the standard amenities of a unit, but lists only its own workspace by default', function () {
@@ -194,8 +192,8 @@ it('shows the standard amenities of a unit, but lists only its own workspace by 
 
 it('deletes the calendar and care of a unit with it, but keeps a booking with a review', function () {
     $feed = schemaFeed($this->unit);
-    $range = schemaRow(UnitOccupancy::class, ['unit_id' => $this->unit->id, 'kind' => 'external', 'starts_on' => '2027-02-01', 'ends_on' => '2027-02-03']);
-    schemaRow(CalendarEvent::class, ['calendar_feed_id' => $feed->id, 'occupancy_id' => $range->id, 'uid' => 'a', 'starts_on' => '2027-02-01', 'ends_on' => '2027-02-03']);
+    $event = schemaRow(CalendarEvent::class, ['calendar_feed_id' => $feed->id, 'uid' => 'a', 'starts_on' => '2027-02-01', 'ends_on' => '2027-02-03']);
+    schemaRow(UnitOccupancy::class, ['unit_id' => $this->unit->id, 'kind' => 'external', 'calendar_event_id' => $event->id, 'starts_on' => '2027-02-01', 'ends_on' => '2027-02-03']);
     schemaRow(HousekeepingStatus::class, ['unit_id' => $this->unit->id, 'status' => 'dirty']);
     $this->unit->delete();
     expect(CalendarFeed::count() + CalendarEvent::count() + UnitOccupancy::count() + HousekeepingStatus::count())->toBe(0);
@@ -212,6 +210,7 @@ it('keeps one of each where a second would be a mistake', function (Closure $wri
     expect(fn () => $write($this->tenant, $this->unit, 2))->toThrow(QueryException::class);
 })->with([
     'running subscription' => [fn () => schemaRow(Subscription::class, ['plan' => 'starter', 'status' => 'active', 'starts_on' => '2027-01-01'])],
+    'connection with a booking site' => [fn (Tenant $tenant, Unit $unit, int $turn) => schemaRow(CalendarFeed::class, ['unit_id' => $unit->id, 'channel' => 'agoda', 'token' => "t{$turn}"])],
     'primary domain' => [fn (Tenant $tenant, Unit $unit, int $turn) => schemaRow(WebsiteDomain::class, ['host' => "{$turn}.example.com", 'www' => $turn === 2, 'token' => 'a', 'status' => 'active', 'is_primary' => true])],
     'open report of a review' => [function (Tenant $tenant, Unit $unit) {
         $review = Review::first() ?? schemaRow(Review::class, ['booking_id' => schemaBooking($unit)->id, 'unit_id' => $unit->id, 'token_hash' => 'a']);
@@ -233,6 +232,8 @@ it('refuses amounts, dates and reviews that cannot be right', function (Closure 
     'refunds more than the fee' => [fn (Unit $unit) => schemaRow(PlatformFee::class, ['payment_id' => schemaPayment(schemaBooking($unit))->id, 'kind' => 'free_plan', 'rate' => 5, 'base_amount' => 100, 'amount' => 5, 'refunded_amount' => 6])],
     'commission above 100 percent' => [fn () => schemaRow(CommissionRate::class, ['percent' => 101, 'starts_at' => now(), 'created_by' => User::factory()->create()->id])],
     'event that ends as it starts' => [fn (Unit $unit) => schemaRow(CalendarEvent::class, ['calendar_feed_id' => schemaFeed($unit)->id, 'uid' => 'a', 'starts_on' => '2027-02-01', 'ends_on' => '2027-02-01'])],
+    'handled event without a conflict' => [fn (Unit $unit) => schemaRow(CalendarEvent::class, ['calendar_feed_id' => schemaFeed($unit)->id, 'uid' => 'a', 'starts_on' => '2027-02-01', 'ends_on' => '2027-02-02', 'handled_at' => now()])],
+    'closed night without its event' => [fn (Unit $unit) => schemaRow(UnitOccupancy::class, ['unit_id' => $unit->id, 'kind' => 'external', 'starts_on' => '2027-02-01', 'ends_on' => '2027-02-02'])],
     'six stars' => [fn (Unit $unit) => schemaRow(Review::class, ['booking_id' => schemaBooking($unit)->id, 'unit_id' => $unit->id, 'token_hash' => 'a', 'rating' => 6])],
     'sent without a rating' => [fn (Unit $unit) => schemaRow(Review::class, ['booking_id' => schemaBooking($unit)->id, 'unit_id' => $unit->id, 'token_hash' => 'a', 'submitted_at' => now()])],
     'own amenity as a filter' => [fn () => schemaRow(Amenity::class, ['name_id' => 'Sepeda', 'is_filter' => true])],

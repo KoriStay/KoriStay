@@ -8,6 +8,7 @@ use App\Enums\OccupancyKind;
 use App\Models\Concern\BelongsToTenant;
 use App\Models\Concern\HasPublicUlid;
 use App\Models\Scopes\TenantScope;
+use App\Support\UnitCalendar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,7 +47,9 @@ class UnitOccupancy extends Model
     {
         $range = self::withoutGlobalScope(TenantScope::class)->where('booking_id', $booking->id);
         if (! in_array($booking->status ?? BookingStatus::PENDING, self::HOLDING, true)) {
-            $range->delete();
+            if ($range->delete()) {
+                UnitCalendar::settle($booking->unit_id);
+            }
 
             return;
         }
@@ -54,9 +57,13 @@ class UnitOccupancy extends Model
         $occupancy = $range->first() ?? (new self)->forceFill([
             'tenant_id' => $booking->tenant_id, 'booking_id' => $booking->id, 'kind' => OccupancyKind::Booking,
         ]);
+        $before = $occupancy->unit_id;
         $occupancy->forceFill([
             'unit_id' => $booking->unit_id, 'starts_on' => $booking->check_in, 'ends_on' => $booking->check_out,
         ])->save();
+        if ($before !== null && $occupancy->wasChanged(['unit_id', 'starts_on', 'ends_on'])) {
+            UnitCalendar::settle($before);
+        }
     }
 
     /**
@@ -80,6 +87,11 @@ class UnitOccupancy extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    public function calendarEvent(): BelongsTo
+    {
+        return $this->belongsTo(CalendarEvent::class);
     }
 
     public function booking(): BelongsTo

@@ -89,6 +89,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by('media|'.$request->user()?->id);
         });
 
+        // Booking sites read many calendars from a few servers, so only wrong addresses count.
+        RateLimiter::for('calendar-export', function (Request $request) {
+            return Limit::perMinute(30)->by('calendar|'.$request->ip())->after(fn (Response $response) => $response->getStatusCode() === 404);
+        });
+
         RateLimiter::for('booking-lookup', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
